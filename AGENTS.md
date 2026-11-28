@@ -7,13 +7,13 @@ must not have to retell the project history to each agent.
 ## Workspace checkpoint
 
 - **Last documentation update:** 2026-11-29 00:10:00 +07:00
-- **Documented implementation HEAD:** `a522bb2684ae721554952736c71be391a8cf3a04`
-- **Commit time:** 2026-11-29T00:11:55+07:00
-- **Commit subject:** `feat: fix Library sidebar width and remember dashboard layout`
+- **Documented implementation HEAD:** `0420e3dd88d6279d8fb95931343e86e286645fd3`
+- **Commit time:** 2026-11-29T00:49:02+07:00
+- **Commit subject:** `fix: hide Library hamburger until title bar is hovered`
 - **Branch/upstream:** `main` → `origin/main`
-- **Previous baseline:** `41622b79282acf92975dbba722c855b4e78ee5b6`
+- **Previous baseline:** `0df457abe839f5280c0c9e7b2d6312fa6be6fba7`
 - **Relationship:** the implementation checkpoint is the current pushed commit and
-  contains the fixed-width divider and remembered Library layout.
+  contains the fixed-width divider, remembered Library layout and hover-only header.
 
 Required preflight:
 
