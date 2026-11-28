@@ -7,14 +7,13 @@ must not have to retell the project history to each agent.
 ## Workspace checkpoint
 
 - **Last documentation update:** 2026-11-29 00:10:00 +07:00
-- **Documented implementation HEAD:** `41622b79282acf92975dbba722c855b4e78ee5b6`
-- **Commit time:** 2026-11-28T20:41:41+07:00
-- **Commit subject:** `docs: record verified Library dashboard layout`
+- **Documented implementation HEAD:** `a522bb2684ae721554952736c71be391a8cf3a04`
+- **Commit time:** 2026-11-29T00:11:55+07:00
+- **Commit subject:** `feat: fix Library sidebar width and remember dashboard layout`
 - **Branch/upstream:** `main` → `origin/main`
 - **Previous baseline:** `41622b79282acf92975dbba722c855b4e78ee5b6`
-- **Relationship:** the implementation checkpoint is the last pushed baseline. This
-  update records the verified fixed-width divider and remembered Library layout;
-  Git remains the source of truth for later work.
+- **Relationship:** the implementation checkpoint is the current pushed commit and
+  contains the fixed-width divider and remembered Library layout.
 
 Required preflight:
 
