@@ -30,6 +30,7 @@ import * as Navigation from '../screen/library/sidebar/LibrarySidebarNavigation.
 import * as Handle from '../screen/library/sidebar/LibrarySidebarResizeHandle.tsx';
 import * as Body from '../screen/library/body/LibraryBody.tsx';
 import * as Workspace1 from '../screen/library/body/LibraryBodyWorkspace1.tsx';
+import { discoverWorkspaceRegions } from '../screen/library/body/workspace1/LibraryBodyWorkspace1Regions.ts';
 import * as Workspace2 from '../screen/library/body/LibraryBodyWorkspace2.tsx';
 import * as Workspace3 from '../screen/library/body/LibraryBodyWorkspace3.tsx';
 import * as Header from '../screen/library/windows-area/LibraryWindowsArea.tsx';
@@ -287,9 +288,38 @@ test('real Library declarations discover three unique pairs with valid layout an
       workspaces.map((item) => item.workspaceId),
     );
     assert.equal(new Set(workspaces.map((item) => item.componentId)).size, 3);
+    assert.equal(sidebar.children[0].entries[0].label, 'Library');
+    const action = workspaces.find((item) => item.workspaceId === 'workspace1');
+    assert.deepEqual(Object.keys(action.parts).sort(), ['action', 'body', 'divider', 'thumbnail']);
+    assert.deepEqual(
+      [action.parts.action.size.height, action.parts.divider.size.height],
+      [12, 0.4],
+    );
+    for (const item of workspaces.filter((entry) => entry.workspaceId !== 'workspace1'))
+      assert.deepEqual(Object.keys(item.parts), ['heading']);
   } finally {
     fixture.close();
   }
+});
+
+test('Workspace 1 discovers only its own declared bands and rejects duplicates', () => {
+  const render = () => null;
+  const modules = {
+    './workspace1/action.tsx': { workspaceRegion: { region: 'action', render } },
+    './workspace1/body.tsx': { workspaceRegion: { region: 'body', render } },
+    './workspace1/notes.ts': { note: true },
+    './workspace1/other.tsx': { workspaceRegion: { region: 'divider', render } },
+  };
+  assert.deepEqual([...discoverWorkspaceRegions(modules).keys()], ['action', 'body']);
+  assert.equal(discoverWorkspaceRegions(modules).get('body').render, render);
+  assert.throws(
+    () =>
+      discoverWorkspaceRegions({
+        './workspace1/a.tsx': { workspaceRegion: { region: 'action', render } },
+        './workspace1/b.tsx': { workspaceRegion: { region: 'action', render } },
+      }),
+    /Duplicate Workspace 1 region: action/,
+  );
 });
 
 test('Downloader keeps its static configuration and existing child registrations', async () => {

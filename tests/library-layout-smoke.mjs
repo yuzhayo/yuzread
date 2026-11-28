@@ -115,14 +115,26 @@ const setMode = async (mode, width) => {
   return geometry(mode, mode === 'collapsed' ? rail : width);
 };
 const selectedWorkspace = async (entry) => {
-  await page
-    .getByRole('heading', { name: `Workspace ${entry.marker}`, exact: true })
-    .waitFor({ state: 'visible' });
+  await page.locator(`[data-workspace="${entry.workspaceId}"]:visible`).waitFor();
   assert.equal(await page.locator('[data-workspace]:visible').count(), 1);
   assert.equal(
     await page.locator('[data-workspace]:visible').getAttribute('data-workspace'),
     entry.workspaceId,
   );
+  if (entry.workspaceId === 'workspace1') {
+    assert.equal(await page.locator('[data-workspace="workspace1"] h1').count(), 0);
+    for (const name of ['action', 'body'])
+      assert.equal(
+        await page
+          .locator(`[data-workspace="workspace1"] [data-workspace-region="${name}"]`)
+          .count(),
+        1,
+      );
+    assert.equal(await page.locator('[data-workspace="workspace1"] [data-thumbnail]').count(), 1);
+  } else
+    await page
+      .getByRole('heading', { name: `Workspace ${entry.marker}`, exact: true })
+      .waitFor({ state: 'visible' });
   assert.equal(
     await page.getByRole('button', { name: entry.label, exact: true }).getAttribute('aria-pressed'),
     'true',

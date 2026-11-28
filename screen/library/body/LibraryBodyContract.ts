@@ -1,4 +1,6 @@
+import type { ReactNode } from 'react';
 import { createLayoutModePort } from '@logic/AreaLayoutState.ts';
+import type { ResolvedConfig, ResolvedPart } from '@logic/ConfigValidation.ts';
 import {
   createActiveWorkspacePort,
   createWorkspaceRegistrationPort,
@@ -11,3 +13,17 @@ export const createLibraryBodyPorts = () => ({
   registerWorkspace: createWorkspaceRegistrationPort(),
 });
 export type LibraryBodyPorts = ReturnType<typeof createLibraryBodyPorts>;
+
+// CONFIG AND CONTRACT — Workspace 1 declares the two bands it composes from its own folder.
+export type LibraryBodyWorkspace1Region = 'action' | 'body';
+export interface LibraryBodyWorkspace1RegionConfig extends ResolvedConfig {
+  workspaceId: string;
+  parts: Record<'action' | 'divider' | 'body' | 'thumbnail', ResolvedPart>;
+}
+export interface LibraryBodyWorkspace1RegionContext {
+  config: LibraryBodyWorkspace1RegionConfig;
+}
+export interface LibraryBodyWorkspace1RegionDefinition {
+  region: LibraryBodyWorkspace1Region;
+  render(context: LibraryBodyWorkspace1RegionContext): ReactNode;
+}
