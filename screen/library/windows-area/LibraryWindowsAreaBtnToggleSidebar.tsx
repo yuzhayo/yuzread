@@ -51,7 +51,7 @@ export const child = defineChild(
   }),
 );
 
-// UI AND LOCAL EVENTS — persistent control stays visible inside the hover-only caption.
+// UI AND LOCAL EVENTS — the toggle shares the caption's hover-only reveal.
 export default function LibraryWindowsAreaBtnToggleSidebar({
   config,
   input,
@@ -69,7 +69,7 @@ export default function LibraryWindowsAreaBtnToggleSidebar({
     }
   };
   return (
-    <Box className="fill" sx={{ visibility: 'visible' }}>
+    <Box className="fill">
       <ActionButton
         config={config}
         icon={config.icon}

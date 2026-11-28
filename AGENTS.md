@@ -278,10 +278,9 @@ the **Current unfinished work** section below.
 - `Item 1`, `Item 2` and `Item 3` open `Workspace 1`, `Workspace 2` and
   `Workspace 3` respectively in the same Library window. A workspace currently
   shows only its label and an empty surface.
-- The header hamburger stays visible. Collapsing leaves numbered controls in a
-  narrow rail and widens the workspace without changing the active selection.
-  The existing native window controls remain hover-only and the header retains
-  native dragging.
+- The hamburger and the native Minimize/Restore/Close controls all reveal on header
+  hover and hide together. Collapsing leaves numbered controls in a narrow rail;
+  expanding is done from the revealed header hamburger. The header retains native dragging.
 - `screen/library/config.json` owns entries, labels, pair IDs, visuals, connections,
   the row declaration and sidebar width limits. The sidebar is a fixed-pixel pane
   in one flex row (`flow`): it starts at 284px, can be dragged between 200px and
@@ -308,13 +307,13 @@ the **Current unfinished work** section below.
   and portable package checks 4/4. The real Library interaction proof passed in
   both development and portable products, covering all three pairs, pointer/keyboard
   input, divider drag, width stability at default/minimum/maximized window sizes,
-  collapse width restoration, close/relaunch restore, native drag/window controls
-  and the deliberate missing-pair case.
-- Evidence: `.runtime/library-layout-1795885602789-development/`,
-  `.runtime/library-layout-1795885667958-portable/`,
+  collapse width restoration, hover-only header reveal, close/relaunch restore,
+  native drag/window controls and the deliberate missing-pair case.
+- Evidence: `.runtime/library-layout-1795887888665-development/`,
+  `.runtime/library-layout-1795887976254-portable/`,
   `.runtime/suite-windows-1795885712090/` and
-  `.runtime/library-memory-preservation-20261129/`. Rebuild plus isolated portable
-  QA preserved all six original files under `data`, `logs` and `crash-dumps` with
+  `.runtime/header-hover-preservation-20261129/`. Rebuild plus isolated portable
+  QA preserved all seven original files under `data`, `logs` and `crash-dumps` with
   identical SHA-256 hashes.
 
 ### Current production identity

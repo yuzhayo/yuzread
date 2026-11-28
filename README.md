@@ -327,3 +327,13 @@ Workspaces contain only their labels; catalog behavior remains unimplemented.
 **Why:** The operator rejected percentage-based sidebar sizing and asked for the two panes to be built side by side with their own stretch rules, plus remembered display state.
 
 **Result:** `npm run check:code` passed (84 production files), 90 unit tests passed, and three-app isolation plus portable package checks (4/4) passed. Development and portable Library proofs passed divider drag, fixed width at default/minimum/maximized sizes, collapse width restoration, close/relaunch restore, keyboard selection and the missing-pair diagnostic without renderer errors. Rebuild and isolated QA preserved all six original portable `data`, `logs` and `crash-dumps` files with identical SHA-256 hashes; evidence is `.runtime/library-memory-preservation-20261129/`.
+
+## 2026-11-29 00:47:00 +07:00 - Library header hamburger follows hover reveal
+
+**Summary:** The hamburger no longer stays permanently visible; it now hides and reveals with the native Minimize/Restore/Close controls when the pointer enters or leaves the Library title bar.
+
+**Done:** Removed the toggle's visibility override so it inherits the caption's hover visibility. Updated the real Library proof to verify the button is hidden off-hover, visible on hover, and still works by pointer and keyboard.
+
+**Why:** The earlier exception existed because the collapsed rail had no other way to expand. The operator wanted one consistent hover-only header rather than a single permanent control.
+
+**Result:** `npm run check:code` passed (84 production files), and the focused development and portable Library proofs passed with no renderer errors. Portable rebuild and isolated QA preserved all seven existing `data`, `logs` and `crash-dumps` files with identical SHA-256 hashes; evidence is `.runtime/header-hover-preservation-20261129/`.

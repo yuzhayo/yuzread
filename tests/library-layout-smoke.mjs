@@ -102,6 +102,7 @@ const geometry = async (mode, width) => {
   return result;
 };
 const setMode = async (mode, width) => {
+  await hoverHeader(true);
   const current = await page.locator('[data-sidebar-mode]').getAttribute('data-sidebar-mode');
   if (current !== mode)
     await page
@@ -224,9 +225,16 @@ try {
   await selectedWorkspace(entries[0]);
   await hoverHeader(false);
   assert.equal(await page.getByRole('button', { name: 'Close window', exact: true }).count(), 0);
+  assert.equal(
+    await page.getByRole('button', { name: 'Collapse sidebar', exact: true }).isVisible(),
+    false,
+    'the hamburger hides with the rest of the hover-only caption',
+  );
+  await hoverHeader(true);
   await page
     .getByRole('button', { name: 'Collapse sidebar', exact: true })
     .waitFor({ state: 'visible' });
+  await page.getByRole('button', { name: 'Close window', exact: true }).waitFor({ state: 'visible' });
   let width = limits.initial;
   await geometry('expanded', width);
   for (const mode of ['expanded', 'collapsed']) {
@@ -248,6 +256,7 @@ try {
   await page.getByRole('button', { name: entries[1].label, exact: true }).focus();
   await page.keyboard.press('Enter');
   await selectedWorkspace(entries[1]);
+  await hoverHeader(true);
   await page.getByRole('button', { name: 'Collapse sidebar', exact: true }).focus();
   await page.keyboard.press('Space');
   await geometry('collapsed', rail);
@@ -360,7 +369,7 @@ try {
       'workspace takes the remaining width when the window changes size',
       'dragging the divider changes width; collapse restores the last chosen width',
       'inactive workspaces do not intercept input',
-      'persistent header toggle with hover-only native controls',
+      'header hamburger reveals on hover like the native window controls',
       'real native window drag, minimize and default-size restore',
       'close and relaunch restores selected workspace, collapse and chosen width',
       'one isolated Library window with no renderer/configuration errors',
