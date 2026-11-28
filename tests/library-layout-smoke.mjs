@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { _electron } from 'playwright-core';
 
-// CONFIG AND CONTRACT — real Library layout proof, independent of catalog content.
+// CONFIG AND CONTRACT — real Library layout, divider drag and remembered state proof.
 const root = path.resolve(fileURLToPath(new URL('../', import.meta.url)));
 const portable = process.argv.includes('--portable');
 const kind = portable ? 'portable' : 'development';
@@ -24,10 +24,24 @@ const nativeConfig = JSON.parse(
 const sidebarConfig = config.areas.find((item) => item.id === 'librarySidebar');
 const bodyConfig = config.areas.find((item) => item.id === 'libraryBody');
 const entries = sidebarConfig.children[0].entries;
+const limits = sidebarConfig.handles.sidebar;
+const rail = sidebarConfig.flow.rail;
 const errors = [];
 const states = [];
 let application;
 let page;
+const args = [...(portable ? [] : [root, '--app=library']), '--qa', `--qa-profile=${profile}`];
+const executable = portable
+  ? path.join(portableRoot, 'yuzread-library.exe')
+  : path.join(root, 'node_modules/electron/dist/electron.exe');
+const launch = () =>
+  _electron.launch({
+    executablePath: executable,
+    args,
+    cwd: portable ? portableRoot : root,
+    env,
+    timeout: 20000,
+  });
 
 const hoverHeader = async (inside) => {
   await application.evaluate(({ BrowserWindow, screen }, hovered) => {
@@ -45,23 +59,24 @@ const hoverHeader = async (inside) => {
     inside,
   );
 };
-const geometry = async (mode) => {
-  const expected = [
-    { id: 'librarySidebar', ...sidebarConfig.layout.variants[mode] },
-    { id: 'libraryBody', ...bodyConfig.layout.variants[mode] },
-  ];
+const geometry = async (mode, width) => {
+  const expected = mode === 'collapsed' ? rail : width;
   await page.waitForFunction(
-    (items) =>
-      items.every((item) => {
-        const rect = document.getElementById(item.id).getBoundingClientRect();
-        return (
-          Math.abs(rect.x - (innerWidth * item.x) / 100) < 0.6 &&
-          Math.abs(rect.y - (innerHeight * item.y) / 100) < 0.6 &&
-          Math.abs(rect.width - (innerWidth * item.width) / 100) < 0.6 &&
-          Math.abs(rect.height - (innerHeight * item.height) / 100) < 0.6
-        );
-      }),
-    expected,
+    (expected) => {
+      const sidebar = document.getElementById('librarySidebar').getBoundingClientRect();
+      const body = document.getElementById('libraryBody').getBoundingClientRect();
+      return (
+        Math.abs(sidebar.x) < 0.6 &&
+        Math.abs(sidebar.width - expected.width) < 0.6 &&
+        Math.abs(body.x - expected.width) < 0.6 &&
+        Math.abs(body.width - (innerWidth - expected.width)) < 0.6 &&
+        Math.abs(sidebar.y - (innerHeight * 4) / 100) < 0.6 &&
+        Math.abs(sidebar.height - (innerHeight * 96) / 100) < 0.6 &&
+        Math.abs(body.y - sidebar.y) < 0.6 &&
+        Math.abs(body.height - sidebar.height) < 0.6
+      );
+    },
+    { width: expected },
   );
   const result = await page.evaluate(() => {
     const rect = (id) => {
@@ -77,14 +92,16 @@ const geometry = async (mode) => {
   assert.ok(Math.abs(result.sidebar.x + result.sidebar.width - result.body.x) < 0.6);
   assert.ok(Math.abs(result.body.x + result.body.width - result.viewport.width) < 0.6);
   assert.ok(result.sidebar.y >= 0 && result.body.y >= 0);
-  for (const entry of entries) {
-    const bounds = await page.getByRole('button', { name: entry.label, exact: true }).boundingBox();
-    assert.ok(bounds && bounds.width > 0 && bounds.height > 0);
-    assert.ok(bounds.x >= result.sidebar.x && bounds.x + bounds.width <= result.body.x + 0.6);
+  if (mode === 'expanded') {
+    for (const entry of entries) {
+      const bounds = await page.getByRole('button', { name: entry.label, exact: true }).boundingBox();
+      assert.ok(bounds && bounds.width > 0 && bounds.height > 0);
+      assert.ok(bounds.x >= result.sidebar.x && bounds.x + bounds.width <= result.body.x + 0.6);
+    }
   }
   return result;
 };
-const setMode = async (mode) => {
+const setMode = async (mode, width) => {
   const current = await page.locator('[data-sidebar-mode]').getAttribute('data-sidebar-mode');
   if (current !== mode)
     await page
@@ -94,7 +111,7 @@ const setMode = async (mode) => {
       })
       .click();
   await page.locator(`[data-sidebar-mode="${mode}"]`).waitFor();
-  return geometry(mode);
+  return geometry(mode, mode === 'collapsed' ? rail : width);
 };
 const selectedWorkspace = async (entry) => {
   await page
@@ -119,11 +136,24 @@ const selectedWorkspace = async (entry) => {
   });
   assert.equal(hit, true, 'inactive workspace slots must not intercept the visible workspace');
 };
-const save = async (name, mode, entry) => {
-  const observed = await geometry(mode);
+const save = async (name, mode, width, entry) => {
+  const observed = await geometry(mode, width);
   await selectedWorkspace(entry);
   await page.screenshot({ path: path.join(evidence, `${name}.png`) });
-  states.push({ name, mode, workspace: entry.workspaceId, ...observed });
+  states.push({ name, mode, width, workspace: entry.workspaceId, ...observed });
+};
+const dragDivider = async (delta) => {
+  const separator = page.getByRole('separator', { name: sidebarConfig.children[1].label });
+  const before = await separator.getAttribute('aria-valuenow');
+  const box = await separator.boundingBox();
+  assert.ok(box && box.width > 0 && box.height > 0);
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 + delta, box.y + box.height / 2, { steps: 6 });
+  await page.mouse.up();
+  const after = Number(await separator.getAttribute('aria-valuenow'));
+  assert.equal(after, Math.min(limits.max, Math.max(limits.min, Number(before) + delta)));
+  return after;
 };
 const runNativeDrag = async (handle) => {
   const child = spawn(
@@ -165,15 +195,7 @@ const runNativeDrag = async (handle) => {
 };
 
 try {
-  application = await _electron.launch({
-    executablePath: portable
-      ? path.join(portableRoot, 'yuzread-library.exe')
-      : path.join(root, 'node_modules/electron/dist/electron.exe'),
-    args: [...(portable ? [] : [root, '--app=library']), '--qa', `--qa-profile=${profile}`],
-    cwd: portable ? portableRoot : root,
-    env,
-    timeout: 20000,
-  });
+  application = await launch();
   page = await application.firstWindow();
   page.setDefaultTimeout(10000);
   page.on('pageerror', (error) => errors.push(error.message));
@@ -205,32 +227,35 @@ try {
   await page
     .getByRole('button', { name: 'Collapse sidebar', exact: true })
     .waitFor({ state: 'visible' });
-  const expanded = await geometry('expanded');
+  let width = limits.initial;
+  await geometry('expanded', width);
   for (const mode of ['expanded', 'collapsed']) {
-    await setMode(mode);
+    await setMode(mode, width);
     for (const entry of entries) {
       const button = page.getByRole('button', { name: entry.label, exact: true });
       await button.click();
       await selectedWorkspace(entry);
       await button.click();
-      await save(`${mode}-${entry.workspaceId}`, mode, entry);
+      await save(`${mode}-${entry.workspaceId}`, mode, width, entry);
     }
   }
-  const collapsed = await geometry('collapsed');
-  assert.ok(collapsed.body.width > expanded.body.width);
-  await setMode('expanded');
+  await setMode('expanded', width);
+  width = await dragDivider(64);
+  await geometry('expanded', width);
+  await dragDivider(-32);
+  width = await dragDivider(16);
   await selectedWorkspace(entries[2]);
   await page.getByRole('button', { name: entries[1].label, exact: true }).focus();
   await page.keyboard.press('Enter');
   await selectedWorkspace(entries[1]);
   await page.getByRole('button', { name: 'Collapse sidebar', exact: true }).focus();
   await page.keyboard.press('Space');
-  await geometry('collapsed');
+  await geometry('collapsed', rail);
   await selectedWorkspace(entries[1]);
   await page.getByRole('button', { name: entries[0].label, exact: true }).focus();
   await page.keyboard.press('Space');
   await selectedWorkspace(entries[0]);
-  await setMode('expanded');
+  await setMode('expanded', width);
   const drag = await runNativeDrag(identity.handle);
 
   await hoverHeader(true);
@@ -248,18 +273,19 @@ try {
     { width: nativeConfig.minWidth, height: nativeConfig.minHeight },
   );
   await page.waitForFunction((width) => innerWidth === width, nativeConfig.minWidth);
-  for (const mode of ['expanded', 'collapsed']) {
-    await setMode(mode);
-    await page.getByRole('button', { name: entries[2].label, exact: true }).click();
-    await save(`minimum-${mode}`, mode, entries[2]);
-  }
+  await geometry('expanded', width);
+  await setMode('expanded', width);
+  await page.getByRole('button', { name: entries[2].label, exact: true }).click();
+  await save('minimum-expanded', 'expanded', width, entries[2]);
+  await setMode('collapsed', width);
+  await save('minimum-collapsed', 'collapsed', rail, entries[2]);
   await application.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].maximize());
   await page.waitForFunction((width) => innerWidth > width, nativeConfig.minWidth);
-  for (const mode of ['expanded', 'collapsed']) {
-    await setMode(mode);
-    await page.getByRole('button', { name: entries[1].label, exact: true }).click();
-    await save(`maximized-${mode}`, mode, entries[1]);
-  }
+  await setMode('expanded', width);
+  await page.getByRole('button', { name: entries[1].label, exact: true }).click();
+  await save('maximized-expanded', 'expanded', width, entries[1]);
+  await setMode('collapsed', width);
+  await save('maximized-collapsed', 'collapsed', rail, entries[1]);
   await application.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].unmaximize());
   await hoverHeader(true);
   await page.getByRole('button', { name: 'Restore default window size', exact: true }).click();
@@ -267,17 +293,18 @@ try {
     (size) => innerWidth === size.width && innerHeight === size.height,
     nativeConfig,
   );
-  await setMode('expanded');
+  await setMode('expanded', width);
   await page.getByRole('button', { name: entries[0].label, exact: true }).click();
   await hoverHeader(false);
-  await save('final-default', 'expanded', entries[0]);
+  await save('final-default', 'expanded', width, entries[0]);
   assert.equal(
     await application.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().length),
     1,
   );
   assert.deepEqual(await page.evaluate(() => window.shellDev.records()), []);
   assert.deepEqual(errors, []);
-  // A malformed pair stays disabled and produces a diagnostic while valid pairs work.
+
+  // A deliberately missing pair stays disabled and diagnosed without breaking valid pairs.
   const missingPair = await page.evaluate(() => structuredClone(window.shellDev.config));
   missingPair.areas.find((item) => item.id === 'libraryBody').children = bodyConfig.children.filter(
     (item) => item.workspaceId !== entries[2].workspaceId,
@@ -295,20 +322,47 @@ try {
   const expectedDiagnostics = await page.evaluate(() => window.shellDev.records());
   assert.ok(expectedDiagnostics.every((item) => item.code === 'WORKSPACE_PAIR_UNAVAILABLE'));
   assert.deepEqual(errors, []);
+
+  // Restart with the same isolated profile: chosen width, collapse and selection survive.
+  await application.close();
+  application = await launch();
+  page = await application.firstWindow();
+  page.setDefaultTimeout(10000);
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
+  await page.waitForFunction(() => Boolean(window.shellDev));
+  const remembered = await page.evaluate(async () => {
+    const bootstrap = await window.shellHost.bootstrap();
+    return bootstrap.libraryLayout;
+  });
+  assert.equal(remembered.sidebarWidth, width);
+  assert.equal(remembered.collapsed, false);
+  assert.equal(remembered.workspaceId, entries[1].workspaceId);
+  await geometry('expanded', width);
+  await selectedWorkspace(entries[1]);
+  await setMode('collapsed', width);
+  await setMode('expanded', width);
+  await page.screenshot({ path: path.join(evidence, 'restart-restored.png') });
+  assert.deepEqual(errors, []);
   const result = {
     verdict: 'PASS',
     kind,
     identity,
     drag,
+    remembered,
     states,
     checks: [
       'three distinct paired empty workspaces; one visible and selected',
       'pointer and keyboard selection in expanded/collapsed navigation',
-      'sidebar collapse grows workspace and preserves selection',
+      'sidebar uses a fixed pixel width at default, minimum and maximized window sizes',
+      'workspace takes the remaining width when the window changes size',
+      'dragging the divider changes width; collapse restores the last chosen width',
       'inactive workspaces do not intercept input',
       'persistent header toggle with hover-only native controls',
       'real native window drag, minimize and default-size restore',
-      'default, minimum and maximized layout evidence',
+      'close and relaunch restores selected workspace, collapse and chosen width',
       'one isolated Library window with no renderer/configuration errors',
       'missing workspace pair is diagnosed and disabled without breaking valid pairs',
     ],

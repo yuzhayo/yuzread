@@ -6,8 +6,8 @@ import { resolveChildren } from './ConfigValidation.ts';
 import type { AcceptedNode, ResolvedArea, ResolvedConfig } from './ConfigValidation.ts';
 import { parentBinding } from './ParentConnections.ts';
 import type { ParentBinding, ParentPort } from './ParentConnections.ts';
-import { bindAreaLayout } from './AreaLayoutState.ts';
-import type { AreaLayoutBinding } from './AreaLayoutState.ts';
+import { bindAreaLayout, bindAreaFlow } from './AreaLayoutState.ts';
+import type { AreaLayoutBinding, AreaFlowBinding } from './AreaLayoutState.ts';
 
 // CONFIG AND CONTRACT — only area roots are globally discovered; child props stay local.
 export type ConfigReport = (key: string, expected: unknown, actual: unknown) => void;
@@ -52,6 +52,7 @@ export interface AreaProps<P> {
 export interface BoundArea extends ParentBinding {
   config: ResolvedArea;
   layout?: AreaLayoutBinding;
+  flow?: AreaFlowBinding;
   render(): ReactNode;
 }
 export interface AreaModule {
@@ -112,10 +113,10 @@ export function defineChild<C extends ResolvedConfig, I, P>(
 }
 export function bindArea<P extends Record<string, ParentPort>>(
   Component: ComponentType<AreaProps<P>>,
-  createPorts: () => P,
+  createPorts: (area: ResolvedArea) => P,
 ): AreaModule['bind'] {
   return (area, presets, diagnostics, discovered) => {
-    const ports = createPorts();
+    const ports = createPorts(area);
     const children: ChildDefinition<P>[] = discovered.map((registration) => ({
       componentId: registration.componentId,
       fileName: registration.fileName,
@@ -129,6 +130,7 @@ export function bindArea<P extends Record<string, ParentPort>>(
     const nodes = resolveChildren(area.children, children, area, presets, diagnostics);
     const binding = parentBinding(ports);
     let layout: AreaLayoutBinding | undefined;
+    let flow: AreaFlowBinding | undefined;
     try {
       if (area.layout)
         layout = bindAreaLayout(area.layout, ports, (actual) => {
@@ -140,7 +142,9 @@ export function bindArea<P extends Record<string, ParentPort>>(
             actual,
           });
         });
+      if (area.flow) flow = bindAreaFlow(area.flow, ports);
     } catch (error) {
+      layout?.dispose();
       binding.dispose();
       throw error;
     }
@@ -148,7 +152,9 @@ export function bindArea<P extends Record<string, ParentPort>>(
       ...binding,
       config: area,
       ...(layout ? { layout } : {}),
+      ...(flow ? { flow } : {}),
       dispose() {
+        flow?.dispose();
         layout?.dispose();
         binding.dispose();
       },

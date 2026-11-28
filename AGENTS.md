@@ -6,17 +6,15 @@ must not have to retell the project history to each agent.
 
 ## Workspace checkpoint
 
-- **Last documentation update:** 2026-11-28 20:38:24 +07:00
-- **Documented implementation HEAD:**
-  `6bb9e1aa8b27e997d0eb78a391519cba7e1b95aa`
-- **Commit time:** 2026-11-28T20:37:11+07:00
-- **Commit subject:** `feat: add collapsible Library sidebar and empty workspaces`
+- **Last documentation update:** 2026-11-29 00:10:00 +07:00
+- **Documented implementation HEAD:** `41622b79282acf92975dbba722c855b4e78ee5b6`
+- **Commit time:** 2026-11-28T20:41:41+07:00
+- **Commit subject:** `docs: record verified Library dashboard layout`
 - **Branch/upstream:** `main` → `origin/main`
-- **Previous baseline:**
-  `08ca1765bc47697a9e81c6d6097a91a40375a99d`
-- **Relationship:** the implementation checkpoint contains the Library layout.
-  This documentation update follows its development/portable verification and
-  records the delivered behavior; Git remains the source of truth for later work.
+- **Previous baseline:** `41622b79282acf92975dbba722c855b4e78ee5b6`
+- **Relationship:** the implementation checkpoint is the last pushed baseline. This
+  update records the verified fixed-width divider and remembered Library layout;
+  Git remains the source of truth for later work.
 
 Required preflight:
 
@@ -285,32 +283,40 @@ the **Current unfinished work** section below.
   narrow rail and widens the workspace without changing the active selection.
   The existing native window controls remain hover-only and the header retains
   native dragging.
-- `screen/library/config.json` owns entries, labels, pair IDs, visuals, spacing,
-  connections and both bounds profiles. The current sidebar uses 22% expanded and
-  6% collapsed; these are window-relative proportions, not fixed pixel widths.
-- Startup selects the first declared pair and expands the sidebar. Selection and
-  collapse are session-only; no Library preference file is introduced.
+- `screen/library/config.json` owns entries, labels, pair IDs, visuals, connections,
+  the row declaration and sidebar width limits. The sidebar is a fixed-pixel pane
+  in one flex row (`flow`): it starts at 284px, can be dragged between 200px and
+  420px, and collapses to a 56px rail. The workspace pane fills the remaining
+  width, so native window resizing never stretches the sidebar.
+- Startup restores the last selected workspace, collapsed state and chosen width
+  from Library-only native storage, then selects the first declared pair when no
+  memory exists. Selection/collapse/width changes are saved through a validated
+  `library:layout` capability to `library-layout.json` in Library's userData;
+  Reader and Downloader do not read or write this file.
 - `LibrarySidebarNavigation` owns mode, selection and available workspace IDs.
-  Workspace children register their identity and clean it up on retirement.
-  Missing pairs are disabled and diagnosed; duplicate/unavailable selection is
-  rejected. Inactive surfaces neither paint nor intercept input.
+  `LibrarySidebarResizeHandle` owns the draggable separator, pointer capture and
+  keyboard width steps. `LibrarySidebar` merges the three values into one atomic
+  native write. Workspace children register their identity and clean it up on
+  retirement. Missing pairs are disabled and diagnosed; duplicate/unavailable
+  selection is rejected. Inactive surfaces neither paint nor intercept input.
 - Area parents only discover, connect and place. The three workspace registrations
   reuse `WorkspaceSurface` mechanics and `WorkspacePorts` codecs; shared code has
   no Library route list or application controller.
 - No folder picker, catalog scan, covers, search, groups or Reader handoff has
   been added. Reader and Downloader remain separate applications.
-- Current validation: `npm run check:code` PASS (81 production files), focused
-  Library tests 13/13, existing contract tests 50/50, three-app window/isolation
-  proof PASS, portable build PASS and portable package checks 4/4. The real
-  Library interaction proof passed in both development and portable products,
-  covering all three pairs, pointer/keyboard input, collapse, native drag/window
-  controls, default/minimum/maximized layouts and the deliberate missing-pair case.
-- Evidence: `.runtime/library-layout-1795872945880-development/`,
-  `.runtime/library-layout-1795873086584-portable/` and
-  `.runtime/suite-windows-1795872950598/`. Each Library run contains 11 screenshots
-  and observed frame geometry. Rebuild plus isolated portable QA preserved all
-  six original files under `data`, `logs` and `crash-dumps` with identical SHA-256
-  hashes; evidence is `.runtime/library-layout-preservation-20261128-203310/`.
+- Current validation: `npm run check:code` PASS (84 production files), focused
+  unit tests 90/90, three-app window/isolation proof PASS, portable build PASS
+  and portable package checks 4/4. The real Library interaction proof passed in
+  both development and portable products, covering all three pairs, pointer/keyboard
+  input, divider drag, width stability at default/minimum/maximized window sizes,
+  collapse width restoration, close/relaunch restore, native drag/window controls
+  and the deliberate missing-pair case.
+- Evidence: `.runtime/library-layout-1795885602789-development/`,
+  `.runtime/library-layout-1795885667958-portable/`,
+  `.runtime/suite-windows-1795885712090/` and
+  `.runtime/library-memory-preservation-20261129/`. Rebuild plus isolated portable
+  QA preserved all six original files under `data`, `logs` and `crash-dumps` with
+  identical SHA-256 hashes.
 
 ### Current production identity
 
@@ -447,7 +453,8 @@ C:\Apps\yuzread\
 │   ├── library\                           [native/source Library owner]
 │   │   ├── .gitkeep                       Repository marker; no runtime behavior.
 │   │   ├── application.json               Library identity/process/config declaration.
-│   │   └── config.json                    Library native window configuration.
+│   │   ├── config.json                    Library native window configuration.
+│   │   └── LibraryLayoutState.cts         Validated atomic Library layout persistence.
 │   └── downloader\                        [native/source Downloader owner]
 │       ├── .gitkeep                       Repository marker; no runtime behavior.
 │       ├── application.json               Downloader identity/process/config declaration.
@@ -475,11 +482,12 @@ C:\Apps\yuzread\
 │   │   └── logic\
 │   │       ├── Appearance.ts              Converts validated appearance into styles.
 │   │       ├── AreaDiscovery.ts           Discovers area roots and parent-local children.
-│   │       ├── AreaLayoutState.ts         Optional named layout modes and valid frame snapshots.
-│   │       ├── ConfigValidation.ts        Validates hierarchy, layout and connections.
+│   │       ├── AreaLayoutState.ts         Named layout modes and horizontal flow bindings.
+│   │       ├── ConfigValidation.ts        Validates hierarchy, layout, flow and connections.
 │   │       ├── Diagnostics.ts             Structured issue collection and deduplication.
 │   │       ├── NumberPreference.ts        Reusable numeric preference validation mechanics.
 │   │       ├── ParentConnections.ts       Parent-scoped typed ports and cleanup.
+│   │       ├── SidebarSizePorts.ts        Width clamping and validated layout snapshot codecs.
 │   │       ├── VisualConfig.ts            Visual/preset codecs and shared types.
 │   │       ├── WindowControlPorts.ts      Shared native-window command codecs.
 │   │       └── WorkspacePorts.ts          Identity registration, active selection and toggle codecs.
@@ -524,9 +532,10 @@ C:\Apps\yuzread\
 │   │   │   ├── LibraryBodyWorkspace2.tsx  Independently registered empty Workspace 2.
 │   │   │   └── LibraryBodyWorkspace3.tsx  Independently registered empty Workspace 3.
 │   │   ├── sidebar\
-│   │   │   ├── LibrarySidebar.tsx         Sidebar parent: discovery and relay only.
+│   │   │   ├── LibrarySidebar.tsx         Sidebar parent: discovery and one layout writer.
 │   │   │   ├── LibrarySidebarContract.ts  Narrow navigation and layout relay ports.
-│   │   │   └── LibrarySidebarNavigation.tsx Entries, selected workspace, collapse and availability owner.
+│   │   │   ├── LibrarySidebarNavigation.tsx Entries, selection and availability owner.
+│   │   │   └── LibrarySidebarResizeHandle.tsx Draggable divider and keyboard resizer.
 │   │   └── windows-area\
 │   │       ├── LibraryWindowsArea.tsx      Library top-overlay parent.
 │   │       ├── LibraryWindowsAreaContract.ts Window and sidebar relay contracts.
@@ -548,8 +557,9 @@ C:\Apps\yuzread\
 ├── tests\                                 [verification/source] Focused checks and QA drivers.
 │   ├── code-contract-check.mjs            Static source coverage/ownership guard.
 │   ├── contract.test.mjs                  Screen schema, discovery and contract tests.
-│   ├── library-layout.test.mjs            Layout profiles, discovery, pairing and navigation checks.
-│   ├── library-layout-smoke.mjs           Real development/portable Library layout and native input proof.
+│   ├── library-layout.test.mjs            Layout profiles, flow, pairing and navigation checks.
+│   ├── library-layout-state.test.mjs      Native Library layout store round-trip and validation.
+│   ├── library-layout-smoke.mjs           Real development/portable Library layout, drag and restart proof.
 │   ├── modular-area-proof.mjs             Runtime proof of automatic area/child discovery.
 │   ├── shell-proof.mjs                    Main Reader shell UI integration proof.
 │   ├── chapter-navigation-smoke.mjs       Bottom chapter navigation integration proof.
@@ -611,6 +621,7 @@ Important commands:
 npm run check:code        Strict types, format check and ownership/contracts
 node tests/library-layout-smoke.mjs            Focused development Library layout proof
 node tests/library-layout-smoke.mjs --portable Focused portable Library layout proof
+node --test tests/library-layout-state.test.mjs  Native Library layout persistence proof
 npm run build:electron    Compile native TypeScript and the wheel-hook helper
 npm run build:helper      Recompile only the Scroll Anywhere wheel-hook helper
 npm run build:screen      Build browser/UI output

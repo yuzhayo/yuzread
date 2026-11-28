@@ -2,9 +2,18 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { bindArea, discoverAreas } from '../screen/shared/logic/AreaDiscovery.ts';
+import {
+  createLibraryLayoutPort,
+  createSaveLibraryLayoutPort,
+} from '../screen/shared/logic/SidebarSizePorts.ts';
 import { createDiagnostics } from '../screen/shared/logic/Diagnostics.ts';
 import { validateScreenConfig } from '../screen/shared/logic/ConfigValidation.ts';
-import { createLayoutModePort } from '../screen/shared/logic/AreaLayoutState.ts';
+import {
+  bindAreaFlow,
+  createLayoutModePort,
+  isAreaFlowConfig,
+} from '../screen/shared/logic/AreaLayoutState.ts';
+import { clampSidebarWidth } from '../screen/shared/logic/SidebarSizePorts.ts';
 import {
   connectParents,
   contract,
@@ -18,6 +27,7 @@ import {
 } from '../screen/library/sidebar/LibrarySidebarNavigation.tsx';
 import * as Sidebar from '../screen/library/sidebar/LibrarySidebar.tsx';
 import * as Navigation from '../screen/library/sidebar/LibrarySidebarNavigation.tsx';
+import * as Handle from '../screen/library/sidebar/LibrarySidebarResizeHandle.tsx';
 import * as Body from '../screen/library/body/LibraryBody.tsx';
 import * as Workspace1 from '../screen/library/body/LibraryBodyWorkspace1.tsx';
 import * as Workspace2 from '../screen/library/body/LibraryBodyWorkspace2.tsx';
@@ -211,6 +221,7 @@ const library = JSON.parse(
 const libraryModules = {
   './library/sidebar/LibrarySidebar.tsx': Sidebar,
   './library/sidebar/LibrarySidebarNavigation.tsx': Navigation,
+  './library/sidebar/LibrarySidebarResizeHandle.tsx': Handle,
   './library/body/LibraryBody.tsx': Body,
   './library/body/LibraryBodyWorkspace1.tsx': Workspace1,
   './library/body/LibraryBodyWorkspace2.tsx': Workspace2,
@@ -236,6 +247,13 @@ async function inspectApplication(config, modules) {
     windowAction: windows.action,
     windowState: windows.windowState,
     title: windows.title,
+    libraryLayout: createLibraryLayoutPort({
+      version: 1,
+      workspaceId: null,
+      collapsed: false,
+      sidebarWidth: null,
+    }),
+    saveLibraryLayout: createSaveLibraryLayoutPort(),
   });
   const plan = validateScreenConfig(
     { ...config, presets: { ...presets, ...config.presets } },
@@ -289,30 +307,12 @@ test('Downloader keeps its static configuration and existing child registrations
   fixture.close();
 });
 
-test('navigation opens registered pairs, preserves selection on collapse and reselects idempotently', () => {
-  const navigation = createNavigationState(['first', 'second', 'third']);
-  navigation.register({ action: 'attach', id: 'second', owner: 'two' });
-  assert.equal(
-    navigation.getSnapshot().activeId,
-    null,
-    'do not pick a different startup workspace during registration',
-  );
-  navigation.register({ action: 'attach', id: 'first', owner: 'one' });
-  navigation.register({ action: 'attach', id: 'third', owner: 'three' });
-  assert.equal(navigation.getSnapshot().activeId, 'first');
-  for (const id of ['third', 'second', 'first']) {
-    assert.deepEqual(navigation.select(id), { ok: true });
-    navigation.toggle();
-    assert.equal(navigation.getSnapshot().activeId, id);
-    const before = navigation.getSnapshot();
-    navigation.select(id);
-    assert.equal(navigation.getSnapshot(), before);
-  }
-});
-
-test('unknown, missing and duplicate workspace registrations cannot steal selection', () => {
+test('navigation registers unique pairs and rejects unavailable or duplicate registrations', () => {
   const navigation = createNavigationState(['first', 'second']);
+  assert.deepEqual(navigation.getSnapshot(), []);
   navigation.register({ action: 'attach', id: 'first', owner: 'one' });
+  assert.deepEqual(navigation.getSnapshot(), ['first']);
+  assert.equal(navigation.select('first').ok, true);
   for (const result of [
     navigation.select('unknown'),
     navigation.select('second'),
@@ -321,23 +321,22 @@ test('unknown, missing and duplicate workspace registrations cannot steal select
     navigation.register({ action: 'attach', id: 'second', owner: 'one' }),
   ])
     assert.equal(result.ok, false);
-  assert.equal(navigation.getSnapshot().activeId, 'first');
-  assert.deepEqual(navigation.getSnapshot().availableIds, ['first']);
+  assert.deepEqual(navigation.getSnapshot(), ['first']);
 });
 
-test('workspace cleanup removes availability and subscribers can detach', () => {
+test('registration cleanup removes availability and subscribers can detach', () => {
   const navigation = createNavigationState(['first', 'second']);
   let changed = 0;
   const unsubscribe = navigation.subscribe(() => changed++);
   navigation.register({ action: 'attach', id: 'first', owner: 'one' });
   navigation.register({ action: 'attach', id: 'second', owner: 'two' });
-  navigation.select('second');
+  assert.deepEqual(navigation.getSnapshot(), ['first', 'second']);
   navigation.register({ action: 'detach', id: 'second', owner: 'two' });
-  assert.equal(navigation.getSnapshot().activeId, 'first');
+  assert.deepEqual(navigation.getSnapshot(), ['first']);
   assert.equal(navigation.select('second').ok, false);
   const before = changed;
   unsubscribe();
-  navigation.toggle();
+  navigation.register({ action: 'detach', id: 'first', owner: 'one' });
   assert.equal(changed, before);
 });
 
@@ -363,4 +362,95 @@ test('navigation config rejects duplicate pair identities and invalid entry boun
     false,
   );
   fixture.close();
+});
+
+// LOGIC — fixed pane geometry follows its own width port and collapses to the rail.
+test('flow binding keeps a fixed pane at its chosen width and fills the rest', () => {
+  const width = createState(
+    contract('ui.sidebar.width', (value) => typeof value === 'number'),
+    284,
+  );
+  const mode = createLayoutModePort();
+  const fixed = bindAreaFlow(
+    { row: 'dashboard', order: 0, grow: 0, port: 'width', rail: 56, mode: 'mode' },
+    { width, mode },
+  );
+  const fill = bindAreaFlow({ row: 'dashboard', order: 1, grow: 1 }, { width, mode });
+  assert.equal(fixed.getBasis(), 284);
+  assert.equal(fill.getBasis(), 0);
+  let changes = 0;
+  const unsubscribe = fixed.subscribe(() => changes++);
+  width.publish(360);
+  assert.equal(fixed.getBasis(), 360);
+  assert.equal(changes, 1);
+  mode.publish('collapsed');
+  assert.equal(fixed.getBasis(), 56);
+  assert.equal(changes, 2);
+  width.publish(400);
+  assert.equal(fixed.getBasis(), 56, 'a collapsed pane never follows a drag');
+  assert.equal(changes, 3, 'a width publication notifies subscribers even while collapsed');
+  mode.publish('expanded');
+  assert.equal(fixed.getBasis(), 400, 'expand restores the last chosen width');
+  unsubscribe();
+  mode.publish('collapsed');
+  assert.equal(changes, 4);
+  fixed.dispose();
+  fill.dispose();
+  width.dispose();
+  mode.dispose();
+});
+
+test('flow config rejects mixed definitions and invalid rails', () => {
+  assert.equal(
+    isAreaFlowConfig({
+      row: 'dashboard',
+      order: 0,
+      grow: 0,
+      port: 'width',
+      rail: 56,
+      mode: 'mode',
+    }),
+    true,
+  );
+  assert.equal(isAreaFlowConfig({ row: 'dashboard', order: 1, grow: 1 }), true);
+  assert.equal(
+    isAreaFlowConfig({ row: 'dashboard', order: 0, grow: 0, port: 'width', rail: 56 }),
+    false,
+  );
+  assert.equal(
+    isAreaFlowConfig({ row: 'dashboard', order: 0, grow: 0, port: 'width', rail: 8, mode: 'mode' }),
+    false,
+  );
+  assert.equal(isAreaFlowConfig({ row: 'dashboard', order: 1, grow: 1, port: 'width' }), false);
+});
+
+test('clamping keeps the chosen width inside declared limits', () => {
+  const limits = { initial: 284, min: 200, max: 420 };
+  assert.equal(clampSidebarWidth(100, limits), 200);
+  assert.equal(clampSidebarWidth(500, limits), 420);
+  assert.equal(clampSidebarWidth(317.6, limits), 318);
+});
+
+test('real Library flow declares one gauge pane, one filling pane and a matching handle', () => {
+  const sidebar = library.areas.find((item) => item.id === 'librarySidebar');
+  const body = library.areas.find((item) => item.id === 'libraryBody');
+  assert.deepEqual(sidebar.flow, {
+    row: 'libraryDashboard',
+    order: 0,
+    grow: 0,
+    port: 'sidebarWidth',
+    rail: 56,
+    mode: 'layoutMode',
+  });
+  assert.deepEqual(body.flow, { row: 'libraryDashboard', order: 1, grow: 1 });
+  assert.deepEqual(sidebar.handles.sidebar, {
+    port: 'sidebarWidth',
+    initial: 284,
+    min: 200,
+    max: 420,
+  });
+  assert.deepEqual(
+    sidebar.children.find((item) => item.componentId === 'library.sidebarHandle').sidebar,
+    sidebar.handles.sidebar,
+  );
 });

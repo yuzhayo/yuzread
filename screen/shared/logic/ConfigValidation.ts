@@ -14,8 +14,8 @@ import type { Diagnostics, DiagnosticIssue } from './Diagnostics.ts';
 import { compatible, connectionProblems } from './ParentConnections.ts';
 import type { Connection, ParentBinding } from './ParentConnections.ts';
 import type { ReactNode } from 'react';
-import { isAreaLayoutConfig, sameBounds } from './AreaLayoutState.ts';
-import type { AreaLayoutConfig } from './AreaLayoutState.ts';
+import { isAreaLayoutConfig, sameBounds, isAreaFlowConfig } from './AreaLayoutState.ts';
+import type { AreaLayoutConfig, AreaFlowConfig } from './AreaLayoutState.ts';
 
 // CONFIG AND CONTRACT — common shape only; child-specific options stay in their files.
 export interface ResolvedPart {
@@ -51,6 +51,8 @@ export interface ResolvedArea {
   draggable: boolean;
   bounds: Bounds;
   layout?: AreaLayoutConfig;
+  flow?: AreaFlowConfig;
+  handles?: { sidebar: SidebarHandle };
   overlay: boolean;
   zIndex: number;
   visual: Visual;
@@ -382,6 +384,51 @@ export function resolveChildren<P>(
     .filter((node): node is AcceptedNode<P> => node !== null);
 }
 
+// CONFIG AND CONTRACT — a row divides one vertical band; its gauge pane declares the limits.
+export interface SidebarHandle {
+  port: string;
+  initial: number;
+  min: number;
+  max: number;
+}
+const isSidebarHandle = (value: unknown): value is SidebarHandle =>
+  isObject(value) &&
+  Object.keys(value).length === 4 &&
+  isId(value.port) &&
+  finite(value.initial, 96, 2000) &&
+  finite(value.min, 96, 2000) &&
+  finite(value.max, 96, 2000) &&
+  value.min <= value.initial &&
+  value.initial <= value.max;
+function declaredSidebar(children: unknown): SidebarHandle | null {
+  let found: SidebarHandle | null = null;
+  const visit = (node: unknown) => {
+    if (Array.isArray(node)) {
+      node.forEach(visit);
+      return;
+    }
+    if (!isObject(node)) return;
+    const sidebar = node.sidebar;
+    if (
+      isObject(sidebar) &&
+      Object.keys(sidebar).length === 4 &&
+      isId(sidebar.port) &&
+      finite(sidebar.initial, 96, 2000) &&
+      finite(sidebar.min, 96, 2000) &&
+      finite(sidebar.max, 96, 2000)
+    )
+      found = {
+        port: sidebar.port,
+        initial: sidebar.initial,
+        min: sidebar.min,
+        max: sidebar.max,
+      };
+    for (const value of Object.values(node)) visit(value);
+  };
+  visit(children);
+  return found;
+}
+
 export function validateScreenConfig(
   raw: unknown,
   catalog: AreaCatalogEntry[],
@@ -454,6 +501,7 @@ export function validateScreenConfig(
       .filter((entry) => entry.valid && !roots.has(entry.areaId))
       .map((entry) => [entry.areaId, entry]),
   );
+  const handles = new Map<string, SidebarHandle>();
   areas.forEach((node, index) => {
     const configPath = `areas[${index}]`;
     const keys = [
@@ -467,6 +515,8 @@ export function validateScreenConfig(
       'zIndex',
       'bounds',
       'layout',
+      'flow',
+      'handles',
       'hoverPreset',
       'children',
       ...visualKeys,
@@ -504,6 +554,75 @@ export function validateScreenConfig(
         );
         return;
       }
+    }
+    let flow: AreaFlowConfig | undefined,
+      sidebar: SidebarHandle | null = null;
+    if (node.flow !== undefined) {
+      if (!isAreaFlowConfig(node.flow)) {
+        report('INVALID_AREA_FLOW', `${configPath}.flow`, 'row order and stretch rule', node.flow);
+        return;
+      }
+      if (!isAreaLayoutConfig(node.layout)) {
+        report(
+          'INVALID_AREA_FLOW',
+          `${configPath}.flow`,
+          'a layout band beside the row',
+          node.layout,
+        );
+        return;
+      }
+      flow = node.flow;
+      if (flow.grow === 0) {
+        const declaredHandle =
+          isObject(node.handles) &&
+          Object.keys(node.handles).length === 1 &&
+          isSidebarHandle(node.handles.sidebar)
+            ? node.handles.sidebar
+            : null;
+        if (!declaredHandle || declaredHandle.port !== flow.port) {
+          report(
+            'INVALID_AREA_HANDLES',
+            `${configPath}.handles`,
+            'sidebar limits for its own width port',
+            node.handles,
+          );
+          return;
+        }
+        sidebar = declaredHandle;
+        const declared = declaredSidebar(node.children);
+        if (
+          !declared ||
+          declared.port !== declaredHandle.port ||
+          declared.initial !== declaredHandle.initial ||
+          declared.min !== declaredHandle.min ||
+          declared.max !== declaredHandle.max
+        ) {
+          report(
+            'FLOW_HANDLE_MISMATCH',
+            `${configPath}.children`,
+            'navigation child declaring the same width port and limits',
+            declared,
+          );
+          return;
+        }
+        handles.set(flow.row, declaredHandle);
+      } else if (node.handles !== undefined) {
+        report(
+          'INVALID_AREA_HANDLES',
+          `${configPath}.handles`,
+          'limits belong to the fixed pane',
+          node.handles,
+        );
+        return;
+      }
+    } else if (node.handles !== undefined) {
+      report(
+        'INVALID_AREA_HANDLES',
+        `${configPath}.handles`,
+        'flow pane handle declaration',
+        node.handles,
+      );
+      return;
     }
     const overlay = node.overlay ?? false,
       zIndex = node.zIndex ?? 0;
@@ -550,6 +669,8 @@ export function validateScreenConfig(
       draggable: node.draggable,
       bounds: node.bounds,
       ...(isAreaLayoutConfig(node.layout) ? { layout: node.layout } : {}),
+      ...(flow ? { flow } : {}),
+      ...(sidebar ? { handles: { sidebar } } : {}),
       overlay,
       zIndex,
       visual,
@@ -598,9 +719,46 @@ export function validateScreenConfig(
     area.dispose();
     return false;
   });
+  const rows = new Map<string, BoundArea[]>();
+  for (const area of plan.areas) {
+    const row = area.config.flow?.row;
+    if (row) rows.set(row, [...(rows.get(row) ?? []), area]);
+  }
+  const invalidRows = new Set<string>();
+  for (const [name, members] of rows) {
+    const flows = members
+      .map((area) => area.config.flow)
+      .filter((flow): flow is AreaFlowConfig => flow !== undefined);
+    const band = members[0]?.config.bounds;
+    const fixed = flows.filter((flow) => flow.grow === 0);
+    if (
+      !band ||
+      new Set(flows.map((flow) => flow.order)).size !== flows.length ||
+      flows.filter((flow) => flow.grow === 1).length !== 1 ||
+      members.some(
+        ({ config }) => config.bounds.y !== band.y || config.bounds.height !== band.height,
+      ) ||
+      (fixed.length > 0 && !handles.has(name))
+    ) {
+      report(
+        'INVALID_FLOW_ROW',
+        'areas',
+        'unique order, one filling pane, one shared band and a gauge pane',
+        name,
+      );
+      members.forEach((area) => invalidRows.add(area.config.id));
+    }
+  }
+  plan.areas = plan.areas.filter((area) => {
+    if (!invalidRows.has(area.config.id)) return true;
+    area.dispose();
+    return false;
+  });
   const overlaps = new Set<string>();
   for (const [index, a] of plan.areas.entries())
     for (const b of plan.areas.slice(index + 1)) {
+      // LOGIC — flex panes divide a band at runtime; their declared x/width is not geometry.
+      if (a.config.flow || b.config.flow) continue;
       const left = a.config.layout,
         right = b.config.layout;
       const profiles =

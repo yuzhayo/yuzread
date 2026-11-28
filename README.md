@@ -317,3 +317,13 @@ isolation passed. The portable suite and ZIP were rebuilt, and package/checksum
 checks passed 4/4. All six original files under portable `data`, `logs` and
 `crash-dumps` retained identical SHA-256 hashes through rebuild and isolated QA.
 Workspaces contain only their labels; catalog behavior remains unimplemented.
+
+## 2026-11-29 00:10:00 +07:00 - Fixed Library sidebar width and remembered layout
+
+**Summary:** The sidebar no longer stretches with the window. It has its own fixed pixel width, changed only by dragging the divider, and Library now remembers its chosen workspace, collapse state and sidebar width across restarts.
+
+**Done:** Sidebar and workspace are one configuration-declared flex row; the sidebar owns a fixed basis (284px initial, 200–420px drag range, 56px collapsed rail) and the workspace fills the remaining width. Added a draggable/keyboard-accessible separator owned by the sidebar, and a Library-only `library-layout.json` store reached through a validated `library:layout` capability. Startup restores the last layout; every change is merged into one atomic native write. Reader and Downloader are untouched.
+
+**Why:** The operator rejected percentage-based sidebar sizing and asked for the two panes to be built side by side with their own stretch rules, plus remembered display state.
+
+**Result:** `npm run check:code` passed (84 production files), 90 unit tests passed, and three-app isolation plus portable package checks (4/4) passed. Development and portable Library proofs passed divider drag, fixed width at default/minimum/maximized sizes, collapse width restoration, close/relaunch restore, keyboard selection and the missing-pair diagnostic without renderer errors. Rebuild and isolated QA preserved all six original portable `data`, `logs` and `crash-dumps` files with identical SHA-256 hashes; evidence is `.runtime/library-memory-preservation-20261129/`.

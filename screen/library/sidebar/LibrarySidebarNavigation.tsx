@@ -1,16 +1,14 @@
-import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import Box from '@mui/material/Box';
 import ButtonBase from '@mui/material/ButtonBase';
 import { boundsStyle, configuredSx } from '@logic/Appearance.ts';
 import { defineChild } from '@logic/AreaDiscovery.ts';
 import type { ChildProps, ConfigReport } from '@logic/AreaDiscovery.ts';
-import { hasParts } from '@logic/ConfigValidation.ts';
 import type { ResolvedConfig, ResolvedPart } from '@logic/ConfigValidation.ts';
+import { hasParts } from '@logic/ConfigValidation.ts';
 import { hasRequestPort, hasStatePort } from '@logic/ParentConnections.ts';
-import type {
-  LibrarySidebarPorts,
-  LibrarySidebarNavigationInput,
-} from './LibrarySidebarContract.ts';
+import type { RequestPort, StatePort } from '@logic/ParentConnections.ts';
+import type { LibrarySidebarNavigationInput } from './LibrarySidebarContract.ts';
 import type { WorkspaceRegistration, WorkspaceResult } from '@logic/WorkspacePorts.ts';
 import { finite, isId, isObject, validBounds } from '@logic/VisualConfig.ts';
 import type { Bounds } from '@logic/VisualConfig.ts';
@@ -52,34 +50,20 @@ export function validateNavigation(
     new Set(entries.map((item) => item.workspaceId)).size !== entries.length
   )
     valid = false;
-  if (!valid)
-    report('entries', 'unique navigation/workspace pairs and configured entry visuals', entries);
+  if (!valid) report('entries', 'unique navigation/workspace pairs and entry visuals', entries);
   return valid;
 }
 
-// LOGIC AND CALCULATIONS — one navigation owner validates availability and selection.
+// LOGIC AND CALCULATIONS — availability registry; selection and collapse live in parent ports.
 export function createNavigationState(workspaceIds: readonly string[]) {
   const available = new Map<string, string>();
   const listeners = new Set<() => void>();
-  let snapshot: {
-    mode: 'expanded' | 'collapsed';
-    activeId: string | null;
-    availableIds: readonly string[];
-  } = {
-    mode: 'expanded',
-    activeId: null,
-    availableIds: [],
-  };
-  const publish = (activeId: string | null = snapshot.activeId, mode = snapshot.mode) => {
-    const availableIds = workspaceIds.filter((id) => available.has(id));
-    if (
-      activeId === snapshot.activeId &&
-      mode === snapshot.mode &&
-      availableIds.length === snapshot.availableIds.length &&
-      availableIds.every((id, index) => id === snapshot.availableIds[index])
-    )
+  let snapshot: readonly string[] = [];
+  const publish = () => {
+    const next = workspaceIds.filter((id) => available.has(id));
+    if (next.length === snapshot.length && next.every((id, index) => id === snapshot[index]))
       return;
-    snapshot = { mode, activeId, availableIds };
+    snapshot = next;
     listeners.forEach((listener) => listener());
   };
   return {
@@ -90,14 +74,10 @@ export function createNavigationState(workspaceIds: readonly string[]) {
         listeners.delete(listener);
       };
     },
-    toggle(): WorkspaceResult {
-      publish(snapshot.activeId, snapshot.mode === 'expanded' ? 'collapsed' : 'expanded');
-      return { ok: true };
-    },
+    isAvailable: (id: string) => available.has(id),
     select(id: string): WorkspaceResult {
       if (!workspaceIds.includes(id) || !available.has(id))
         return { ok: false, error: `Workspace is unavailable: ${id}` };
-      publish(id);
       return { ok: true };
     },
     register(request: WorkspaceRegistration): WorkspaceResult {
@@ -111,18 +91,20 @@ export function createNavigationState(workspaceIds: readonly string[]) {
         return { ok: false, error: `Duplicate workspace registration: ${request.id}` };
       if (request.action === 'attach') available.set(request.id, request.owner);
       else if (owner === request.owner) available.delete(request.id);
-      const first = workspaceIds[0];
-      let active = snapshot.activeId;
-      if (active !== null && !available.has(active)) active = null;
-      if (active === null && first && available.has(first)) active = first;
-      publish(active);
+      publish();
       return { ok: true };
     },
   };
 }
 
-// CHILD REGISTRATION — only callbacks and publication endpoints cross the parent.
-const accepts = (value: unknown): value is LibrarySidebarPorts =>
+// CHILD REGISTRATION — navigation relays narrow parent-owned state endpoints.
+type Ports = {
+  layoutMode: StatePort<string | null>;
+  activeWorkspace: StatePort<string | null>;
+  toggleSidebar: RequestPort<null, WorkspaceResult>;
+  registerWorkspace: RequestPort<WorkspaceRegistration, WorkspaceResult>;
+};
+const accepts = (value: unknown): value is Ports =>
   hasStatePort(value, 'layoutMode', 'ui.layout.mode') &&
   hasStatePort(value, 'activeWorkspace', 'ui.workspace.active') &&
   hasRequestPort(value, 'toggleSidebar', 'ui.sidebar.toggle', 'ui.workspace.result') &&
@@ -138,15 +120,19 @@ export const child = defineChild(
   },
   accepts,
   (ports, report): LibrarySidebarNavigationInput => ({
+    mode: () => ports.layoutMode.getSnapshot(),
+    setMode: ports.layoutMode.publish,
+    subscribeMode: ports.layoutMode.subscribe,
+    active: () => ports.activeWorkspace.getSnapshot(),
+    setActive: ports.activeWorkspace.publish,
+    subscribeActive: ports.activeWorkspace.subscribe,
     registerToggle: ports.toggleSidebar.register,
     registerWorkspace: ports.registerWorkspace.register,
-    publishMode: ports.layoutMode.publish,
-    publishActive: ports.activeWorkspace.publish,
     report,
   }),
 );
 
-// STATE AND COORDINATION — layout, selection and availability live in this feature.
+// STATE AND COORDINATION — selection/availability live here; shared ports carry the choice.
 export default function LibrarySidebarNavigation({
   config,
   input,
@@ -154,37 +140,47 @@ export default function LibrarySidebarNavigation({
   const [navigation] = useState(() =>
     createNavigationState(config.entries.map((item) => item.workspaceId)),
   );
-  const snapshot = useSyncExternalStore(navigation.subscribe, navigation.getSnapshot);
+  const pendingSelection = useRef<string | null>(null);
+  const availableIds = useSyncExternalStore(navigation.subscribe, navigation.getSnapshot);
+  const mode = useSyncExternalStore(input.subscribeMode, input.mode);
+  const active = useSyncExternalStore(input.subscribeActive, input.active);
   useLayoutEffect(() => {
-    const publish = () => {
-      const current = navigation.getSnapshot();
-      input.publishMode(current.mode);
-      input.publishActive(current.activeId);
-    };
-    const releaseToggle = input.registerToggle(() => navigation.toggle());
-    const releaseWorkspace = input.registerWorkspace(navigation.register);
-    const unsubscribe = navigation.subscribe(publish);
-    publish();
+    const releaseToggle = input.registerToggle(() => {
+      input.setMode(input.mode() === 'collapsed' ? 'expanded' : 'collapsed');
+      return { ok: true };
+    });
+    const releaseWorkspace = input.registerWorkspace((request) => {
+      const result = navigation.register(request);
+      if (result.ok) {
+        const current = input.active();
+        const next = availableIdsFrom(navigation);
+        const remembered = pendingSelection.current;
+        if (remembered !== null && next.includes(remembered)) {
+          pendingSelection.current = null;
+          input.setActive(remembered);
+        } else if (current === null || (current !== null && !next.includes(current))) {
+          if (remembered !== null) pendingSelection.current = remembered;
+          else input.setActive(next[0] ?? null);
+        }
+      }
+      return result;
+    });
     return () => {
-      unsubscribe();
       releaseWorkspace();
       releaseToggle();
     };
-  }, [
-    navigation,
-    input.registerToggle,
-    input.registerWorkspace,
-    input.publishMode,
-    input.publishActive,
-  ]);
-  const collapsed = snapshot.mode === 'collapsed';
+  }, [input, navigation]);
+  useEffect(() => {
+    // LIFECYCLE — a remembered selection may arrive before its workspace registers.
+    if (active !== null && !availableIds.includes(active)) pendingSelection.current = active;
+  }, [active, availableIds]);
   useEffect(() => {
     let active = true;
     queueMicrotask(() => {
       if (!active) return;
-      const available = navigation.getSnapshot().availableIds;
+      const next = availableIdsFrom(navigation);
       const missing = config.entries
-        .filter((item) => !available.includes(item.workspaceId))
+        .filter((item) => !next.includes(item.workspaceId))
         .map((item) => item.workspaceId);
       if (missing.length)
         input.report({
@@ -197,6 +193,7 @@ export default function LibrarySidebarNavigation({
       active = false;
     };
   }, [navigation, config.entries, input.report]);
+  const collapsed = mode === 'collapsed';
   const select = (workspaceId: string) => {
     const result = navigation.select(workspaceId);
     if (!result.ok)
@@ -205,19 +202,18 @@ export default function LibrarySidebarNavigation({
         expected: 'available paired workspace',
         actual: result.error,
       });
+    else input.setActive(workspaceId);
   };
-
-  // UI AND LOCAL EVENTS — one configured control per entry in either sidebar mode.
   return (
     <Box
       component="nav"
       aria-label={config.label}
       className="fill"
-      data-sidebar-mode={snapshot.mode}
+      data-sidebar-mode={mode ?? 'expanded'}
       sx={{ ...configuredSx(config), position: 'relative' }}
     >
       {config.entries.map((item) => {
-        const selected = snapshot.activeId === item.workspaceId;
+        const selected = active === item.workspaceId;
         return (
           <ButtonBase
             key={item.id}
@@ -225,7 +221,7 @@ export default function LibrarySidebarNavigation({
             title={item.label}
             aria-controls={item.workspaceId}
             aria-pressed={selected}
-            disabled={!snapshot.availableIds.includes(item.workspaceId)}
+            disabled={!availableIds.includes(item.workspaceId)}
             disableRipple
             onClick={() => select(item.workspaceId)}
             sx={{
@@ -261,4 +257,7 @@ export default function LibrarySidebarNavigation({
       })}
     </Box>
   );
+}
+function availableIdsFrom(state: ReturnType<typeof createNavigationState>): readonly string[] {
+  return state.getSnapshot();
 }

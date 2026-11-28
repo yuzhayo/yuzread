@@ -66,6 +66,20 @@ const preloadScrollAnywhere = (
   ) &&
   (value.error === undefined ||
     (typeof value.error === 'string' && value.error.length <= 300 && !value.error.includes('\0')));
+const preloadLibraryLayout = (
+  value: unknown,
+): value is import('../ShellHost.js').LibraryLayoutSnapshot =>
+  preloadRecord(value) &&
+  Object.keys(value).length === 4 &&
+  value.version === 1 &&
+  (value.workspaceId === null ||
+    (typeof value.workspaceId === 'string' && /^[A-Za-z][\w.-]{0,63}$/.test(value.workspaceId))) &&
+  typeof value.collapsed === 'boolean' &&
+  (value.sidebarWidth === null ||
+    (typeof value.sidebarWidth === 'number' &&
+      Number.isFinite(value.sidebarWidth) &&
+      value.sidebarWidth >= 96 &&
+      value.sidebarWidth <= 2000));
 const preloadExternalWheel = (
   value: unknown,
 ): value is import('../ShellHost.js').ReaderExternalWheel =>
@@ -93,6 +107,7 @@ const preloadBootstrap = (value: unknown): value is import('../ShellHost.js').Bo
     typeof value.application.appId === 'string' &&
     preloadWindowState(value.windowState) &&
     preloadPreferenceSnapshot(value.readerPreferences) &&
+    preloadLibraryLayout(value.libraryLayout) &&
     preloadScrollAnywhere(value.scrollAnywhere) &&
     preloadExternalRevision(value.externalOpenRevision) &&
     preloadStrings(value.hoveredSections) &&
@@ -252,6 +267,9 @@ const shellHost = {
   startupError: (message) => preloadInvoke('shell:startup-error', [message], preloadResult),
   onWindowState: (callback) => preloadSubscribe('shell:window-state', callback, preloadWindowState),
   onSectionHover: (callback) => preloadSubscribe('shell:section-hover', callback, preloadStrings),
+  library: {
+    setLayout: (layout) => preloadInvoke('library:layout', [layout], preloadResult),
+  },
   reader: {
     open: (options) => preloadInvoke('reader:open', [options], preloadOpenResult),
     openExternal: (options) => preloadInvoke('reader:external-open', [options], preloadOpenResult),

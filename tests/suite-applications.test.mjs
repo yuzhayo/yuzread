@@ -98,9 +98,12 @@ test('Library and Downloader load only their own screen layout with shared appea
       assert.equal(reader.maxFPS, 0);
       assert.equal(reader.renderer, 'pixi');
     } else {
-      assert.equal(config.areas.length, 2);
+      assert.equal(config.areas.length, application.id === 'library' ? 3 : 2);
       assert.ok(config.areas.every(({ folder }) => folder.startsWith(`${application.id}/`)));
-      assert.deepEqual(config.areas.find(({ folder }) => folder.endsWith('/body')).children, []);
+      assert.deepEqual(
+        config.areas.find(({ folder }) => folder.endsWith('/body')).children.length,
+        application.id === 'library' ? 3 : 0,
+      );
       assert.equal(JSON.stringify(config.connections).includes('reader'), false);
     }
   }
@@ -154,7 +157,12 @@ test('sibling appearance uses full-window workspaces, hover-only captions and ma
       caption.children.find(({ componentId }) => componentId === `${id}.title`).enabled,
       false,
     );
-    assert.deepEqual(body.bounds, { x: 0, y: 0, width: 100, height: 100 });
+    assert.deepEqual(body.bounds, {
+      x: 0,
+      y: id === 'library' ? 4 : 0,
+      width: 100,
+      height: id === 'library' ? 96 : 100,
+    });
     assert.equal(config.presets.workspace.colors.background, background);
     assert.equal(native.background, background);
   }

@@ -117,10 +117,12 @@ try {
       const viewport = await page.evaluate(() => ({ width: innerWidth, height: innerHeight }));
       if (role === 'library') {
         const configured = bootstrap.config.areas.find((item) => item.id === 'libraryBody').bounds;
+        const sidebar = bootstrap.config.areas.find((item) => item.id === 'librarySidebar');
+        const width = bootstrap.libraryLayout.sidebarWidth ?? sidebar.handles.sidebar.initial;
         for (const [key, expected] of Object.entries({
-          x: (viewport.width * configured.x) / 100,
+          x: width,
           y: (viewport.height * configured.y) / 100,
-          width: (viewport.width * configured.width) / 100,
+          width: viewport.width - width,
           height: (viewport.height * configured.height) / 100,
         }))
           assert.ok(

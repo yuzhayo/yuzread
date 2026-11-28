@@ -18,6 +18,7 @@ import { createReaderPreferences } from './reader/ReaderPreferences.cjs';
 import { createReaderExternalOpenQueue } from './reader/ReaderExternalOpen.cjs';
 import { createReaderGlobalWheel } from './reader/ReaderGlobalWheel.cjs';
 import { readerGlobalWheelHelper } from './reader/ReaderGlobalWheelBuild.cjs';
+import { createLibraryLayoutState, defaultLibraryLayout } from './library/LibraryLayoutState.cjs';
 import {
   assertPortableDependencies,
   detectPortableRuntime,
@@ -56,6 +57,7 @@ const channels = [
   'shell:window-action',
   'shell:diagnostics',
   'shell:startup-error',
+  'library:layout',
   'reader:open',
   'reader:external-open',
   'reader:open-file',
@@ -131,6 +133,7 @@ let window: BrowserWindow | undefined;
 let log: ReturnType<typeof createDiagnosticLog> | undefined;
 let reader: ReturnType<typeof createCbzReader> | undefined;
 let preferences: ReturnType<typeof createReaderPreferences> | undefined;
+let libraryLayout: ReturnType<typeof createLibraryLayoutState> | undefined;
 let scrollAnywhere: ReturnType<typeof createReaderGlobalWheel> | undefined;
 let quitting = false;
 
@@ -172,6 +175,12 @@ else {
           ? createReaderPreferences(app.getPath('userData'), screenConfig)
           : undefined;
       preferences = currentPreferences;
+      // STATE AND COORDINATION — Library memory is its own file, never shared with Reader.
+      const currentLibraryLayout =
+        application.id === 'library'
+          ? createLibraryLayoutState(app.getPath('userData'), screenConfig)
+          : undefined;
+      libraryLayout = currentLibraryLayout;
       const currentWindow = createAppWindow(root, config.window, application, portable === null);
       window = currentWindow;
       const archive =
@@ -223,6 +232,7 @@ else {
           },
           config,
           readerPreferences: currentPreferences?.snapshot() ?? { version: 1, values: {} },
+          libraryLayout: currentLibraryLayout?.snapshot() ?? defaultLibraryLayout,
           scrollAnywhere: currentScrollAnywhere?.snapshot() ?? {
             enabled: false,
             active: false,
@@ -237,6 +247,11 @@ else {
           inspectionRequested: development && process.argv.includes('--inspect-layout'),
         }),
         'shell:window-action': (operation: unknown) => native.activate(operation),
+        'library:layout': (value: unknown) =>
+          currentLibraryLayout?.update(value) ?? {
+            ok: false,
+            error: 'Library layout is unavailable in this application',
+          },
         'reader:open': (options: unknown) => archive?.open(options) ?? unavailableReader(),
         'reader:external-open': (options: unknown) => {
           const file = externalOpens.take();
@@ -303,13 +318,14 @@ else {
     });
   app.on('window-all-closed', () => app.quit());
   app.on('before-quit', (event) => {
-    if ((log || reader || preferences || scrollAnywhere) && !quitting) {
+    if ((log || reader || preferences || scrollAnywhere || libraryLayout) && !quitting) {
       event.preventDefault();
       quitting = true;
       void Promise.allSettled([
         reader?.dispose(),
         log?.flush(),
         preferences?.flush(),
+        libraryLayout?.flush(),
         scrollAnywhere?.dispose(),
       ]).finally(() => app.quit());
     }

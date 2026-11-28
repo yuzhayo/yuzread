@@ -160,6 +160,104 @@ function AreaFrame({
     </Box>
   );
 }
+// UI — a flow pane owns its own stretch rule inside the shared row, not an x/width pair.
+function AreaPane({
+  area,
+  hoveredSections,
+  diagnostics,
+}: {
+  area: BoundArea;
+  hoveredSections: readonly string[];
+  diagnostics: Diagnostics;
+}) {
+  const flow = area.flow;
+  const section = area.config;
+  const basis = useSyncExternalStore(
+    flow?.subscribe ?? idleSubscription,
+    flow?.getBasis ?? (() => 0),
+  );
+  if (!flow) return null;
+  const revealed = Boolean(section.hoverVisual && hoveredSections.includes(section.id));
+  const presentation = revealed && section.hoverVisual ? { visual: section.hoverVisual } : section;
+  const fill = flow.grow === 1;
+  return (
+    <Box
+      component="section"
+      id={section.id}
+      aria-label={section.label}
+      className={`shell-through${section.draggable ? ' shell-drag' : ''}`}
+      data-overlay={section.overlay}
+      data-layer={section.zIndex}
+      data-pane={fill ? 'fill' : 'fixed'}
+      sx={{
+        ...configuredSx(presentation),
+        position: 'relative',
+        flexGrow: fill ? 1 : 0,
+        flexShrink: 0,
+        flexBasis: fill ? 0 : basis,
+        minWidth: fill ? 0 : basis,
+        minHeight: 0,
+        height: '100%',
+        zIndex: section.zIndex,
+      }}
+    >
+      <AreaBoundary id={section.id} diagnostics={diagnostics}>
+        <Box
+          className="fill"
+          sx={{
+            visibility: section.hoverPreset !== undefined && !revealed ? 'hidden' : 'visible',
+          }}
+        >
+          {area.render()}
+        </Box>
+      </AreaBoundary>
+    </Box>
+  );
+}
+// UI — one row per declared flow band; members are ordered by their own declaration.
+function AreaRow({
+  name,
+  areas,
+  hoveredSections,
+  diagnostics,
+}: {
+  name: string;
+  areas: BoundArea[];
+  hoveredSections: readonly string[];
+  diagnostics: Diagnostics;
+}) {
+  const band = areas[0]?.config.bounds;
+  if (!band) return null;
+  return (
+    <Box
+      component="div"
+      data-flow-row={name}
+      sx={{
+        position: 'absolute',
+        left: 0,
+        right: 0,
+        top: `${band.y}%`,
+        height: `${band.height}%`,
+        display: 'flex',
+        flexDirection: 'row',
+        alignItems: 'stretch',
+        minWidth: 0,
+        minHeight: 0,
+      }}
+    >
+      {[...areas]
+        .sort((a, b) => (a.flow?.order ?? 0) - (b.flow?.order ?? 0))
+        .map((area) => (
+          <AreaPane
+            key={area.config.id}
+            area={area}
+            hoveredSections={hoveredSections}
+            diagnostics={diagnostics}
+          />
+        ))}
+    </Box>
+  );
+}
 // UI — generic screen frame; lower layers mount first, preserving native drag regions.
 export default function AreaLayout({
   plan,
@@ -175,6 +273,10 @@ export default function AreaLayout({
   diagnostics: Diagnostics;
 }) {
   const inspect = inspection ? plan.development : null;
+  const rows = new Map<string, BoundArea[]>();
+  for (const area of plan.areas)
+    if (area.flow) rows.set(area.flow.row, [...(rows.get(area.flow.row) ?? []), area]);
+  const mounted = new Set<string>();
   return (
     <main
       className="shell-root"
@@ -183,15 +285,29 @@ export default function AreaLayout({
     >
       {[...plan.areas]
         .sort((a, b) => a.config.zIndex - b.config.zIndex)
-        .map((area) => (
-          <AreaFrame
-            key={`${area.config.id}-${generation}`}
-            area={area}
-            hoveredSections={hoveredSections}
-            inspect={inspect}
-            diagnostics={diagnostics}
-          />
-        ))}
+        .map((area) => {
+          if (!area.flow)
+            return (
+              <AreaFrame
+                key={`${area.config.id}-${generation}`}
+                area={area}
+                hoveredSections={hoveredSections}
+                inspect={inspect}
+                diagnostics={diagnostics}
+              />
+            );
+          if (mounted.has(area.flow.row)) return null;
+          mounted.add(area.flow.row);
+          return (
+            <AreaRow
+              key={`row-${area.flow.row}-${generation}`}
+              name={area.flow.row}
+              areas={rows.get(area.flow.row) ?? []}
+              hoveredSections={hoveredSections}
+              diagnostics={diagnostics}
+            />
+          );
+        })}
     </main>
   );
 }

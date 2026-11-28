@@ -55,6 +55,14 @@ export interface ReaderNumberSettingChange {
   value: number;
   reset?: boolean;
 }
+/** Library-only dashboard memory: chosen workspace, collapse and divider width. */
+export interface LibraryLayoutSnapshot {
+  version: 1;
+  workspaceId: string | null;
+  collapsed: boolean;
+  /** Expanded sidebar width in CSS pixels; null means "use the configured initial". */
+  sidebarWidth: number | null;
+}
 export interface WindowState {
   maximized: boolean;
   minimized: boolean;
@@ -179,6 +187,7 @@ export interface BootstrapData {
   };
   config: unknown;
   readerPreferences: ReaderPreferenceSnapshot;
+  libraryLayout: LibraryLayoutSnapshot;
   scrollAnywhere: ReaderScrollAnywhereState;
   externalOpenRevision: number;
   windowState: WindowState;
@@ -194,6 +203,7 @@ export interface InvokeChannels {
   'shell:window-action': { args: [operation: WindowOperation]; result: WindowActionResult };
   'shell:diagnostics': { args: [records: DiagnosticRecord[]]; result: Result };
   'shell:startup-error': { args: [message: string]; result: Result };
+  'library:layout': { args: [layout: LibraryLayoutSnapshot]; result: Result };
   'reader:open': { args: [options: ReaderOpenOptions]; result: ReaderOpenResult };
   'reader:external-open': { args: [options: ReaderOpenOptions]; result: ReaderOpenResult };
   'reader:open-file': {
@@ -231,6 +241,9 @@ export interface ShellHost {
   startupError(message: string): Promise<Result>;
   onWindowState(callback: (state: WindowState) => void): () => void;
   onSectionHover(callback: (sections: string[]) => void): () => void;
+  library: {
+    setLayout(layout: LibraryLayoutSnapshot): Promise<Result>;
+  };
   reader: {
     open(options: ReaderOpenOptions): Promise<ReaderOpenResult>;
     openExternal(options: ReaderOpenOptions): Promise<ReaderOpenResult>;
