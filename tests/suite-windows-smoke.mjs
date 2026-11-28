@@ -115,7 +115,27 @@ try {
       await hoverCaption(application, page, role, false);
       const idleBounds = await workspace.boundingBox();
       const viewport = await page.evaluate(() => ({ width: innerWidth, height: innerHeight }));
-      assert.deepEqual(idleBounds, { x: 0, y: 0, width: viewport.width, height: viewport.height });
+      if (role === 'library') {
+        const configured = bootstrap.config.areas.find((item) => item.id === 'libraryBody').bounds;
+        for (const [key, expected] of Object.entries({
+          x: (viewport.width * configured.x) / 100,
+          y: (viewport.height * configured.y) / 100,
+          width: (viewport.width * configured.width) / 100,
+          height: (viewport.height * configured.height) / 100,
+        }))
+          assert.ok(
+            Math.abs(idleBounds[key] - expected) < 0.6,
+            `Library ${key} follows its configured dashboard bounds`,
+          );
+        assert.equal(await page.locator('[data-workspace]:visible').count(), 1);
+      } else {
+        assert.deepEqual(idleBounds, {
+          x: 0,
+          y: 0,
+          width: viewport.width,
+          height: viewport.height,
+        });
+      }
       assert.equal(
         await page.getByRole('button', { name: 'Close window', exact: true }).count(),
         0,
@@ -233,7 +253,7 @@ try {
       'separate userData and single-instance locks',
       'role-local screen discovery and no Reader service in sibling apps',
       'sandboxed isolated windows with distinct native icons',
-      'full-window maroon Library/navy Downloader with matching native backgrounds',
+      'configured maroon Library dashboard/navy Downloader with matching native backgrounds',
       'hover-only caption controls, no visible titles and no workspace movement/gutter',
       'Library/Downloader native drag regions, minimize/default-size/Close and minimum-size layout',
       'closing Library leaves Reader and Downloader alive',

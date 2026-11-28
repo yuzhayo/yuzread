@@ -14,6 +14,8 @@ import type { Diagnostics, DiagnosticIssue } from './Diagnostics.ts';
 import { compatible, connectionProblems } from './ParentConnections.ts';
 import type { Connection, ParentBinding } from './ParentConnections.ts';
 import type { ReactNode } from 'react';
+import { isAreaLayoutConfig, sameBounds } from './AreaLayoutState.ts';
+import type { AreaLayoutConfig } from './AreaLayoutState.ts';
 
 // CONFIG AND CONTRACT — common shape only; child-specific options stay in their files.
 export interface ResolvedPart {
@@ -48,6 +50,7 @@ export interface ResolvedArea {
   enabled: boolean;
   draggable: boolean;
   bounds: Bounds;
+  layout?: AreaLayoutConfig;
   overlay: boolean;
   zIndex: number;
   visual: Visual;
@@ -463,6 +466,7 @@ export function validateScreenConfig(
       'overlay',
       'zIndex',
       'bounds',
+      'layout',
       'hoverPreset',
       'children',
       ...visualKeys,
@@ -487,6 +491,19 @@ export function validateScreenConfig(
     if (ids.has(node.id) || folders.has(node.folder)) {
       report('DUPLICATE_AREA', configPath, 'unique area ID/folder', node.id);
       return;
+    }
+    if (node.layout !== undefined) {
+      const layout = node.layout;
+      const initial = isAreaLayoutConfig(layout) ? layout.variants[layout.defaultMode] : undefined;
+      if (!isAreaLayoutConfig(layout) || !initial || !sameBounds(node.bounds, initial)) {
+        report(
+          'INVALID_AREA_LAYOUT',
+          `${configPath}.layout`,
+          'named bounds profiles matching default bounds',
+          layout,
+        );
+        return;
+      }
     }
     const overlay = node.overlay ?? false,
       zIndex = node.zIndex ?? 0;
@@ -532,6 +549,7 @@ export function validateScreenConfig(
       enabled: node.enabled,
       draggable: node.draggable,
       bounds: node.bounds,
+      ...(isAreaLayoutConfig(node.layout) ? { layout: node.layout } : {}),
       overlay,
       zIndex,
       visual,
@@ -548,14 +566,60 @@ export function validateScreenConfig(
       report('AREA_CONFIG_REJECTED', configPath, 'valid area binding', errorText(error));
     }
   });
+  const layoutGroups = new Map<string, BoundArea[]>();
+  for (const area of plan.areas) {
+    if (area.config.layout) {
+      const name = area.config.layout.group;
+      layoutGroups.set(name, [...(layoutGroups.get(name) ?? []), area]);
+    }
+  }
+  const invalidLayouts = new Set<string>();
+  for (const [name, members] of layoutGroups) {
+    const signatures = new Set(
+      members.map(({ config }) =>
+        JSON.stringify({
+          defaultMode: config.layout?.defaultMode,
+          modes: Object.keys(config.layout?.variants ?? {}).sort(),
+        }),
+      ),
+    );
+    if (signatures.size !== 1) {
+      report(
+        'INCOMPATIBLE_LAYOUT_GROUP',
+        'areas',
+        'same default and modes within a layout group',
+        name,
+      );
+      members.forEach((area) => invalidLayouts.add(area.config.id));
+    }
+  }
+  plan.areas = plan.areas.filter((area) => {
+    if (!invalidLayouts.has(area.config.id)) return true;
+    area.dispose();
+    return false;
+  });
   const overlaps = new Set<string>();
   for (const [index, a] of plan.areas.entries())
     for (const b of plan.areas.slice(index + 1)) {
-      const x = a.config.bounds,
-        y = b.config.bounds;
+      const left = a.config.layout,
+        right = b.config.layout;
+      const profiles =
+        left && right && left.group === right.group
+          ? Object.entries(left.variants).flatMap(([mode, bounds]) => {
+              const other = right.variants[mode];
+              return other ? [[bounds, other] as const] : [];
+            })
+          : (left ? Object.values(left.variants) : [a.config.bounds]).flatMap((x) =>
+              (right ? Object.values(right.variants) : [b.config.bounds]).map(
+                (y) => [x, y] as const,
+              ),
+            );
       if (
-        Math.min(x.x + x.width, y.x + y.width) - Math.max(x.x, y.x) > 0.000001 &&
-        Math.min(x.y + x.height, y.y + y.height) - Math.max(x.y, y.y) > 0.000001
+        profiles.some(
+          ([x, y]) =>
+            Math.min(x.x + x.width, y.x + y.width) - Math.max(x.x, y.x) > 0.000001 &&
+            Math.min(x.y + x.height, y.y + y.height) - Math.max(x.y, y.y) > 0.000001,
+        )
       ) {
         if (
           (a.config.overlay && a.config.zIndex > b.config.zIndex) ||
@@ -623,6 +687,39 @@ export function validateScreenConfig(
     }
     return true;
   });
+  const stateSource = (area: string, port: string, visited = new Set<string>()): string => {
+    const key = `${area}/${port}`;
+    if (visited.has(key)) return key;
+    visited.add(key);
+    const incoming = plan.connections.find(
+      (item) => item.to.area === area && item.to.port === port,
+    );
+    return incoming ? stateSource(incoming.from.area, incoming.from.port, visited) : key;
+  };
+  const disconnectedLayouts = new Set<string>();
+  for (const [name, members] of layoutGroups) {
+    const active = members.filter((area) => plan.areas.includes(area));
+    const sources = new Set(
+      active.map((area) => stateSource(area.config.id, area.config.layout?.port ?? '')),
+    );
+    if (sources.size > 1) {
+      report(
+        'DISCONNECTED_LAYOUT_GROUP',
+        'connections',
+        'one state source for synchronized layout',
+        name,
+      );
+      active.forEach((area) => disconnectedLayouts.add(area.config.id));
+    }
+  }
+  plan.areas = plan.areas.filter((area) => {
+    if (!disconnectedLayouts.has(area.config.id)) return true;
+    area.dispose();
+    return false;
+  });
+  plan.connections = plan.connections.filter(
+    (item) => !disconnectedLayouts.has(item.from.area) && !disconnectedLayouts.has(item.to.area),
+  );
   if (raw.development !== undefined) {
     const dev = raw.development;
     try {

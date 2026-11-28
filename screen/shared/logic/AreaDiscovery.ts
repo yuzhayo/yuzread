@@ -6,6 +6,8 @@ import { resolveChildren } from './ConfigValidation.ts';
 import type { AcceptedNode, ResolvedArea, ResolvedConfig } from './ConfigValidation.ts';
 import { parentBinding } from './ParentConnections.ts';
 import type { ParentBinding, ParentPort } from './ParentConnections.ts';
+import { bindAreaLayout } from './AreaLayoutState.ts';
+import type { AreaLayoutBinding } from './AreaLayoutState.ts';
 
 // CONFIG AND CONTRACT — only area roots are globally discovered; child props stay local.
 export type ConfigReport = (key: string, expected: unknown, actual: unknown) => void;
@@ -49,6 +51,7 @@ export interface AreaProps<P> {
 }
 export interface BoundArea extends ParentBinding {
   config: ResolvedArea;
+  layout?: AreaLayoutBinding;
   render(): ReactNode;
 }
 export interface AreaModule {
@@ -125,9 +128,30 @@ export function bindArea<P extends Record<string, ParentPort>>(
     }));
     const nodes = resolveChildren(area.children, children, area, presets, diagnostics);
     const binding = parentBinding(ports);
+    let layout: AreaLayoutBinding | undefined;
+    try {
+      if (area.layout)
+        layout = bindAreaLayout(area.layout, ports, (actual) => {
+          diagnostics.report({
+            code: 'UNKNOWN_LAYOUT_MODE',
+            instanceId: area.id,
+            configPath: `${area.configPath}.layout`,
+            expected: Object.keys(area.layout?.variants ?? {}),
+            actual,
+          });
+        });
+    } catch (error) {
+      binding.dispose();
+      throw error;
+    }
     return {
       ...binding,
       config: area,
+      ...(layout ? { layout } : {}),
+      dispose() {
+        layout?.dispose();
+        binding.dispose();
+      },
       render: () =>
         createElement(Component, {
           config: { ...area, nodes },

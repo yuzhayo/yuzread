@@ -11,6 +11,7 @@ import PreviousIcon from '@mui/icons-material/ChevronLeft';
 import NextIcon from '@mui/icons-material/ChevronRight';
 import ChapterListIcon from '@mui/icons-material/FormatListBulleted';
 import MouseIcon from '@mui/icons-material/Mouse';
+import MenuIcon from '@mui/icons-material/Menu';
 import { configuredSx } from '../logic/Appearance.ts';
 import type { MouseEventHandler } from 'react';
 import type { Visual } from '../logic/VisualConfig.ts';
@@ -28,6 +29,7 @@ const icons = {
   next: NextIcon,
   chapters: ChapterListIcon,
   mouse: MouseIcon,
+  menu: MenuIcon,
 };
 export type ActionIcon = keyof typeof icons;
 export const hasActionIcon = (name: unknown): name is ActionIcon =>

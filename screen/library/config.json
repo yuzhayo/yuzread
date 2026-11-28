@@ -3,7 +3,17 @@
   "status": { "ready": "Ready", "issues": "Configuration issues" },
   "presets": {
     "workspace": { "preset": "base", "colors": { "background": "#240f18" } },
-    "titleBar": { "preset": "base", "colors": { "background": "#361a26" } }
+    "titleBar": { "preset": "base", "colors": { "background": "#361a26" } },
+    "sidebar": { "preset": "titleBar" },
+    "navigationEntry": {
+      "preset": "captionButton",
+      "content": { "horizontalAlign": "flex-start" }
+    },
+    "workspaceHeading": {
+      "preset": "title",
+      "geometry": { "fontSize": 18, "paddingX": 3 },
+      "content": { "horizontalAlign": "flex-start" }
+    }
   },
   "areas": [
     {
@@ -19,6 +29,19 @@
       "preset": "base",
       "hoverPreset": "titleBar",
       "children": [
+        {
+          "id": "librarySidebarToggle",
+          "componentId": "library.toggleSidebar",
+          "parentId": "libraryWindowsBar",
+          "label": "Toggle sidebar",
+          "enabled": true,
+          "bounds": { "x": 0, "y": 10, "width": 6, "height": 80 },
+          "preset": "captionButton",
+          "geometry": { "iconWidth": 40, "iconHeight": 80 },
+          "interaction": { "dragRegion": "no-drag" },
+          "icon": "menu",
+          "labels": { "expand": "Expand sidebar", "collapse": "Collapse sidebar" }
+        },
         {
           "id": "libraryTitle",
           "componentId": "library.title",
@@ -54,6 +77,64 @@
       ]
     },
     {
+      "id": "librarySidebar",
+      "parentId": "window",
+      "folder": "library/sidebar",
+      "label": "Library sidebar",
+      "enabled": true,
+      "draggable": false,
+      "zIndex": 0,
+      "bounds": { "x": 0, "y": 4, "width": 22, "height": 96 },
+      "layout": {
+        "port": "layoutMode",
+        "group": "libraryDashboard",
+        "defaultMode": "expanded",
+        "variants": {
+          "expanded": { "x": 0, "y": 4, "width": 22, "height": 96 },
+          "collapsed": { "x": 0, "y": 4, "width": 6, "height": 96 }
+        }
+      },
+      "preset": "sidebar",
+      "children": [
+        {
+          "id": "libraryNavigation",
+          "componentId": "library.navigation",
+          "parentId": "librarySidebar",
+          "label": "Library workspaces",
+          "enabled": true,
+          "bounds": { "x": 0, "y": 2, "width": 100, "height": 98 },
+          "preset": "base",
+          "markerWidth": 27.272727,
+          "entries": [
+            {
+              "id": "item1",
+              "workspaceId": "workspace1",
+              "label": "Item 1",
+              "marker": "1",
+              "bounds": { "x": 2, "y": 0, "width": 96, "height": 7 }
+            },
+            {
+              "id": "item2",
+              "workspaceId": "workspace2",
+              "label": "Item 2",
+              "marker": "2",
+              "bounds": { "x": 2, "y": 8, "width": 96, "height": 7 }
+            },
+            {
+              "id": "item3",
+              "workspaceId": "workspace3",
+              "label": "Item 3",
+              "marker": "3",
+              "bounds": { "x": 2, "y": 16, "width": 96, "height": 7 }
+            }
+          ],
+          "parts": {
+            "entry": { "preset": "navigationEntry", "size": { "width": 100, "height": 100 } }
+          }
+        }
+      ]
+    },
+    {
       "id": "libraryBody",
       "parentId": "window",
       "folder": "library/body",
@@ -61,12 +142,84 @@
       "enabled": true,
       "draggable": false,
       "zIndex": 0,
-      "bounds": { "x": 0, "y": 0, "width": 100, "height": 100 },
+      "bounds": { "x": 22, "y": 4, "width": 78, "height": 96 },
+      "layout": {
+        "port": "layoutMode",
+        "group": "libraryDashboard",
+        "defaultMode": "expanded",
+        "variants": {
+          "expanded": { "x": 22, "y": 4, "width": 78, "height": 96 },
+          "collapsed": { "x": 6, "y": 4, "width": 94, "height": 96 }
+        }
+      },
       "preset": "workspace",
-      "children": []
+      "children": [
+        {
+          "id": "workspace1",
+          "componentId": "library.workspace1",
+          "workspaceId": "workspace1",
+          "parentId": "libraryBody",
+          "label": "Workspace 1",
+          "enabled": true,
+          "bounds": { "x": 0, "y": 0, "width": 100, "height": 100 },
+          "preset": "workspace",
+          "interaction": { "pointerEvents": "none" },
+          "parts": {
+            "heading": { "preset": "workspaceHeading", "size": { "width": 100, "height": 12 } }
+          }
+        },
+        {
+          "id": "workspace2",
+          "componentId": "library.workspace2",
+          "workspaceId": "workspace2",
+          "parentId": "libraryBody",
+          "label": "Workspace 2",
+          "enabled": true,
+          "bounds": { "x": 0, "y": 0, "width": 100, "height": 100 },
+          "preset": "workspace",
+          "interaction": { "pointerEvents": "none" },
+          "parts": {
+            "heading": { "preset": "workspaceHeading", "size": { "width": 100, "height": 12 } }
+          }
+        },
+        {
+          "id": "workspace3",
+          "componentId": "library.workspace3",
+          "workspaceId": "workspace3",
+          "parentId": "libraryBody",
+          "label": "Workspace 3",
+          "enabled": true,
+          "bounds": { "x": 0, "y": 0, "width": 100, "height": 100 },
+          "preset": "workspace",
+          "interaction": { "pointerEvents": "none" },
+          "parts": {
+            "heading": { "preset": "workspaceHeading", "size": { "width": 100, "height": 12 } }
+          }
+        }
+      ]
     }
   ],
   "connections": [
+    {
+      "from": { "area": "libraryWindowsBar", "port": "toggleSidebar" },
+      "to": { "area": "librarySidebar", "port": "toggleSidebar" }
+    },
+    {
+      "from": { "area": "librarySidebar", "port": "layoutMode" },
+      "to": { "area": "libraryBody", "port": "layoutMode" }
+    },
+    {
+      "from": { "area": "librarySidebar", "port": "layoutMode" },
+      "to": { "area": "libraryWindowsBar", "port": "layoutMode" }
+    },
+    {
+      "from": { "area": "librarySidebar", "port": "activeWorkspace" },
+      "to": { "area": "libraryBody", "port": "activeWorkspace" }
+    },
+    {
+      "from": { "area": "libraryBody", "port": "registerWorkspace" },
+      "to": { "area": "librarySidebar", "port": "registerWorkspace" }
+    },
     {
       "from": { "area": "libraryWindowsBar", "port": "action" },
       "to": { "area": "native", "port": "windowAction" }

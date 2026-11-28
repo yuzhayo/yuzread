@@ -1,10 +1,15 @@
-import { Component } from 'react';
+import { Component, useSyncExternalStore } from 'react';
 import type { ReactNode } from 'react';
 import Box from '@mui/material/Box';
 import { boundsStyle, configuredSx } from '../logic/Appearance.ts';
-import type { AcceptedNode, LayoutPlan, ResolvedConfig } from '../logic/ConfigValidation.ts';
+import type {
+  AcceptedNode,
+  InspectionSettings,
+  LayoutPlan,
+  ResolvedConfig,
+} from '../logic/ConfigValidation.ts';
 import type { Diagnostics } from '../logic/Diagnostics.ts';
-import type { IssueReport } from '../logic/AreaDiscovery.ts';
+import type { BoundArea, IssueReport } from '../logic/AreaDiscovery.ts';
 import ConfiguredRow from './ConfiguredRow.tsx';
 import LayoutInspector from './LayoutInspector.tsx';
 
@@ -101,6 +106,60 @@ class AreaBoundary extends Component<
     return this.state.failed ? null : this.props.children;
   }
 }
+const idleSubscription = () => () => {};
+function AreaFrame({
+  area,
+  hoveredSections,
+  inspect,
+  diagnostics,
+}: {
+  area: BoundArea;
+  hoveredSections: readonly string[];
+  inspect: InspectionSettings | null;
+  diagnostics: Diagnostics;
+}) {
+  const section = area.config;
+  const bounds = useSyncExternalStore(
+    area.layout?.subscribe ?? idleSubscription,
+    area.layout?.getSnapshot ?? (() => section.bounds),
+  );
+  const revealed = Boolean(section.hoverVisual && hoveredSections.includes(section.id));
+  const presentation = revealed && section.hoverVisual ? { visual: section.hoverVisual } : section;
+  const duration = section.visual.geometry.transitionMs;
+  return (
+    <Box
+      component="section"
+      id={section.id}
+      aria-label={section.label}
+      className={`shell-section${section.draggable ? ' shell-drag' : ''}`}
+      data-overlay={section.overlay}
+      data-layer={section.zIndex}
+      sx={{
+        ...boundsStyle(bounds),
+        ...configuredSx(presentation),
+        zIndex: section.zIndex,
+        ...(area.layout
+          ? {
+              transition: `left ${duration}ms ease-out, top ${duration}ms ease-out, width ${duration}ms ease-out, height ${duration}ms ease-out`,
+              '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
+            }
+          : {}),
+      }}
+    >
+      {inspect && <LayoutInspector node={section} settings={inspect} />}
+      <AreaBoundary id={section.id} diagnostics={diagnostics}>
+        <Box
+          className="fill"
+          sx={{
+            visibility: section.hoverPreset !== undefined && !revealed ? 'hidden' : 'visible',
+          }}
+        >
+          {area.render()}
+        </Box>
+      </AreaBoundary>
+    </Box>
+  );
+}
 // UI — generic screen frame; lower layers mount first, preserving native drag regions.
 export default function AreaLayout({
   plan,
@@ -124,41 +183,15 @@ export default function AreaLayout({
     >
       {[...plan.areas]
         .sort((a, b) => a.config.zIndex - b.config.zIndex)
-        .map((area) => {
-          const section = area.config,
-            revealed = Boolean(section.hoverVisual && hoveredSections.includes(section.id));
-          const presentation =
-            revealed && section.hoverVisual ? { visual: section.hoverVisual } : section;
-          return (
-            <Box
-              component="section"
-              key={`${section.id}-${generation}`}
-              id={section.id}
-              aria-label={section.label}
-              className={`shell-section${section.draggable ? ' shell-drag' : ''}`}
-              data-overlay={section.overlay}
-              data-layer={section.zIndex}
-              sx={{
-                ...boundsStyle(section.bounds),
-                ...configuredSx(presentation),
-                zIndex: section.zIndex,
-              }}
-            >
-              {inspect && <LayoutInspector node={section} settings={inspect} />}
-              <AreaBoundary id={section.id} diagnostics={diagnostics}>
-                <Box
-                  className="fill"
-                  sx={{
-                    visibility:
-                      section.hoverPreset !== undefined && !revealed ? 'hidden' : 'visible',
-                  }}
-                >
-                  {area.render()}
-                </Box>
-              </AreaBoundary>
-            </Box>
-          );
-        })}
+        .map((area) => (
+          <AreaFrame
+            key={`${area.config.id}-${generation}`}
+            area={area}
+            hoveredSections={hoveredSections}
+            inspect={inspect}
+            diagnostics={diagnostics}
+          />
+        ))}
     </main>
   );
 }

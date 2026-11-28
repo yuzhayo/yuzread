@@ -1,0 +1,16 @@
+import WorkspaceSurface, {
+  acceptsWorkspaceSurface,
+  validateWorkspaceSurface,
+  workspaceSurfaceInput,
+} from '@ui/WorkspaceSurface.tsx';
+import { defineChild } from '@logic/AreaDiscovery.ts';
+
+// CHILD REGISTRATION — independent empty workspace; identity and appearance are configured.
+export const child = defineChild(
+  'LibraryBody',
+  WorkspaceSurface,
+  validateWorkspaceSurface,
+  { componentId: 'library.workspace3', configKeys: ['workspaceId'], partKeys: ['heading'] },
+  acceptsWorkspaceSurface,
+  workspaceSurfaceInput,
+);
