@@ -6,17 +6,17 @@ must not have to retell the project history to each agent.
 
 ## Workspace checkpoint
 
-- **Last documentation update:** 2026-11-28 14:24:00 +07:00
+- **Last documentation update:** 2026-11-28 20:38:24 +07:00
 - **Documented implementation HEAD:**
-  `f4f13044b0154636e1e7c2dea2ba1090fe05f4e7`
-- **Commit time:** 2026-11-28T14:23:53+07:00
-- **Commit subject:** `fix: brake wheel momentum to an exact landing`
+  `6bb9e1aa8b27e997d0eb78a391519cba7e1b95aa`
+- **Commit time:** 2026-11-28T20:37:11+07:00
+- **Commit subject:** `feat: add collapsible Library sidebar and empty workspaces`
 - **Branch/upstream:** `main` → `origin/main`
 - **Previous baseline:**
-  `61fc7382fe7e3dfcd62a25c900053207da49ee19`
-- **Relationship:** the implementation checkpoint is the last committed baseline
-  before this change. This documentation update records the wheel momentum
-  terminal-braking fix.
+  `08ca1765bc47697a9e81c6d6097a91a40375a99d`
+- **Relationship:** the implementation checkpoint contains the Library layout.
+  This documentation update follows its development/portable verification and
+  records the delivered behavior; Git remains the source of truth for later work.
 
 Required preflight:
 
@@ -70,9 +70,10 @@ Library ----explicit CBZ open request---------> Reader
 Library ----configured fallback---------------> Windows CBZ opener
 ```
 
-Reader is currently the complete business application. Library and Downloader
-currently provide independent frameless base windows only. Do not invent their
-business features without a direct request.
+Reader is currently the complete business application. Library provides an
+independent frameless dashboard with a collapsible sidebar and three paired empty
+workspaces. Downloader provides an independent frameless base window. Library
+catalog and Downloader acquisition behavior still require a direct request.
 
 The actual-use product is the isolated portable suite at:
 
@@ -163,6 +164,12 @@ Reuse must be real; do not move one-use feature behavior into `shared/` preempti
 `screen/config.json` owns Reader layout, appearance, area/child declarations and
 connections. `screen/library/config.json` and `screen/downloader/config.json` own
 their local layouts. `electron/*/config.json` owns native window settings.
+
+Areas may opt into `layout` with a named parent state port, synchronized group,
+default mode and parent-relative bounds variants. Group members must share mode
+names, a default and one connected state source. Every mode is checked for valid
+bounds and unintended overlaps. An unknown runtime mode reports a diagnostic and
+retains valid geometry. Areas without `layout` retain their original static bounds.
 
 Parents and children are discovered from explicit declarations. Reject duplicates,
 cycles, incompatible ports and invalid identities. Do not silently choose the first
@@ -257,7 +264,9 @@ the **Current unfinished work** section below.
 - Zoom, chapter continuation/navigation, drag/drop and persistent speed/smooth/momentum.
 - Session-only Scroll Anywhere latch that scrolls manga from wheel input outside the
   Reader window through a bundled Windows low-level hook helper.
-- Independent Library and Downloader frameless base windows.
+- Independent Library dashboard and Downloader frameless base window.
+- Library expand/collapse sidebar, three navigation entries and three distinct
+  empty workspaces, with configuration-owned relative placement.
 - Distinct process names, icons, app IDs, userData and single-instance locks.
 - Thin Library-default suite launcher and direct role launchers.
 - Isolated portable production and versioned ZIP/SHA-256 release artifact.
@@ -266,6 +275,42 @@ the **Current unfinished work** section below.
 - Stale Calibre associations removed while preserving Yuzread's protected default;
   machine-maintenance evidence is under
   `.runtime/calibre-cleanup-20261124-230402/`.
+
+### Current Library layout
+
+- `Item 1`, `Item 2` and `Item 3` open `Workspace 1`, `Workspace 2` and
+  `Workspace 3` respectively in the same Library window. A workspace currently
+  shows only its label and an empty surface.
+- The header hamburger stays visible. Collapsing leaves numbered controls in a
+  narrow rail and widens the workspace without changing the active selection.
+  The existing native window controls remain hover-only and the header retains
+  native dragging.
+- `screen/library/config.json` owns entries, labels, pair IDs, visuals, spacing,
+  connections and both bounds profiles. The current sidebar uses 22% expanded and
+  6% collapsed; these are window-relative proportions, not fixed pixel widths.
+- Startup selects the first declared pair and expands the sidebar. Selection and
+  collapse are session-only; no Library preference file is introduced.
+- `LibrarySidebarNavigation` owns mode, selection and available workspace IDs.
+  Workspace children register their identity and clean it up on retirement.
+  Missing pairs are disabled and diagnosed; duplicate/unavailable selection is
+  rejected. Inactive surfaces neither paint nor intercept input.
+- Area parents only discover, connect and place. The three workspace registrations
+  reuse `WorkspaceSurface` mechanics and `WorkspacePorts` codecs; shared code has
+  no Library route list or application controller.
+- No folder picker, catalog scan, covers, search, groups or Reader handoff has
+  been added. Reader and Downloader remain separate applications.
+- Current validation: `npm run check:code` PASS (81 production files), focused
+  Library tests 13/13, existing contract tests 50/50, three-app window/isolation
+  proof PASS, portable build PASS and portable package checks 4/4. The real
+  Library interaction proof passed in both development and portable products,
+  covering all three pairs, pointer/keyboard input, collapse, native drag/window
+  controls, default/minimum/maximized layouts and the deliberate missing-pair case.
+- Evidence: `.runtime/library-layout-1795872945880-development/`,
+  `.runtime/library-layout-1795873086584-portable/` and
+  `.runtime/suite-windows-1795872950598/`. Each Library run contains 11 screenshots
+  and observed frame geometry. Rebuild plus isolated portable QA preserved all
+  six original files under `data`, `logs` and `crash-dumps` with identical SHA-256
+  hashes; evidence is `.runtime/library-layout-preservation-20261128-203310/`.
 
 ### Current production identity
 
@@ -325,7 +370,8 @@ still uses `portable/Yuzread/data/reader/`.
 - A physical outside-window wheel gesture in the portable product is still the
   operator's confirmation step; the automated check covers the helper-to-reader
   direction contract, not the physical mouse.
-- Library catalog/business behavior is not implemented.
+- Library has a working layout with three empty workspaces; catalog/business
+  behavior is not implemented.
 - Downloader acquisition/business behavior is not implemented.
 - Downloader-to-Library completed-file layout and Library-to-Reader handoff require
   explicit design before implementation.
@@ -424,16 +470,19 @@ C:\Apps\yuzread\
 │   │   │   ├── ConfiguredValueSlider.tsx  Shared accessible controlled slider.
 │   │   │   ├── LayoutInspector.tsx        Development-only layout inspection UI.
 │   │   │   ├── SettingScreenSectionCard.tsx Shared collapsible settings card chrome.
-│   │   │   └── WindowControlButtons.tsx   Shared Minimize/default/Close rendering mechanics.
+│   │   │   ├── WindowControlButtons.tsx   Shared Minimize/default/Close rendering mechanics.
+│   │   │   └── WorkspaceSurface.tsx       Reused empty workspace, identity lifetime and visibility.
 │   │   └── logic\
 │   │       ├── Appearance.ts              Converts validated appearance into styles.
 │   │       ├── AreaDiscovery.ts           Discovers area roots and parent-local children.
+│   │       ├── AreaLayoutState.ts         Optional named layout modes and valid frame snapshots.
 │   │       ├── ConfigValidation.ts        Validates hierarchy, layout and connections.
 │   │       ├── Diagnostics.ts             Structured issue collection and deduplication.
 │   │       ├── NumberPreference.ts        Reusable numeric preference validation mechanics.
 │   │       ├── ParentConnections.ts       Parent-scoped typed ports and cleanup.
 │   │       ├── VisualConfig.ts            Visual/preset codecs and shared types.
-│   │       └── WindowControlPorts.ts      Shared native-window command codecs.
+│   │       ├── WindowControlPorts.ts      Shared native-window command codecs.
+│   │       └── WorkspacePorts.ts          Identity registration, active selection and toggle codecs.
 │   ├── reader\                            [screen/source complete Reader app]
 │   │   ├── action-bar\
 │   │   │   └── ActionBar.tsx              Retained disabled Reader area parent.
@@ -465,13 +514,23 @@ C:\Apps\yuzread\
 │   │       ├── BottomBarContract.ts        Chapter-navigation ports and codecs.
 │   │       ├── BottomBarChapterNavigation.tsx Previous/List/Next feature child.
 │   │       └── BottomBarStatus.tsx         Retained disabled status child.
-│   ├── library\                           [screen/source Library base app]
+│   ├── library\                           [screen/source Library dashboard app]
 │   │   ├── .gitkeep                       Repository marker; no runtime behavior.
 │   │   ├── config.json                    Library local screen plan.
 │   │   ├── body\
-│   │   │   └── LibraryBody.tsx            Empty future Library feature parent/workspace.
+│   │   │   ├── LibraryBody.tsx            Workspace parent: discovery, subscriptions and relay.
+│   │   │   ├── LibraryBodyContract.ts     Workspace identity and layout ports.
+│   │   │   ├── LibraryBodyWorkspace1.tsx  Independently registered empty Workspace 1.
+│   │   │   ├── LibraryBodyWorkspace2.tsx  Independently registered empty Workspace 2.
+│   │   │   └── LibraryBodyWorkspace3.tsx  Independently registered empty Workspace 3.
+│   │   ├── sidebar\
+│   │   │   ├── LibrarySidebar.tsx         Sidebar parent: discovery and relay only.
+│   │   │   ├── LibrarySidebarContract.ts  Narrow navigation and layout relay ports.
+│   │   │   └── LibrarySidebarNavigation.tsx Entries, selected workspace, collapse and availability owner.
 │   │   └── windows-area\
 │   │       ├── LibraryWindowsArea.tsx      Library top-overlay parent.
+│   │       ├── LibraryWindowsAreaContract.ts Window and sidebar relay contracts.
+│   │       ├── LibraryWindowsAreaBtnToggleSidebar.tsx Persistent header collapse/expand control.
 │   │       ├── LibraryWindowsAreaControls.tsx Library window-control child.
 │   │       └── LibraryWindowsAreaTitle.tsx Hidden Library title child.
 │   └── downloader\                        [screen/source Downloader base app]
@@ -489,6 +548,8 @@ C:\Apps\yuzread\
 ├── tests\                                 [verification/source] Focused checks and QA drivers.
 │   ├── code-contract-check.mjs            Static source coverage/ownership guard.
 │   ├── contract.test.mjs                  Screen schema, discovery and contract tests.
+│   ├── library-layout.test.mjs            Layout profiles, discovery, pairing and navigation checks.
+│   ├── library-layout-smoke.mjs           Real development/portable Library layout and native input proof.
 │   ├── modular-area-proof.mjs             Runtime proof of automatic area/child discovery.
 │   ├── shell-proof.mjs                    Main Reader shell UI integration proof.
 │   ├── chapter-navigation-smoke.mjs       Bottom chapter navigation integration proof.
@@ -548,6 +609,8 @@ Important commands:
 
 ```text
 npm run check:code        Strict types, format check and ownership/contracts
+node tests/library-layout-smoke.mjs            Focused development Library layout proof
+node tests/library-layout-smoke.mjs --portable Focused portable Library layout proof
 npm run build:electron    Compile native TypeScript and the wheel-hook helper
 npm run build:helper      Recompile only the Scroll Anywhere wheel-hook helper
 npm run build:screen      Build browser/UI output

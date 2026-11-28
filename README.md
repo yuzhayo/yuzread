@@ -290,3 +290,30 @@ it does not prove the physical gesture feel, which remains the operator's confir
 step. `portable\Yuzread` was rebuilt afterwards: the worker bundle now contains the
 terminal brake, and the operator's `data` files kept identical SHA-256 hashes with logs
 and crash dumps unchanged.
+
+## 2026-11-28 20:38:24 +07:00 - Collapsible Library sidebar and three empty workspaces
+
+**Summary:** Library now has a working dashboard layout before catalog content is
+added: one collapsible sidebar and three entries paired with three empty workspaces.
+
+**Done:** Added the persistent header toggle, Item 1/2/3 navigation, selected-entry
+state and independently discovered Workspace 1/2/3 children. Collapsing keeps the
+numbered controls usable, preserves selection and widens the workspace. Layout,
+appearance and pair declarations live in Library JSON with parent-relative bounds.
+Added validated optional area layout profiles and identity-only workspace relays;
+parents continue to discover, place and connect features. Missing pairs are disabled
+and diagnosed. Source implementation: `6bb9e1aa8b27e997d0eb78a391519cba7e1b95aa`.
+
+**Why:** The operator wanted to see the Library layout and workspace switching work
+without introducing catalog features. Citadel's main-shell sidebar supplied the
+expand/collapse behavior reference.
+
+**Result:** `npm run check:code` passed (81 production files); focused Library tests
+passed 13/13 and existing contract tests passed 50/50. Real development and portable
+Library checks passed for all three pairs, pointer/keyboard input, collapse,
+inactive-workspace input isolation, native drag/window controls, default/minimum/
+maximized window sizes and a deliberately missing pair. Three-app process/state
+isolation passed. The portable suite and ZIP were rebuilt, and package/checksum
+checks passed 4/4. All six original files under portable `data`, `logs` and
+`crash-dumps` retained identical SHA-256 hashes through rebuild and isolated QA.
+Workspaces contain only their labels; catalog behavior remains unimplemented.
