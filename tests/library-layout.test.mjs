@@ -295,6 +295,11 @@ test('real Library declarations discover three unique pairs with valid layout an
       [action.parts.action.size.height, action.parts.divider.size.height],
       [12, 0.4],
     );
+    assert.equal(
+      action.parts.thumbnail.size.width / action.parts.thumbnail.size.height,
+      3 / 4,
+      'the thumbnail declaration must keep the fixed 3:4 shape',
+    );
     for (const item of workspaces.filter((entry) => entry.workspaceId !== 'workspace1'))
       assert.deepEqual(Object.keys(item.parts), ['heading']);
   } finally {

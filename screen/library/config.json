@@ -235,7 +235,7 @@
             "action": { "preset": "workspaceAction", "size": { "width": 100, "height": 12 } },
             "divider": { "preset": "workspaceDivider", "size": { "width": 100, "height": 0.4 } },
             "body": { "preset": "workspaceBody", "size": { "width": 100, "height": 87.6 } },
-            "thumbnail": { "preset": "thumbnail", "size": { "width": 28, "height": 62 } }
+            "thumbnail": { "preset": "thumbnail", "size": { "width": 30, "height": 40 } }
           }
         },
         {

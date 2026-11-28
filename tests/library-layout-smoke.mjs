@@ -28,6 +28,7 @@ const limits = sidebarConfig.handles.sidebar;
 const rail = sidebarConfig.flow.rail;
 const errors = [];
 const states = [];
+const shapes = [];
 let application;
 let page;
 const args = [...(portable ? [] : [root, '--app=library']), '--qa', `--qa-profile=${profile}`];
@@ -114,6 +115,17 @@ const setMode = async (mode, width) => {
   await page.locator(`[data-sidebar-mode="${mode}"]`).waitFor();
   return geometry(mode, mode === 'collapsed' ? rail : width);
 };
+const thumbnailShape = async () => {
+  const cover = await page.locator('[data-workspace="workspace1"] [data-thumbnail]').boundingBox();
+  assert.ok(cover && cover.width > 0 && cover.height > 0, 'thumbnail must be laid out');
+  assert.ok(
+    Math.abs(cover.width / cover.height - 3 / 4) < 0.01,
+    `thumbnail keeps a 3:4 box, saw ${cover.width}x${cover.height}`,
+  );
+  const viewport = await page.evaluate(() => ({ width: innerWidth, height: innerHeight }));
+  shapes.push({ viewport, width: cover.width, height: cover.height });
+  return cover;
+};
 const selectedWorkspace = async (entry) => {
   await page.locator(`[data-workspace="${entry.workspaceId}"]:visible`).waitFor();
   assert.equal(await page.locator('[data-workspace]:visible').count(), 1);
@@ -131,6 +143,7 @@ const selectedWorkspace = async (entry) => {
         1,
       );
     assert.equal(await page.locator('[data-workspace="workspace1"] [data-thumbnail]').count(), 1);
+    await thumbnailShape();
   } else
     await page
       .getByRole('heading', { name: `Workspace ${entry.marker}`, exact: true })
@@ -296,6 +309,8 @@ try {
   await page.waitForFunction((width) => innerWidth === width, nativeConfig.minWidth);
   await geometry('expanded', width);
   await setMode('expanded', width);
+  await page.getByRole('button', { name: entries[0].label, exact: true }).click();
+  await save('minimum-workspace1', 'expanded', width, entries[0]);
   await page.getByRole('button', { name: entries[2].label, exact: true }).click();
   await save('minimum-expanded', 'expanded', width, entries[2]);
   await setMode('collapsed', width);
@@ -303,6 +318,8 @@ try {
   await application.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].maximize());
   await page.waitForFunction((width) => innerWidth > width, nativeConfig.minWidth);
   await setMode('expanded', width);
+  await page.getByRole('button', { name: entries[0].label, exact: true }).click();
+  await save('maximized-workspace1', 'expanded', width, entries[0]);
   await page.getByRole('button', { name: entries[1].label, exact: true }).click();
   await save('maximized-expanded', 'expanded', width, entries[1]);
   await setMode('collapsed', width);
@@ -367,6 +384,11 @@ try {
   await setMode('expanded', width);
   await page.screenshot({ path: path.join(evidence, 'restart-restored.png') });
   assert.deepEqual(errors, []);
+  assert.ok(new Set(shapes.map((item) => item.viewport.width)).size >= 3);
+  assert.ok(
+    shapes.every((item) => Math.abs(item.width / item.height - 3 / 4) < 0.01),
+    'every measured thumbnail stays 3:4',
+  );
   const result = {
     verdict: 'PASS',
     kind,
@@ -374,6 +396,7 @@ try {
     drag,
     remembered,
     states,
+    shapes,
     checks: [
       'three distinct paired empty workspaces; one visible and selected',
       'pointer and keyboard selection in expanded/collapsed navigation',
@@ -381,6 +404,7 @@ try {
       'workspace takes the remaining width when the window changes size',
       'dragging the divider changes width; collapse restores the last chosen width',
       'inactive workspaces do not intercept input',
+      'workspace 1 thumbnail keeps a 3:4 box at default, minimum and maximized window sizes',
       'header hamburger reveals on hover like the native window controls',
       'real native window drag, minimize and default-size restore',
       'close and relaunch restores selected workspace, collapse and chosen width',

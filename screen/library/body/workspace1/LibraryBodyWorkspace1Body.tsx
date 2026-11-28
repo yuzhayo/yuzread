@@ -17,6 +17,7 @@ const body: LibraryBodyWorkspace1RegionDefinition = {
         flexDirection: 'column',
         alignItems: 'stretch',
         justifyContent: 'flex-start',
+        containerType: 'size',
       }}
     >
       <Thumbnail part={config.parts.thumbnail} />
