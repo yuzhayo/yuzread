@@ -347,3 +347,13 @@ Workspaces contain only their labels; catalog behavior remains unimplemented.
 **Why:** The operator asked for the white line to disappear and for a taller windows area.
 
 **Result:** `npm run check:code` and 90 unit tests passed; portable rebuilt with all seven persistent files unchanged.
+
+## 2026-11-29 03:05:00 +07:00 - Workspace 1 split into action and body bands
+
+**Summary:** The sidebar's first entry now reads `Library`, and Workspace 1 is a real content surface: an action band on top, a thin dividing line, and a body band holding one neutral thumbnail. The old `Workspace 1` heading is gone; Workspaces 2 and 3 are unchanged.
+
+**Done:** Added the shared `Thumbnail` placeholder (empty box, no data) and extracted `WorkspaceFrame` from `WorkspaceSurface` so all three workspaces share one identity/visibility shell while only 2 and 3 keep the heading. `LibraryBodyWorkspace1` is now a local parent that discovers its `action` and `body` bands from its own `body/workspace1/` folder through an eager `import.meta.glob` registry, like the Reader settings screen discovers its section cards, and renders the configured divider between them in fixed order. New `workspaceAction`, `workspaceDivider`, `workspaceBody` and `thumbnail` presets plus the four `workspace1` part sizes live in `screen/library/config.json`. Tests gained a region-discovery/duplicate-rejection case, `Library` label and workspace1 part assertions, and the smoke proof now waits on `[data-workspace]` visibility and checks the action/body regions, absent heading and thumbnail.
+
+**Why:** The operator asked for a reusable thumbnail component, a `Library` sidebar label, and a Workspace 1 whose action area sits above a divided body area, built with the parent/children contract instead of hardcoded layout.
+
+**Result:** `npm run check:code` PASS (89 production files), 91/91 unit tests, development and portable Library proofs PASS with the new assertions, portable rebuilt with all seven persistent files under `data`/`logs`/`crash-dumps` keeping identical SHA-256 hashes. Local-child discovery uses the Reader's glob pattern rather than the earlier `AreaDiscovery` composite-child plan; nested children under a normal child are still unsupported. Catalog behavior remains unimplemented.

@@ -6,15 +6,16 @@ must not have to retell the project history to each agent.
 
 ## Workspace checkpoint
 
-- **Last documentation update:** 2026-11-29 00:10:00 +07:00
-- **Documented implementation HEAD:** `4679bd046ca4a6e11507dd2f322fc75f86a2843c`
-- **Commit time:** 2026-11-29T00:56:21+07:00
-- **Commit subject:** `style: hide Library divider grip and enlarge title bar`
+- **Last documentation update:** 2026-11-29 02:25:00 +07:00
+- **Documented implementation HEAD:** `feabf646e2593cca1b5f98fdd7265f70653ba95f`
+- **Commit time:** 2026-11-29T03:05:00+07:00
+- **Commit subject:** `feat: split Library workspace 1 into action and body bands`
 - **Branch/upstream:** `main` → `origin/main`
-- **Previous baseline:** `b6a9b4e` (docs) / `0420e3d` (previous implementation)
+- **Previous baseline:** `d721eac` (docs) / `4679bd0` (previous implementation)
 - **Relationship:** the implementation checkpoint is the current pushed commit and
   contains the fixed-width divider, remembered Library layout, hover-only header,
-  hidden divider grip and taller title bar.
+  hidden divider grip, taller title bar, the `Library` sidebar entry and the split
+  Workspace 1 action/divider/body surface.
 
 Required preflight:
 
@@ -264,7 +265,7 @@ the **Current unfinished work** section below.
   Reader window through a bundled Windows low-level hook helper.
 - Independent Library dashboard and Downloader frameless base window.
 - Library expand/collapse sidebar, three navigation entries and three distinct
-  empty workspaces, with configuration-owned relative placement.
+  workspaces, with configuration-owned relative placement.
 - Distinct process names, icons, app IDs, userData and single-instance locks.
 - Thin Library-default suite launcher and direct role launchers.
 - Isolated portable production and versioned ZIP/SHA-256 release artifact.
@@ -276,9 +277,11 @@ the **Current unfinished work** section below.
 
 ### Current Library layout
 
-- `Item 1`, `Item 2` and `Item 3` open `Workspace 1`, `Workspace 2` and
-  `Workspace 3` respectively in the same Library window. A workspace currently
-  shows only its label and an empty surface.
+- `Library`, `Item 2` and `Item 3` open `Workspace 1`, `Workspace 2` and
+  `Workspace 3` respectively in the same Library window. Workspace 1 is now a real
+  content surface: an action band on top, a dividing line, then a body band holding
+  one neutral `Thumbnail` placeholder. It no longer shows a `Workspace 1` heading.
+  Workspaces 2 and 3 still show only their label and an empty surface.
 - The hamburger and the native Minimize/Restore/Close controls all reveal on header
   hover and hide together. The title-bar band is 8% of window height; collapsing
   leaves numbered controls in a narrow rail; expanding is done from the revealed
@@ -299,20 +302,29 @@ the **Current unfinished work** section below.
   native write. Workspace children register their identity and clean it up on
   retirement. Missing pairs are disabled and diagnosed; duplicate/unavailable
   selection is rejected. Inactive surfaces neither paint nor intercept input.
-- Area parents only discover, connect and place. The three workspace registrations
-  reuse `WorkspaceSurface` mechanics and `WorkspacePorts` codecs; shared code has
-  no Library route list or application controller.
+- Area parents only discover, connect and place. All three workspace registrations
+  share `WorkspaceFrame` (identity lifetime plus visible/hidden shell) and the
+  `WorkspacePorts` codecs; `WorkspaceSurface` adds only the heading that Workspaces 2
+  and 3 still use. Shared code has no Library route list or application controller.
+- Workspace 1 is itself a small local parent: `LibraryBodyWorkspace1` discovers its
+  `action` and `body` bands from its own `workspace1/` folder through an eager
+  `import.meta.glob` registry, exactly like the Reader settings screen discovers its
+  section cards. The band order and the divider between them are fixed in code;
+  every size and colour comes from the `workspace1` parts in
+  `screen/library/config.json`. `Thumbnail` is the shared placeholder component and
+  currently renders an empty neutral box with no source or data.
 - No folder picker, catalog scan, covers, search, groups or Reader handoff has
   been added. Reader and Downloader remain separate applications.
-- Current validation: `npm run check:code` PASS (84 production files), focused
-  unit tests 90/90, three-app window/isolation proof PASS, portable build PASS
-  and portable package checks 4/4. The real Library interaction proof passed in
-  both development and portable products, covering all three pairs, pointer/keyboard
-  input, divider drag, width stability at default/minimum/maximized window sizes,
-  collapse width restoration, hover-only header reveal, close/relaunch restore,
-  native drag/window controls and the deliberate missing-pair case.
-- Evidence: `.runtime/library-layout-1795887888665-development/`,
-  `.runtime/library-layout-1795887976254-portable/`,
+- Current validation: `npm run check:code` PASS (89 production files), full unit
+  suite 91/91, portable build PASS, and the real Library interaction proof PASS in
+  both development and portable products. The proof covers all three pairs,
+  pointer/keyboard input, divider drag, width stability at default/minimum/maximized
+  window sizes, collapse width restoration, hover-only header reveal, close/relaunch
+  restore, native drag/window controls, the deliberate missing-pair case, the
+  `Library` entry label, and Workspace 1's heading-free action/divider/body surface
+  with its thumbnail.
+- Evidence: `.runtime/library-layout-1795893286048-development/`,
+  `.runtime/library-layout-1795893362290-portable/`,
   `.runtime/suite-windows-1795885712090/` and
   `.runtime/header-hover-preservation-20261129/`. Rebuild plus isolated portable
   QA preserved all seven original files under `data`, `logs` and `crash-dumps` with
@@ -376,8 +388,9 @@ still uses `portable/Yuzread/data/reader/`.
 - A physical outside-window wheel gesture in the portable product is still the
   operator's confirmation step; the automated check covers the helper-to-reader
   direction contract, not the physical mouse.
-- Library has a working layout with three empty workspaces; catalog/business
-  behavior is not implemented.
+- Library has a working layout; Workspace 1 shows an empty action band, a dividing
+  line and a body band with one placeholder thumbnail, while Workspaces 2 and 3 stay
+  empty. Catalog/business behavior is not implemented.
 - Downloader acquisition/business behavior is not implemented.
 - Downloader-to-Library completed-file layout and Library-to-Reader handoff require
   explicit design before implementation.
@@ -477,8 +490,10 @@ C:\Apps\yuzread\
 │   │   │   ├── ConfiguredValueSlider.tsx  Shared accessible controlled slider.
 │   │   │   ├── LayoutInspector.tsx        Development-only layout inspection UI.
 │   │   │   ├── SettingScreenSectionCard.tsx Shared collapsible settings card chrome.
+│   │   │   ├── Thumbnail.tsx              Reusable neutral placeholder box, no data or behavior.
 │   │   │   ├── WindowControlButtons.tsx   Shared Minimize/default/Close rendering mechanics.
-│   │   │   └── WorkspaceSurface.tsx       Reused empty workspace, identity lifetime and visibility.
+│   │   │   ├── WorkspaceFrame.tsx         Reused workspace identity lifetime and visible shell.
+│   │   │   └── WorkspaceSurface.tsx       WorkspaceFrame plus the configured heading.
 │   │   └── logic\
 │   │       ├── Appearance.ts              Converts validated appearance into styles.
 │   │       ├── AreaDiscovery.ts           Discovers area roots and parent-local children.
@@ -527,10 +542,14 @@ C:\Apps\yuzread\
 │   │   ├── config.json                    Library local screen plan.
 │   │   ├── body\
 │   │   │   ├── LibraryBody.tsx            Workspace parent: discovery, subscriptions and relay.
-│   │   │   ├── LibraryBodyContract.ts     Workspace identity and layout ports.
-│   │   │   ├── LibraryBodyWorkspace1.tsx  Independently registered empty Workspace 1.
+│   │   │   ├── LibraryBodyContract.ts     Workspace identity/layout ports and local region contract.
+│   │   │   ├── LibraryBodyWorkspace1.tsx  Local parent: action/divider/body surface and regions.
 │   │   │   ├── LibraryBodyWorkspace2.tsx  Independently registered empty Workspace 2.
-│   │   │   └── LibraryBodyWorkspace3.tsx  Independently registered empty Workspace 3.
+│   │   │   ├── LibraryBodyWorkspace3.tsx  Independently registered empty Workspace 3.
+│   │   │   └── workspace1\                [screen/source Workspace 1 local features]
+│   │   │       ├── LibraryBodyWorkspace1Regions.ts Local region discovery registry.
+│   │   │       ├── LibraryBodyWorkspace1Action.tsx Configured top action band.
+│   │   │       └── LibraryBodyWorkspace1Body.tsx  Configured lower band with the Thumbnail.
 │   │   ├── sidebar\
 │   │   │   ├── LibrarySidebar.tsx         Sidebar parent: discovery and one layout writer.
 │   │   │   ├── LibrarySidebarContract.ts  Narrow navigation and layout relay ports.
