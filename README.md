@@ -337,3 +337,13 @@ Workspaces contain only their labels; catalog behavior remains unimplemented.
 **Why:** The earlier exception existed because the collapsed rail had no other way to expand. The operator wanted one consistent hover-only header rather than a single permanent control.
 
 **Result:** `npm run check:code` passed (84 production files), and the focused development and portable Library proofs passed with no renderer errors. Portable rebuild and isolated QA preserved all seven existing `data`, `logs` and `crash-dumps` files with identical SHA-256 hashes; evidence is `.runtime/header-hover-preservation-20261129/`.
+
+## 2026-11-29 01:05:00 +07:00 - Library divider grip hidden and taller title bar
+
+**Summary:** The visible white divider grip is hidden, and the Library title-bar hover band grows from 4% to 8% of window height.
+
+**Done:** Set the configured separator grip opacity to zero while keeping its drag hit area. Raised `libraryWindowsBar` to 8% and shifted sidebar/workspace bands to y=8/height=92 in `screen/library/config.json`. Adjusted the focused proofs to the new band.
+
+**Why:** The operator asked for the white line to disappear and for a taller windows area.
+
+**Result:** `npm run check:code` and 90 unit tests passed; portable rebuilt with all seven persistent files unchanged.

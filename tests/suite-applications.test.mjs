@@ -159,9 +159,9 @@ test('sibling appearance uses full-window workspaces, hover-only captions and ma
     );
     assert.deepEqual(body.bounds, {
       x: 0,
-      y: id === 'library' ? 4 : 0,
+      y: id === 'library' ? 8 : 0,
       width: 100,
-      height: id === 'library' ? 96 : 100,
+      height: id === 'library' ? 92 : 100,
     });
     assert.equal(config.presets.workspace.colors.background, background);
     assert.equal(native.background, background);

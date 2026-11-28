@@ -279,8 +279,9 @@ the **Current unfinished work** section below.
   `Workspace 3` respectively in the same Library window. A workspace currently
   shows only its label and an empty surface.
 - The hamburger and the native Minimize/Restore/Close controls all reveal on header
-  hover and hide together. Collapsing leaves numbered controls in a narrow rail;
-  expanding is done from the revealed header hamburger. The header retains native dragging.
+  hover and hide together. The title-bar band is 8% of window height; collapsing
+  leaves numbered controls in a narrow rail; expanding is done from the revealed
+  header hamburger. The header retains native dragging.
 - `screen/library/config.json` owns entries, labels, pair IDs, visuals, connections,
   the row declaration and sidebar width limits. The sidebar is a fixed-pixel pane
   in one flex row (`flow`): it starts at 284px, can be dragged between 200px and

@@ -23,7 +23,7 @@
     "sidebarHandleGrip": {
       "preset": "base",
       "colors": { "background": "#d7dfea" },
-      "geometry": { "radius": 1, "opacity": 0.28 }
+      "geometry": { "radius": 1, "opacity": 0 }
     },
     "navigationEntry": {
       "preset": "captionButton",
@@ -45,7 +45,7 @@
       "draggable": true,
       "overlay": true,
       "zIndex": 10,
-      "bounds": { "x": 0, "y": 0, "width": 100, "height": 4 },
+      "bounds": { "x": 0, "y": 0, "width": 100, "height": 8 },
       "preset": "base",
       "hoverPreset": "titleBar",
       "children": [
@@ -104,14 +104,14 @@
       "enabled": true,
       "draggable": false,
       "zIndex": 0,
-      "bounds": { "x": 0, "y": 4, "width": 100, "height": 96 },
+      "bounds": { "x": 0, "y": 8, "width": 100, "height": 92 },
       "layout": {
         "port": "layoutMode",
         "group": "libraryDashboard",
         "defaultMode": "expanded",
         "variants": {
-          "expanded": { "x": 0, "y": 4, "width": 100, "height": 96 },
-          "collapsed": { "x": 0, "y": 4, "width": 100, "height": 96 }
+          "expanded": { "x": 0, "y": 8, "width": 100, "height": 92 },
+          "collapsed": { "x": 0, "y": 8, "width": 100, "height": 92 }
         }
       },
       "flow": {
@@ -187,14 +187,14 @@
       "enabled": true,
       "draggable": false,
       "zIndex": 0,
-      "bounds": { "x": 0, "y": 4, "width": 100, "height": 96 },
+      "bounds": { "x": 0, "y": 8, "width": 100, "height": 92 },
       "layout": {
         "port": "layoutMode",
         "group": "libraryDashboard",
         "defaultMode": "expanded",
         "variants": {
-          "expanded": { "x": 0, "y": 4, "width": 100, "height": 96 },
-          "collapsed": { "x": 0, "y": 4, "width": 100, "height": 96 }
+          "expanded": { "x": 0, "y": 8, "width": 100, "height": 92 },
+          "collapsed": { "x": 0, "y": 8, "width": 100, "height": 92 }
         }
       },
       "flow": { "row": "libraryDashboard", "order": 1, "grow": 1 },

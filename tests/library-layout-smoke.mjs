@@ -49,7 +49,7 @@ const hoverHeader = async (inside) => {
       const bounds = BrowserWindow.getAllWindows()[0].getContentBounds();
       return {
         x: bounds.x + bounds.width / 2,
-        y: bounds.y + bounds.height * (hovered ? 0.02 : 0.5),
+        y: bounds.y + bounds.height * (hovered ? 0.04 : 0.5),
       };
     };
   }, inside);
@@ -70,8 +70,8 @@ const geometry = async (mode, width) => {
         Math.abs(sidebar.width - expected.width) < 0.6 &&
         Math.abs(body.x - expected.width) < 0.6 &&
         Math.abs(body.width - (innerWidth - expected.width)) < 0.6 &&
-        Math.abs(sidebar.y - (innerHeight * 4) / 100) < 0.6 &&
-        Math.abs(sidebar.height - (innerHeight * 96) / 100) < 0.6 &&
+        Math.abs(sidebar.y - (innerHeight * 8) / 100) < 0.6 &&
+        Math.abs(sidebar.height - (innerHeight * 92) / 100) < 0.6 &&
         Math.abs(body.y - sidebar.y) < 0.6 &&
         Math.abs(body.height - sidebar.height) < 0.6
       );
@@ -169,7 +169,7 @@ const runNativeDrag = async (handle) => {
       '-FractionX',
       '0.45',
       '-FractionY',
-      '0.02',
+      '0.04',
       '-DeltaX',
       '50',
       '-DeltaY',
