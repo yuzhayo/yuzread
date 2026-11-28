@@ -357,3 +357,13 @@ Workspaces contain only their labels; catalog behavior remains unimplemented.
 **Why:** The operator asked for a reusable thumbnail component, a `Library` sidebar label, and a Workspace 1 whose action area sits above a divided body area, built with the parent/children contract instead of hardcoded layout.
 
 **Result:** `npm run check:code` PASS (89 production files), 91/91 unit tests, development and portable Library proofs PASS with the new assertions, portable rebuilt with all seven persistent files under `data`/`logs`/`crash-dumps` keeping identical SHA-256 hashes. Local-child discovery uses the Reader's glob pattern rather than the earlier `AreaDiscovery` composite-child plan; nested children under a normal child are still unsupported. Catalog behavior remains unimplemented.
+
+## 2026-11-29 02:56:00 +07:00 - Workspace 1 thumbnail fixed to a 3:4 shape
+
+**Summary:** The Workspace 1 thumbnail now always renders as a 3:4 box and keeps that shape at every window size instead of stretching with the body band.
+
+**Done:** `Thumbnail` now derives its shape from its own declared part pair: it renders `width: min(<width>cqw, <height x shape>cqh)`, `aspectRatio: <width> / <height>` and `height: auto`, so the declared width and height both cap the box and the ratio comes from configuration rather than a constant in shared code. The `thumbnail` part became `{ "width": 30, "height": 40 }`, the body band became a size container so `cqw`/`cqh` measure the body band, and the unit suite asserts the declared pair is 3:4. The smoke proof now measures the rendered thumbnail at default, minimum and maximized window sizes and requires 0.75 each time, with new `minimum-workspace1` and `maximized-workspace1` screenshots.
+
+**Why:** The operator asked for a fixed 3:4 scale that stays stable across window sizes, with layout numbers still owned by `screen/library/config.json`.
+
+**Result:** `npm run check:code` PASS (89 production files), 91/91 unit tests, development and portable Library proofs PASS with thumbnail boxes of 175x234, 109x146 and 314x418 (all 0.750). Portable rebuilt with all seven persistent files under `data`/`logs`/`crash-dumps` keeping identical SHA-256 hashes; evidence is `.runtime/library-layout-1795895565138-development/` and `.runtime/library-layout-1795895714054-portable/`.

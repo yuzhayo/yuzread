@@ -6,16 +6,16 @@ must not have to retell the project history to each agent.
 
 ## Workspace checkpoint
 
-- **Last documentation update:** 2026-11-29 02:25:00 +07:00
-- **Documented implementation HEAD:** `feabf646e2593cca1b5f98fdd7265f70653ba95f`
-- **Commit time:** 2026-11-29T03:05:00+07:00
-- **Commit subject:** `feat: split Library workspace 1 into action and body bands`
+- **Last documentation update:** 2026-11-29 03:05:00 +07:00
+- **Documented implementation HEAD:** `7a17d6b836ec06d80f131d8c9480f1150b4408e8`
+- **Commit time:** 2026-11-29T02:56:02+07:00
+- **Commit subject:** `feat: hold Library workspace 1 thumbnail to its declared 3:4 shape`
 - **Branch/upstream:** `main` → `origin/main`
-- **Previous baseline:** `d721eac` (docs) / `4679bd0` (previous implementation)
+- **Previous baseline:** `a37200a` (docs) / `feabf64` (previous implementation)
 - **Relationship:** the implementation checkpoint is the current pushed commit and
   contains the fixed-width divider, remembered Library layout, hover-only header,
-  hidden divider grip, taller title bar, the `Library` sidebar entry and the split
-  Workspace 1 action/divider/body surface.
+  hidden divider grip, taller title bar, the `Library` sidebar entry, the split
+  Workspace 1 action/divider/body surface and its fixed 3:4 thumbnail.
 
 Required preflight:
 
@@ -313,6 +313,13 @@ the **Current unfinished work** section below.
   every size and colour comes from the `workspace1` parts in
   `screen/library/config.json`. `Thumbnail` is the shared placeholder component and
   currently renders an empty neutral box with no source or data.
+- The thumbnail keeps one fixed 3:4 shape at every window size. The `thumbnail` part
+  declares `{ "width": 30, "height": 40 }`, and that pair is both the size cap and
+  the shape: the component renders `width: min(30cqw, 30cqh)` with
+  `aspectRatio: 30 / 40` and `height: auto`, so the box shrinks with the body band
+  but never stretches. The declared pair must stay a 3:4 ratio; the unit suite
+  asserts it. The body band is a size container, so `cqw`/`cqh` measure the body,
+  not the window.
 - No folder picker, catalog scan, covers, search, groups or Reader handoff has
   been added. Reader and Downloader remain separate applications.
 - Current validation: `npm run check:code` PASS (89 production files), full unit
@@ -321,10 +328,10 @@ the **Current unfinished work** section below.
   pointer/keyboard input, divider drag, width stability at default/minimum/maximized
   window sizes, collapse width restoration, hover-only header reveal, close/relaunch
   restore, native drag/window controls, the deliberate missing-pair case, the
-  `Library` entry label, and Workspace 1's heading-free action/divider/body surface
-  with its thumbnail.
-- Evidence: `.runtime/library-layout-1795893286048-development/`,
-  `.runtime/library-layout-1795893362290-portable/`,
+  `Library` entry label, Workspace 1's heading-free action/divider/body surface, and
+  the thumbnail's 3:4 box measured at default, minimum and maximized window sizes.
+- Evidence: `.runtime/library-layout-1795895565138-development/`,
+  `.runtime/library-layout-1795895714054-portable/`,
   `.runtime/suite-windows-1795885712090/` and
   `.runtime/header-hover-preservation-20261129/`. Rebuild plus isolated portable
   QA preserved all seven original files under `data`, `logs` and `crash-dumps` with
@@ -490,7 +497,7 @@ C:\Apps\yuzread\
 │   │   │   ├── ConfiguredValueSlider.tsx  Shared accessible controlled slider.
 │   │   │   ├── LayoutInspector.tsx        Development-only layout inspection UI.
 │   │   │   ├── SettingScreenSectionCard.tsx Shared collapsible settings card chrome.
-│   │   │   ├── Thumbnail.tsx              Reusable neutral placeholder box, no data or behavior.
+│   │   │   ├── Thumbnail.tsx              Reusable neutral placeholder, fixed declared 3:4 box.
 │   │   │   ├── WindowControlButtons.tsx   Shared Minimize/default/Close rendering mechanics.
 │   │   │   ├── WorkspaceFrame.tsx         Reused workspace identity lifetime and visible shell.
 │   │   │   └── WorkspaceSurface.tsx       WorkspaceFrame plus the configured heading.
