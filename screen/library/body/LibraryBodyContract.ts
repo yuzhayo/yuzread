@@ -42,7 +42,12 @@ export const createLibraryBodyPorts = () => ({
   openWorkspaceHome: createWorkspaceHomePort(),
   registerWorkspace: createWorkspaceRegistrationPort(),
   gridState: createState(gridStateContract, null),
-  gridPreview: createState(previewContract, { count: 0, selectedIndex: -1 }),
+  gridPreview: createState(previewContract, {
+    count: 0,
+    selectedIndex: -1,
+    first: 0,
+    scrollTop: 0,
+  }),
   gridCommand: createRequest(gridCommandContract, gridResultContract, false),
 });
 export type LibraryBodyPorts = ReturnType<typeof createLibraryBodyPorts>;

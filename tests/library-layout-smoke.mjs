@@ -149,8 +149,8 @@ const thumbnailShape = async () => {
     .boundingBox();
   assert.ok(cover && cover.width > 0 && cover.height > 0, 'thumbnail must be laid out');
   assert.ok(
-    Math.abs(cover.width / cover.height - 3 / 4) < 0.01,
-    `thumbnail keeps a 3:4 box, saw ${cover.width}x${cover.height}`,
+    Math.abs(cover.width / cover.height - 2 / 3) < 0.01,
+    `thumbnail keeps a 2:3 box, saw ${cover.width}x${cover.height}`,
   );
   const viewport = await page.evaluate(() => ({ width: innerWidth, height: innerHeight }));
   shapes.push({ viewport, width: cover.width, height: cover.height });
@@ -606,8 +606,8 @@ try {
   assert.deepEqual(errors, []);
   assert.ok(new Set(shapes.map((item) => item.viewport.width)).size >= 3);
   assert.ok(
-    shapes.every((item) => Math.abs(item.width / item.height - 3 / 4) < 0.01),
-    'every measured thumbnail stays 3:4',
+    shapes.every((item) => Math.abs(item.width / item.height - 2 / 3) < 0.01),
+    'every measured thumbnail stays 2:3',
   );
   const result = {
     verdict: 'PASS',
@@ -625,7 +625,7 @@ try {
       'workspace takes the remaining width when the window changes size',
       'dragging the divider changes width; collapse restores the last chosen width',
       'inactive workspaces do not intercept input',
-      'workspace 1 thumbnail keeps a 3:4 box at default, minimum and maximized window sizes',
+      'workspace 1 thumbnail keeps a 2:3 box at default, minimum and maximized window sizes',
       '9/91 adjacent colored bands, no divider, fixed 12 px browse grid spacing',
       'top edge reveals caption without moving panes or blocking idle navigation',
       'mouse, Enter and Space open the title screen with a passive inset cover in section 1',

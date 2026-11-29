@@ -35,11 +35,11 @@ const action: LibraryBodyWorkspace1RegionDefinition = {
           aria-label={labels.selectedTitle}
           sx={{
             ...configuredSx(parts.titleHeading),
-            padding: '0 6px',
             display: 'grid',
             gridTemplateColumns: 'minmax(0,1fr)',
             alignContent: 'center',
             justifyContent: 'stretch',
+            overflow: 'hidden',
             textAlign: 'center',
           }}
         >
@@ -47,7 +47,12 @@ const action: LibraryBodyWorkspace1RegionDefinition = {
             title={
               browse.selected ? displayTitleName(browse.selected, browse.placeholder) : undefined
             }
-            style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+            style={{
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              whiteSpace: 'nowrap',
+              padding: '0 6px',
+            }}
           >
             {browse.selected ? displayTitleName(browse.selected, browse.placeholder) : ''}
           </span>
@@ -89,7 +94,9 @@ const action: LibraryBodyWorkspace1RegionDefinition = {
             '& option': { minHeight: '1.6em', paddingInline: '8px' },
           }}
         >
-          {labels.sort} ▾
+          <span data-sort-mode>
+            {labels.sort}: {labels[browse.sort]} ▾
+          </span>
           <select
             aria-label={labels.sort}
             title={labels[browse.sort]}

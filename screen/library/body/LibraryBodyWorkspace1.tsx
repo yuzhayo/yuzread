@@ -125,15 +125,14 @@ export default function LibraryBodyWorkspace1({
   const result = useSyncExternalStore(input.collection.subscribe, input.collection.getSnapshot);
   const browse = useWorkspaceBrowse(
     result,
-    grid ? grid.columns * grid.rows : 0,
     titlePlaceholder(config.titleScreen),
     input.changeCollection.request,
     input.readTitle.request,
   );
-  const { count, selectedIndex } = previewWindow(browse, grid);
+  const { count, selectedIndex, first, scrollTop } = previewWindow(browse, grid);
   useLayoutEffect(
-    () => input.publishPreview({ count, selectedIndex }),
-    [input.publishPreview, count, selectedIndex],
+    () => input.publishPreview({ count, selectedIndex, first, scrollTop }),
+    [input.publishPreview, count, selectedIndex, first, scrollTop],
   );
   const { size } = config.parts.body;
   return (

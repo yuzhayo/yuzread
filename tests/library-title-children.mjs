@@ -14,7 +14,7 @@ export async function verifyTitleChildSpacing(surface) {
   const { frame, top, cover, lower, table } = geometry;
   const near = (actual, expected, label) =>
     assert.ok(Math.abs(actual - expected) < 0.1, `${label}: ${actual}, expected ${expected}`);
-  near(cover.height * 0.75, cover.width, '3:4 visible cover');
+  near((cover.height * 2) / 3, cover.width, '2:3 visible cover');
   for (const child of [cover, lower]) {
     near(child.left - frame.left, 12, 'left outside edge');
     near(top.right - child.right, 6, 'left half of center seam');

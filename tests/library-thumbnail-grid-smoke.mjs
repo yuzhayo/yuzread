@@ -63,18 +63,20 @@ async function measure(plane) {
     const scale = outer.width / width;
     const covers = Array.from(el.querySelectorAll('[data-thumbnail]'), (tile) => {
       const b = tile.getBoundingClientRect();
-      return [
-        (b.left - outer.left) / scale,
-        (b.top - outer.top) / scale,
-        b.width / scale,
-        b.height / scale,
-      ];
+      return {
+        index: Number(tile.closest('[data-index]')?.dataset.index),
+        x: (b.left - outer.left) / scale,
+        y: (b.top - outer.top) / scale,
+        width: b.width / scale,
+        height: b.height / scale,
+      };
     });
     return {
       width,
       height,
       scale,
       scaleY: outer.height / height,
+      scrollTop: Number(el.dataset.scrollTop),
       columns: Number(el.dataset.columns),
       rows: Number(el.dataset.rows),
       covers,
@@ -83,26 +85,37 @@ async function measure(plane) {
 }
 function verifyGeometry(g) {
   near(g.scale, g.scaleY);
-  assert.equal(g.covers.length, g.columns * g.rows);
-  const [, , w, h] = g.covers[0];
-  near(w, h * 0.75);
-  for (const [i, box] of g.covers.entries()) {
-    near(box[0], 12 + (i % g.columns) * (w + 12));
-    near(box[1], 12 + Math.floor(i / g.columns) * (h + 12));
-    near(box[2], w);
-    near(box[3], h);
-    assert.ok(box[0] + w <= g.width - 12 + 0.12 && box[1] + h <= g.height - 12 + 0.12);
+  assert.ok(g.covers.length > 0);
+  const { width: w, height: h } = g.covers[0];
+  near(w, (h * 2) / 3);
+  let previousIndex = -1;
+  for (const cover of g.covers) {
+    assert.ok(Number.isInteger(cover.index) && cover.index > previousIndex);
+    previousIndex = cover.index;
+    near(cover.x, 12 + (cover.index % g.columns) * (w + 12));
+    near(cover.y, 12 + Math.floor(cover.index / g.columns) * (h + 12) - g.scrollTop);
+    near(cover.width, w);
+    near(cover.height, h);
+  }
+  const firstRow = Math.floor(g.covers[0].index / g.columns),
+    lastRow = Math.floor(g.covers.at(-1).index / g.columns);
+  for (let row = firstRow + 1; row <= lastRow; row++) {
+    const above = g.covers.find((cover) => cover.index === (row - 1) * g.columns),
+      below = g.covers.find((cover) => cover.index === row * g.columns);
+    assert.ok(above && below);
+    near(below.y - above.y, h + 12);
   }
 }
 
-async function browseTitleIds(browse, expectedCount) {
+async function browseTitleIds(browse) {
   const covers = browse.getByRole('button');
-  assert.equal(await covers.count(), expectedCount, 'every generated cover opens a title');
+  const count = await covers.count();
+  assert.ok(count > 0, 'every generated cover opens a title');
   const ids = await covers.evaluateAll((buttons) =>
     buttons.map((button) => button.closest('[data-title-id]')?.dataset.titleId),
   );
   assert.ok(ids.every(Boolean));
-  assert.equal(new Set(ids).size, expectedCount);
+  assert.equal(new Set(ids).size, count);
   return ids;
 }
 
@@ -146,15 +159,16 @@ try {
   await preview.waitFor();
   const initial = await measure(preview);
   assert.equal(await preview.locator('button, a[href], [tabindex="0"]').count(), 0);
-  await preview.locator('[data-thumbnail]').last().click();
+  await preview.locator('[data-thumbnail]').first().click();
   assert.ok(await image.isVisible(), 'the miniature stays in Settings');
   const body = page.locator('[data-workspace-region="body"]'),
     browse = body.locator('[data-thumbnail-grid]');
   await button('LIBRARY').click();
   await browse.waitFor();
-  const initialIds = await browseTitleIds(browse, initial.covers.length);
+  const initialIds = await browseTitleIds(browse);
   const firstCover = browse.getByRole('button').first(),
-    lastCover = browse.getByRole('button').last();
+    partialIndex = initial.covers.at(-1).index,
+    partialCover = browse.locator(`[data-index="${partialIndex}"] [data-thumbnail]`);
   const selectedTitle = page.locator('output[aria-label="Selected title"]');
   assert.equal(await selectedTitle.innerText(), '');
   await firstCover.hover();
@@ -163,20 +177,25 @@ try {
   assert.equal(await selectedTitle.innerText(), 'Manga title');
   assert.equal(await firstCover.getAttribute('aria-pressed'), 'true');
   assert.match(await firstCover.evaluate((el) => getComputedStyle(el).boxShadow), /inset/);
-  await lastCover.click();
-  await lastCover.click();
-  assert.ok(await browse.isVisible());
+  await partialCover.click();
   assert.equal(await firstCover.getAttribute('aria-pressed'), 'false');
-  assert.equal(await lastCover.getAttribute('aria-pressed'), 'true');
+  assert.equal(await partialCover.getAttribute('aria-pressed'), 'true');
   await page.screenshot({ path: path.join(evidence, 'browse-selection.png') });
+  await openCover(page, browse, partialIndex, initialIds[partialIndex], 'Enter');
+  await button('Return to Library').click();
+  await browse.waitFor();
   await button('SETTING').click();
-  assert.match(
-    await preview
-      .locator('[data-thumbnail]')
-      .last()
-      .evaluate((el) => getComputedStyle(el).boxShadow),
-    /inset/,
+  const selectedPreview = preview.locator('[data-thumbnail][data-selected="true"]');
+  assert.equal(await selectedPreview.count(), 1, 'the miniature keeps the visible selection');
+  assert.match(await selectedPreview.evaluate((el) => getComputedStyle(el).boxShadow), /inset/);
+  await button('LIBRARY').click();
+  await browse.evaluate((el) => el.scrollTo(0, 0));
+  await page.waitForFunction(
+    () =>
+      document.querySelector('[data-workspace-region="body"] [data-thumbnail-grid]')?.dataset
+        .scrollTop === '0',
   );
+  await button('SETTING').click();
   for (const name of ['HORIZONTAL', 'VERTICAL', 'AUTO FILL']) {
     const label = page.getByText(name, { exact: true });
     const appearance = await label.evaluate((el) => {
@@ -200,6 +219,26 @@ try {
   assert.equal(await auto.getAttribute('aria-pressed'), 'false');
   assert.deepEqual(await measure(preview), initial);
   verifyGeometry(initial);
+  await button('LIBRARY').click();
+  await browse.evaluate((el) => el.scrollTo(0, el.scrollHeight));
+  await page.waitForFunction(() => {
+    const plane = document.querySelector('[data-workspace-region="body"] [data-thumbnail-grid]');
+    return plane && Number(plane.dataset.scrollTop) > 0;
+  });
+  const bottom = await measure(browse);
+  verifyGeometry(bottom);
+  const lastBottom = bottom.covers.at(-1);
+  assert.ok(lastBottom.index > 0, 'the bottom window is not the first page');
+  assert.ok(
+    Math.abs(lastBottom.y + lastBottom.height + 12 - bottom.height) < 1,
+    'the list ends with only the normal bottom gap',
+  );
+  await browse.evaluate((el) => el.scrollTo(0, 0));
+  await page.waitForFunction(() => {
+    const plane = document.querySelector('[data-workspace-region="body"] [data-thumbnail-grid]');
+    return plane?.dataset.scrollTop === '0';
+  });
+  await button('SETTING').click();
   await button('INCREASE HORIZONTAL').click();
   await button('INCREASE VERTICAL').press('Enter');
   const manual = await measure(preview);
@@ -225,14 +264,18 @@ try {
   near(bodyBox.width, actual.width);
   near(bodyBox.height, actual.height);
   assert.deepEqual([actual.columns, actual.rows], [manual.columns, manual.rows]);
-  for (const [i, box] of actual.covers.entries())
-    box.forEach((v, j) => near(v, manual.covers[i][j]));
+  const actualByIndex = new Map(actual.covers.map((cover) => [cover.index, cover]));
+  for (const cover of manual.covers) {
+    const measured = actualByIndex.get(cover.index);
+    assert.ok(measured, `browse draws preview cover ${cover.index}`);
+    for (const key of ['x', 'y', 'width', 'height']) near(measured[key], cover[key]);
+  }
   await page.screenshot({ path: path.join(evidence, 'browse.png') });
-  const manualIds = await browseTitleIds(browse, actual.covers.length);
+  const manualIds = await browseTitleIds(browse);
   assert.deepEqual(manualIds.slice(0, initialIds.length), initialIds);
-  for (const [i, titleId] of manualIds.entries()) {
+  for (const [i, titleId] of manualIds.slice(0, manual.covers.length).entries()) {
     await openCover(page, browse, i, titleId, ['click', 'Enter', 'Space'][i % 3]);
-    if (i === manualIds.length - 1) {
+    if (i === manual.covers.length - 1) {
       await page.screenshot({ path: path.join(evidence, 'selected-title.png') });
       await button('LIBRARY').click();
     } else await button('Return to Library').click();
@@ -283,11 +326,11 @@ try {
   near(resized.width, 600);
   assert.equal(
     resized.columns,
-    Math.max(1, Math.floor((resized.width - 12) / (12 + manual.covers[0][2]) + 1e-6)),
+    Math.max(1, Math.floor((resized.width - 12) / (12 + manual.covers[0].width) + 1e-6)),
   );
   assert.equal(
     resized.rows,
-    Math.max(1, Math.floor((resized.height - 12) / (12 + manual.covers[0][3]) + 1e-6)),
+    Math.max(1, Math.floor((resized.height - 12) / (12 + manual.covers[0].height) + 1e-6)),
   );
   assert.equal(
     Number(await page.locator('output[aria-label="HORIZONTAL"]').innerText()),
@@ -301,10 +344,13 @@ try {
   const autoBrowse = await measure(browse);
   verifyGeometry(autoBrowse);
   assert.deepEqual([autoBrowse.columns, autoBrowse.rows], [resized.columns, resized.rows]);
-  const autoIds = await browseTitleIds(browse, autoBrowse.covers.length);
-  assert.deepEqual(autoIds, manualIds.slice(0, autoIds.length));
-  const moved = autoIds.length - 1;
-  assert.notEqual(Math.floor(moved / actual.columns), Math.floor(moved / autoBrowse.columns));
+  const autoIds = await browseTitleIds(browse);
+  const shared = Math.min(autoIds.length, manualIds.length);
+  assert.deepEqual(autoIds.slice(0, shared), manualIds.slice(0, shared));
+  const moved = Array.from({ length: shared }, (_, i) => i).find(
+    (i) => Math.floor(i / actual.columns) !== Math.floor(i / autoBrowse.columns),
+  );
+  assert.ok(moved !== undefined, 'a reflowed row is available');
   await openCover(page, browse, moved, autoIds[moved], 'Enter');
   await button('SETTING').click();
   await auto.click();
@@ -329,15 +375,27 @@ try {
   await page.screenshot({ path: path.join(evidence, 'minimum.png') });
   await button('LIBRARY').click();
   await browse.waitFor();
-  assert.deepEqual(await browseTitleIds(browse, small.covers.length), manualIds);
+  const smallIds = await browseTitleIds(browse),
+    sharedSmall = Math.min(smallIds.length, manualIds.length);
+  assert.deepEqual(smallIds.slice(0, sharedSmall), manualIds.slice(0, sharedSmall));
   const toolbar = page.locator('[data-workspace-region="action"]');
   const rects = await toolbar
     .locator(':scope > *')
     .evaluateAll((nodes) => nodes.map((n) => n.getBoundingClientRect().toJSON()));
   assert.equal(rects.length, 4);
   for (let i = 1; i < rects.length; i++)
-    assert.ok(rects[i].width > 0 && rects[i].left >= rects[i - 1].right);
-  assert.ok(rects[3].right <= (await toolbar.boundingBox()).x + small.width);
+    assert.ok(rects[i].width > 0 && rects[i].left >= rects[i - 1].right - 0.5);
+  const toolbarBox = await toolbar.boundingBox();
+  assert.ok(rects[3].right > toolbarBox.x + toolbarBox.width, 'the action band scrolls');
+  await toolbar.evaluate((el) => el.scrollTo(el.scrollWidth, 0));
+  const scrolledRects = await toolbar
+    .locator(':scope > *')
+    .evaluateAll((nodes) => nodes.map((n) => n.getBoundingClientRect().toJSON()));
+  assert.ok(scrolledRects[3].right <= toolbarBox.x + toolbarBox.width + 0.5);
+  assert.equal(
+    (await page.locator('[data-sort-mode]').innerText()).trim().replace(/\s+/g, ' '),
+    'SORT: Newest added ▾',
+  );
   await page.screenshot({ path: path.join(evidence, 'narrow-browse.png') });
   assert.deepEqual(await page.evaluate(() => window.shellDev.records()), []);
   console.log({
@@ -345,7 +403,7 @@ try {
     initial: [initial.columns, initial.rows],
     manual: [manual.columns, manual.rows],
     autoAfterResize: [resized.columns, resized.rows],
-    distinctTitlesOpened: manualIds.length,
+    distinctTitlesOpened: manual.covers.length,
     reflowedTitle: autoIds[moved],
     evidence,
   });

@@ -1,9 +1,8 @@
 # Library AUTO PALETTE generator
 
-**Status: plan only.** This records the design agreed on 2026-11-29. It is parked behind
-[continuous Library rows and sorting](library-grid-and-sort-plan.md) and
-[thumbnail shape 3:4 → 2:3](library-thumbnail-aspect-plan.md). The COLORS Save button and
-validated batch appearance write have landed; the generator and card are not implemented.
+**Status: plan only.** This records the design agreed on 2026-11-29. The continuous-row,
+visible-SORT and 2:3 thumbnail-shape work is complete. The COLORS Save button and validated
+batch appearance write have landed; the generator and card are not implemented.
 
 ## Goal
 
@@ -162,7 +161,7 @@ LibraryAppearanceSheet applies the saved values to the real Library
 ## Sequencing and finish
 
 1. Land the COLORS **Save** button and validated batch write (done).
-2. Finish the continuous-row and thumbnail-shape plans.
+2. Continuous rows, visible SORT and the 2:3 thumbnail shape are complete.
 3. Implement this plan in the order: generator + tests → card + preview → Save integration →
    smoke/docs.
 4. Transfer durable behavior into `AGENTS.md`, append the outcome to `README.md`, remove this

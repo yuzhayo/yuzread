@@ -6,11 +6,16 @@ import type { LibraryCollectionPorts } from '@logic/LibraryCollectionPorts.ts';
 import type { GridSnapshot } from '../../shared/components/ThumbnailGridContract.ts';
 import { browseWindow } from '../../shared/components/ThumbnailGridContract.ts';
 export function previewWindow(browse: LibraryBrowse, grid: GridSnapshot | null) {
-  if (!grid) return { count: 0, selectedIndex: -1 };
-  const { first: start, end } = browseWindow(grid, browse.visible.length, browse.scrollTop);
-  const count = Math.min(grid.rows * grid.columns, end - start);
-  const index = browse.selected ? browse.visible.indexOf(browse.selected) - start : -1;
-  return { count, selectedIndex: index >= 0 && index < count ? index : -1 };
+  if (!grid) return { count: 0, selectedIndex: -1, first: 0, scrollTop: 0 };
+  const { first, end, top } = browseWindow(grid, browse.visible.length, browse.scrollTop);
+  const count = end - first;
+  const index = browse.selected ? browse.visible.indexOf(browse.selected) - first : -1;
+  return {
+    count,
+    selectedIndex: index >= 0 && index < count ? index : -1,
+    first,
+    scrollTop: top,
+  };
 }
 
 const byName = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
@@ -35,7 +40,6 @@ export function projectTitles(
 }
 export function useWorkspaceBrowse(
   result: LibraryCollectionResult | null,
-  capacity: number,
   placeholder: string,
   change: LibraryCollectionPorts['changeCollection']['request'],
   readTitle: LibraryBrowse['readTitle'],
@@ -61,10 +65,10 @@ export function useWorkspaceBrowse(
     }
   }
   const filter = data?.groups.some((g) => g.id === requestedGroup) ? requestedGroup : null;
-  const visible = useMemo(() => {
-    const titles = projectTitles(data?.titles ?? [], filter, sort, placeholder);
-    return data?.catalog ? titles : titles.slice(0, capacity);
-  }, [data, filter, sort, capacity, placeholder]);
+  const visible = useMemo(
+    () => projectTitles(data?.titles ?? [], filter, sort, placeholder),
+    [data, filter, sort, placeholder],
+  );
   const selected = visible.find((t) => t.id === selectedId) ?? null;
   useLayoutEffect(() => {
     if (!selected && selectedId) select(null);

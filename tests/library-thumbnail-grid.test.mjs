@@ -32,8 +32,59 @@ test('sorting and filtering reach records beyond the preview bound', () => {
   const last = browseWindow(geom, sorted.length, Number.MAX_SAFE_INTEGER);
   assert.equal(last.end, 1500);
   assert.ok(last.first > 1024);
-  assert.ok(previewContract.accept({ count: last.end - last.first, selectedIndex: 0 }));
+  assert.ok(
+    previewContract.accept({
+      count: last.end - last.first,
+      selectedIndex: 0,
+      first: last.first,
+      scrollTop: last.top,
+    }),
+  );
   assert.equal(projectTitles(records, 'g', 'descending', 'Manga title')[0].id, 'id-1498');
+});
+test('continuous rows share one 12 px gap, clip partial rows and end without a blank page', () => {
+  const snapshot = (over = {}) => ({
+    spacingPx: 12,
+    maxColumns: 19,
+    maxRows: 26,
+    width: 828,
+    height: 620,
+    columns: 4,
+    rows: 2,
+    coverWidth: 192,
+    coverHeight: 288,
+    manualColumns: 4,
+    manualRows: 2,
+    autoFill: false,
+    ...over,
+  });
+  const top = (index, grid) =>
+    12 + Math.floor(index / grid.columns) * (grid.coverHeight + grid.spacingPx);
+  const grid = snapshot(),
+    stride = grid.coverHeight + grid.spacingPx,
+    totalHeight = 3 * stride + 12;
+  const first = browseWindow(grid, 9, 0);
+  assert.deepEqual([first.first, first.end, first.top], [0, 9, 0]);
+  assert.equal(first.totalHeight, totalHeight);
+  assert.equal(top(8, grid), 612);
+  assert.ok(top(8, grid) < grid.height, 'the ninth title starts inside the viewport');
+  assert.equal(top(8, grid) + grid.coverHeight - grid.height, 288 - 8);
+  for (let row = 1; row < 3; row++)
+    assert.equal(top(row * grid.columns, grid) - top((row - 1) * grid.columns, grid), stride);
+  assert.equal(totalHeight - (top(8, grid) + grid.coverHeight), 12, 'only the normal bottom gap');
+  assert.ok(first.totalHeight < 2 * grid.height, 'no reserved blank page');
+  const short = browseWindow(grid, 8, 0);
+  assert.deepEqual([short.first, short.end], [0, 8]);
+  assert.equal(short.totalHeight, 2 * stride + 12);
+  assert.equal(browseWindow(grid, 0, 0).totalHeight, 0);
+  const incomplete = browseWindow(grid, 5, 0);
+  assert.deepEqual([incomplete.first, incomplete.end], [0, 5]);
+  const cut = browseWindow(grid, 20, 400);
+  assert.deepEqual([cut.first, cut.end, cut.top], [4, 16, 400]);
+  assert.ok(top(cut.first, grid) < cut.top && top(cut.first, grid) + grid.coverHeight > cut.top);
+  const end = browseWindow(grid, 9, Number.MAX_SAFE_INTEGER);
+  assert.deepEqual([end.first, end.end, end.top], [0, 9, totalHeight - grid.height]);
+  assert.equal(end.top + grid.height, totalHeight, 'the last row bottom plus one gap ends the list');
 });
 test('manual counts seed once, fit both axes and obey drawable limits', async () => {
   const m = grid();
@@ -46,8 +97,8 @@ test('manual counts seed once, fit both axes and obey drawable limits', async ()
   };
   setCount('columns', 4, 'addColumn', 'removeColumn');
   setCount('rows', 3, 'addRow', 'removeRow');
-  assert.equal(m.getSnapshot().coverWidth, 163);
-  assert.equal(m.getSnapshot().coverHeight, (163 * 4) / 3);
+  const seeded = m.getSnapshot();
+  assert.ok(Math.abs(seeded.coverHeight - (seeded.coverWidth * 3) / 2) < 1e-9);
   const before = m.getSnapshot();
   m.resize(0, 0);
   m.resize(NaN, 100);
@@ -64,7 +115,7 @@ test('manual counts seed once, fit both axes and obey drawable limits', async ()
     gap = ws.gridSizing.spacingPx,
     minCover = 2 * config.presets.thumbnail.geometry.borderWidth + 1;
   assert.equal(ws.gridSizing.maxColumns, Math.floor((w - gap) / (gap + minCover)));
-  assert.equal(ws.gridSizing.maxRows, Math.floor((h - gap) / (gap + (minCover * 4) / 3)));
+  assert.equal(ws.gridSizing.maxRows, Math.floor((h - gap) / (gap + (minCover * 3) / 2)));
   setCount('columns', ws.gridSizing.maxColumns, 'addColumn', 'removeColumn');
   setCount('rows', ws.gridSizing.maxRows, 'addRow', 'removeRow');
   assert.equal(m.command('addColumn'), false);

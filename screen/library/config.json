@@ -295,7 +295,7 @@
             "ascending": "A–Z",
             "descending": "Z–A"
           },
-          "gridSizing": { "spacingPx": 12, "maxColumns": 19, "maxRows": 27 },
+          "gridSizing": { "spacingPx": 12, "maxColumns": 19, "maxRows": 26 },
           "titleScreen": {
             "label": "Title screen",
             "spacingPx": 12,
@@ -307,7 +307,7 @@
                     "id": "section1",
                     "background": { "libraryColor": "libraryCoverPanelFill.colors.background" },
                     "backLabel": "Return to Library",
-                    "aspectRatio": 0.75
+                    "aspectRatio": 0.6666666666666666
                   },
                   "remainder": {
                     "id": "section2",
@@ -392,7 +392,7 @@
           "parts": {
             "action": { "preset": "workspaceAction", "size": { "width": 100, "height": 9 } },
             "body": { "preset": "workspaceBody", "size": { "width": 100, "height": 91 } },
-            "thumbnail": { "preset": "thumbnail", "size": { "width": 30, "height": 40 } },
+            "thumbnail": { "preset": "thumbnail", "size": { "width": 30, "height": 45 } },
             "titleHeading": {
               "preset": "libraryTitleHeading",
               "size": { "width": 100, "height": 100 }
@@ -504,7 +504,7 @@
               "size": { "width": 100, "height": 100 }
             },
             "gridValue": { "preset": "libraryValue", "size": { "width": 100, "height": 100 } },
-            "gridCover": { "preset": "thumbnail", "size": { "width": 3, "height": 4 } },
+            "gridCover": { "preset": "thumbnail", "size": { "width": 2, "height": 3 } },
             "gridSurface": { "preset": "workspaceBody", "size": { "width": 100, "height": 100 } }
           }
         }

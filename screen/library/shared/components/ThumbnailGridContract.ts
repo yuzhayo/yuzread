@@ -19,18 +19,18 @@ export interface GridSnapshot extends GridSizing {
   autoFill: boolean;
 }
 export type GridCommand = 'addColumn' | 'removeColumn' | 'addRow' | 'removeRow' | 'toggleAuto';
-// Keep the unused space of a width-limited manual grid at the end of each viewport.
+// Rows are continuous: each row starts one gap below the previous one. The last row's bottom
+// gets the same gap as padding, so a short list fits and a longer list has no trailing blank page.
 export function browseWindow(grid: GridSnapshot, count: number, offset: number) {
-  const capacity = grid.columns * grid.rows,
-    stride = grid.coverHeight + grid.spacingPx;
-  const totalHeight = Math.max(1, Math.ceil(count / capacity)) * grid.height;
-  const top = Math.min(Math.max(0, offset), totalHeight - grid.height);
-  const page = Math.floor(top / grid.height),
-    local = top - page * grid.height;
-  const row = Math.min(grid.rows, Math.floor(local / stride));
-  const nextRows = Math.min(grid.rows, Math.max(0, Math.ceil((local - grid.spacingPx) / stride)));
-  const first = Math.min(count, page * capacity + row * grid.columns);
-  const end = Math.min(count, (page + 1) * capacity + nextRows * grid.columns);
+  const { columns, coverHeight, spacingPx: gap, height } = grid,
+    stride = coverHeight + gap,
+    rowCount = Math.ceil(count / columns),
+    totalHeight = rowCount ? rowCount * stride + gap : 0,
+    top = Math.min(Math.max(0, offset), Math.max(0, totalHeight - height));
+  const firstRow = Math.max(0, Math.floor((top - gap - coverHeight) / stride) + 1),
+    endRow = Math.min(rowCount, Math.max(firstRow, Math.ceil((top + height - gap) / stride)));
+  const first = Math.min(count, firstRow * columns),
+    end = Math.min(count, endRow * columns);
   return { first, end, top, totalHeight };
 }
 const count = (v: unknown, max: number): v is number => Number.isInteger(v) && finite(v, 1, max);
@@ -70,6 +70,8 @@ export const gridResultContract = {
 export interface GridPreview {
   count: number;
   selectedIndex: number;
+  first: number;
+  scrollTop: number;
 }
 export const previewContract = {
   id: 'library.thumbnail-grid.preview',
@@ -79,7 +81,10 @@ export const previewContract = {
       Number.isInteger(v.count) &&
       finite(v.count, 0, 1024) &&
       Number.isInteger(v.selectedIndex) &&
-      finite(v.selectedIndex, -1, v.count - 1)
+      finite(v.selectedIndex, -1, v.count - 1) &&
+      Number.isInteger(v.first) &&
+      finite(v.first, 0, 1_000_000) &&
+      finite(v.scrollTop, 0, 1_000_000)
     );
   },
 };

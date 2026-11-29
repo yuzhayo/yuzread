@@ -344,8 +344,8 @@ test('real Library declarations discover three unique pairs with valid layout an
     assert.deepEqual([action.parts.action.size.height, action.parts.body.size.height], [9, 91]);
     assert.equal(
       action.parts.thumbnail.size.width / action.parts.thumbnail.size.height,
-      3 / 4,
-      'the thumbnail declaration must keep the fixed 3:4 shape',
+      2 / 3,
+      'the thumbnail declaration must keep the fixed 2:3 shape',
     );
     assert.deepEqual(Object.keys(workspaces[1].parts), ['heading']);
     const settingEntry = sidebar.children[0].entries[2];
@@ -539,7 +539,7 @@ test('title sections match the three local children with valid, nonoverlapping c
     minRemainderPercent,
   } = layout.columnSplit;
   assert.deepEqual([preferredWidthPx, maxWidthPercent, minRemainderPercent], [undefined, 50, 20]);
-  assert.equal(top.aspectRatio, 3 / 4);
+  assert.equal(top.aspectRatio, 2 / 3);
   assert.equal(top.backLabel, 'Return to Library');
   assert.deepEqual(
     remainder.details.buttons.map((button) => button.id),

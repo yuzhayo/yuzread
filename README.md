@@ -647,3 +647,23 @@ Workspaces contain only their labels; catalog behavior remains unimplemented.
 **Why:** Color editing should be deliberate: preview first, then apply the whole set once instead of rewriting the theme file on every picker movement.
 
 **Result:** Code checks, the appearance state test including atomic batch rejection, and the focused appearance smoke passed. The smoke verified staged preview without a live change, collapse/expand retention, Save, Use default staging, opacity, restart persistence and sibling isolation. Portable packaging was skipped because the daily Library was running; the development runtime carries this commit. Screenshot: `.runtime/appearance-1795985280799-dev/colors.png`.
+
+## 2026-11-30 04:25 +07:00 - Library thumbnails use a 2:3 shape
+
+**Summary:** Library browse covers, Settings miniatures, the title cover and the appearance sample now use a 2:3 portrait shape instead of 3:4.
+
+**Done:** Changed the Library configuration to 30 × 45 browse covers, 2 × 3 Settings covers, a 2/3 title ratio and a 2/3 sample. The minimum-window grid limit became 19 × 26 so a 2:3 cover stays at least 3 px wide; a fresh profile now seeds 494 demo records.
+
+**Why:** The operator chose a narrower, taller manga cover shape. Keeping the browse width preserved the existing seeding and Auto Fill behavior.
+
+**Result:** `check:code`, the focused layout/grid tests, the Library layout smoke and the grid smoke passed. Every measured cover was 2:3, and the grid steppers stopped at 19 × 26. Portable packaging remains pending because the daily Library is running. Evidence: `.runtime/grid-preview-1795986684121-development/` and `.runtime/library-layout-1795986690373-development/`.
+
+## 2026-11-30 04:25 +07:00 - Continuous Library rows and visible sort mode
+
+**Summary:** Library browse is one continuous scrolling list with uniform 12 px row gaps, a partly visible next row and no blank page. The SORT control now shows the active choice.
+
+**Done:** Replaced page-aligned placement with row placement in the shared grid contract and renderer. The preview carries the visible first index, cover count, clipped offset and selected index, so Settings matches browse. Pre-scan demo records use the same window instead of a one-page slice. The action band displays `SORT: <mode>` and scrolls horizontally at minimum width.
+
+**Why:** Page jumps hid the next row and made the grid feel like separate screens. The active sort was only visible after opening the dropdown.
+
+**Result:** `check:code`, 24 focused layout/grid tests, the grid smoke and the collection smoke passed. The grid smoke selected and opened a partly clipped cover, checked the clipped Settings miniature, scrolled to the last row with only the normal 12 px bottom gap, and verified manual/Auto Fill resizing. The collection smoke exercised the SORT dropdown by keyboard and mouse, checked all four orders and active labels, and preserved the selected ID through sorting, resizing and restart. Portable packaging remains pending because the daily Library is running. Evidence: `.runtime/grid-preview-1795987506276-development/` and `.runtime/collection-1795987517356-development/`.

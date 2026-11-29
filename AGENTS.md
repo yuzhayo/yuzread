@@ -6,13 +6,13 @@ must not have to retell the project history to each agent.
 
 ## Workspace checkpoint
 
-- **Last documentation update:** 2026-11-30 03:52 +07:00
-- **Documented implementation HEAD:** `898f6a60e80866bfdba37b483a9ffcbeb1e5bd9f`
-- **Commit time:** 2026-11-30T03:49:27+07:00
-- **Commit subject:** `feat: stage and save Library color edits`
+- **Last documentation update:** 2026-11-30 04:25 +07:00
+- **Documented implementation HEAD:** `3019c1cd8395b290c1e70408e5609f94b8811e0d`
+- **Commit time:** 2026-11-30T04:25:00+07:00
+- **Commit subject:** `feat: browse continuous 2:3 thumbnail rows`
 - **Branch/upstream:** `main` → `origin/main`
-- **Previous baseline:** `615b52b` (docs) / `b14df8f` (previous implementation)
-- **Relationship:** Library COLORS previews staged edits and applies them as one validated batch on Save; FONT SIZE stays immediate.
+- **Previous baseline:** `3019c1c` (docs) / `898f6a6` (previous implementation)
+- **Relationship:** Library browse uses continuous 2:3 rows and shows the active SORT mode.
 
 Required preflight:
 
@@ -238,7 +238,7 @@ A `*-plan.md` file is optional temporary working material, not project truth.
 - Never mention a temporary plan in the README work log; future agents must not be
   directed toward a file that is intended to disappear.
 
-Active plans: [Continuous Library thumbnail rows and browse sorting](library-grid-and-sort-plan.md), [Library thumbnail shape 3:4 → 2:3](library-thumbnail-aspect-plan.md) and [Library AUTO PALETTE generator](library-auto-palette-plan.md).
+Active plan: [Library AUTO PALETTE generator](library-auto-palette-plan.md).
 Current unfinished work is recorded in the **Current unfinished work** section below.
 
 ### Documentation roles
@@ -282,9 +282,12 @@ Current unfinished work is recorded in the **Current unfinished work** section b
   in navigation and the live preview. The artwork is bundled, not loaded from Downloads; legacy
   text-marker declarations are still accepted. The buttons retain their accessible names.
   In Workspace 1 the 9% action band meets the 91% body directly: different fills,
-  no horizontal divider. The body fits a grid of 3:4 covers with 12 px perimeter padding
-  and 12 px gaps. Extra space stays on the right or bottom. Every browse cover opens the title
-  screen for its record; the miniature in `Setting` is passive. Only Workspace 2 has a visible workspace heading.
+  no horizontal divider. The body is one continuous 2:3 cover list with 12 px perimeter padding
+  and 12 px gaps between covers and rows. Each row starts one gap below the previous row, a
+  partly visible next row is drawn immediately, and the content ends 12 px after the last row
+  without a reserved blank page. Extra horizontal space stays on the right. Every browse cover
+  opens the title screen for its record; the miniature in `Setting` is passive. Only Workspace 2
+  has a visible workspace heading.
 - Both panes always use the full window height. Entering the top 1% reveals the
   5%-tall draggable caption over them; leaving the full caption hides it. Its
   hidden frame takes no clicks. The hamburger toggles the sidebar; the middle
@@ -360,8 +363,16 @@ Current unfinished work is recorded in the **Current unfinished work** section b
 - `LibraryBodyWorkspace1Browse.ts` filters and sorts the scanned collection before the grid
   draws its scrollable viewport. The action band stays fixed. Selection survives scrolling,
   sorting and resizing until its ID leaves the filtered results. Filter shows All titles or
-  one group. Sort offers newest/oldest added and A–Z/Z–A. REFRESH/SCAN uses the path chosen
-  in Settings. Choosing a new root does not scan or swap the current catalog.
+  one group. Sort offers newest/oldest added and A–Z/Z–A. The closed SORT control shows the
+  active mode from the configured labels (for example `SORT: A–Z`); the fixed action band
+  scrolls horizontally when the full label and controls do not fit the minimum width.
+  REFRESH/SCAN uses the path chosen in Settings. Choosing a new root does not scan or swap
+  the current catalog.
+- `ThumbnailGridContract.ts` computes the continuous row window; `ThumbnailGrid.tsx` draws
+  the intersecting rows plus its small column buffer. The preview payload carries the visible
+  `first` index, `count`, clipped `scrollTop` and relative `selectedIndex`, so the Settings
+  miniature shows the same partial row and selection without a title list or artwork requests.
+  Pre-scan demo records follow the same window instead of a one-page slice.
 - Below GRID THUMBNAIL, the initially collapsed PATH and GROUP cards share the scrollable settings
   area. PATH chooses a directory through the Windows picker. GROUP adds named rows and toggles
   row trash buttons. Save and Cancel are 88 px each (`options.buttonWidthPx` on the groups section) and wrap as a pair
@@ -381,7 +392,7 @@ Current unfinished work is recorded in the **Current unfinished work** section b
   view keeps it mounted; the saved workspace ID and sidebar geometry are unchanged.
 - `screen/shared/components/screen/TitleScreen.tsx` discovers its local section
   children. `screen/library/config.json` declares their IDs, colors and placement.
-  The left column uses up to 50% of workspace width; the 3:4 visible cover plus its
+  The left column uses up to 50% of workspace width; the 2:3 visible cover plus its
   padding can use up to 80% of workspace height. Section 2 fills the rest, with a 20% minimum. At a
   fixed height, further widening grows only Section 3. Library declares these
   percentages in `columnSplit` and has no fixed pixel cap.
@@ -402,14 +413,15 @@ Current unfinished work is recorded in the **Current unfinished work** section b
   draggable scrollbar overlays the rows and fades when idle, without reserving width.
   Portable sorting, header bounds, idle fade and drag: `.runtime/library-one-column-20261129-150033/`.
 - Workspace 1 measures a body-sized element outside its hidden frame. At the first valid size,
-  the thumbnail part's 30%/40% guide seeds whole counts once. Actual cover dimensions fit the
-  chosen rows and columns after padding/gaps. Manual counts stay fixed on resize. Auto Fill
+  the thumbnail part's 30%/45% 2:3 guide seeds whole counts once. Actual cover dimensions fit
+  the chosen rows and columns after padding/gaps. Manual counts stay fixed on resize. Auto Fill
   captures the current cover size, disables the steppers, and adjusts effective counts on resize.
   Switching it off restores both manual counts. Choices last for the current Library session.
-- The shipped maxima (19 columns, 27 rows) fit the minimum browse body with the sidebar fully
-  widened and space for the cover border. Focused portable evidence, including matching preview
-  and browse screenshots: `.runtime/grid-preview-1795942688345-portable/`. Seven persistent
-  files matched before and after rebuilding and QA: `.runtime/library-thumbnail-grid-20261129-155024/`.
+- The shipped maxima (19 columns, 26 rows) fit the minimum browse body with the sidebar fully
+  widened and space for the cover border. A fresh profile seeds 494 demo records. Focused
+  portable evidence, including matching preview and browse screenshots:
+  `.runtime/grid-preview-1795942688345-portable/`. Seven persistent files matched before and
+  after rebuilding and QA: `.runtime/library-thumbnail-grid-20261129-155024/`.
 - Scans qualify immediate child folders by a ZIP-based CBZ with a supported image entry.
   Visible covers and title detail prefer a readable exact `cover.png`, then other `cover.*`
   images, then the first natural page of the first supported chapter. Thumbnail failure leaves
@@ -673,8 +685,8 @@ C:\Apps\yuzread\
 │   │   │   ├── LibraryAppearanceEditor.css Appearance editor layout and narrow-window presentation.
 │   │   │   ├── LibraryNumberRow.tsx       Shared numeric row for thumbnail counts and font sizes.
 │   │   │   ├── LibraryGroupPicker.tsx     In-window group filter or multi-membership picker.
-│   │   │   ├── ThumbnailGrid.tsx          Render the same browse plane at real or preview scale.
-│   │   │   └── ThumbnailGridContract.ts   Grid state, count commands and bounded configuration contracts.
+│   │   │   ├── ThumbnailGrid.tsx          Render the continuous browse plane at real or preview scale.
+│   │   │   └── ThumbnailGridContract.ts   Continuous row window, grid state, count commands and preview payload.
 │   │   ├── body\
 │   │   │   ├── LibraryBody.tsx            Workspace parent: discovery, subscriptions and relay.
 │   │   │   ├── LibraryBodyContract.ts     Workspace identity/layout ports and local region contract.
@@ -683,10 +695,10 @@ C:\Apps\yuzread\
 │   │   │   ├── LibraryBodyWorkspace3.tsx  Discover, place and connect configured Settings sections.
 │   │   │   ├── workspace1\                [screen/source Workspace 1 local features]
 │   │   │   │   ├── LibraryBodyWorkspace1Regions.ts Local region discovery registry.
-│   │   │   │   ├── LibraryBodyWorkspace1Action.tsx Configured top action band.
+│   │   │   │   ├── LibraryBodyWorkspace1Action.tsx Configured top action band and visible SORT mode.
 │   │   │   │   ├── LibraryBodyWorkspace1Body.tsx  Render the browse grid and forward activation.
 │   │   │   │   ├── LibraryBodyWorkspace1Grid.ts  Measure the body, fit covers and own session density.
-│   │   │   │   ├── LibraryBodyWorkspace1Browse.ts Select, filter and sort durable records into the visible grid.
+│   │   │   │   ├── LibraryBodyWorkspace1Browse.ts Filter/sort records, track scroll and calculate the preview window.
 │   │   │   │   └── LibraryBodyWorkspace1View.tsx Resolve the selected title ID and switch between browse and title.
 │   │   │   └── workspace3\
 │   │   │       ├── LibraryBodyWorkspace3Sections.ts Validate and bind parent-local registrations in declaration order.

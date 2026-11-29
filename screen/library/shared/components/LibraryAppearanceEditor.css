@@ -157,7 +157,7 @@
 .sample-cover {
   display: block;
   width: 54px;
-  aspect-ratio: 3/4;
+  aspect-ratio: 2/3;
 }
 .sample-table {
   position: relative;

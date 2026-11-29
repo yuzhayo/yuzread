@@ -33,13 +33,20 @@ export default function ThumbnailGrid({
   background: string;
 } & GridContents) {
   const { columns, rows, spacingPx, coverWidth, coverHeight, width, height } = grid;
-  const capacity = columns * rows;
   const viewport = useRef<HTMLDivElement>(null);
-  const window = browseWindow(grid, browse?.titles.length ?? 0, browse?.scrollTop ?? 0);
-  const first = browse ? Math.max(0, window.first - columns) : 0;
-  const covers = browse
-    ? browse.titles.slice(first, window.end + columns)
-    : Array.from<undefined>({ length: Math.min(capacity, preview.count) });
+  const window = browse
+    ? browseWindow(grid, browse.titles.length, browse.scrollTop)
+    : {
+        first: preview?.first ?? 0,
+        end: (preview?.first ?? 0) + (preview?.count ?? 0),
+        top: preview?.scrollTop ?? 0,
+        totalHeight: 0,
+      };
+  const first = browse ? Math.max(0, window.first - columns) : window.first,
+    last = browse ? Math.min(browse.titles.length, window.end + columns) : window.end,
+    covers = browse
+      ? browse.titles.slice(first, last)
+      : Array.from<undefined>({ length: Math.max(0, last - first) });
   useLayoutEffect(() => {
     const el = viewport.current;
     if (!el || !browse) return;
@@ -53,13 +60,15 @@ export default function ThumbnailGrid({
       onScroll={browse ? (e) => browse.setScrollTop(e.currentTarget.scrollTop) : undefined}
       data-columns={columns}
       data-rows={rows}
+      data-first={window.first}
+      data-scroll-top={window.top}
       style={{
         position: 'relative',
         width,
         height,
         backgroundColor: background,
-        overflow: 'hidden',
-        overflowY: browse ? 'auto' : 'hidden',
+        overflow: browse ? 'hidden' : 'clip',
+        overflowY: browse ? 'auto' : 'clip',
         scrollbarWidth: 'none',
         flexShrink: 0,
       }}
@@ -73,6 +82,7 @@ export default function ThumbnailGrid({
           <div
             key={title?.id ?? index}
             data-title-id={title?.id}
+            data-index={index}
             style={{
               position: 'absolute',
               containerType: 'size',
@@ -80,9 +90,9 @@ export default function ThumbnailGrid({
               height: coverHeight,
               left: spacingPx + (index % columns) * (coverWidth + spacingPx),
               top:
-                Math.floor(index / capacity) * height +
                 spacingPx +
-                Math.floor((index % capacity) / columns) * (coverHeight + spacingPx),
+                Math.floor(index / columns) * (coverHeight + spacingPx) -
+                (browse ? 0 : window.top),
             }}
           >
             {title && browse ? (
@@ -98,7 +108,11 @@ export default function ThumbnailGrid({
                 }}
               />
             ) : (
-              <Thumbnail part={part} fit="contain" selected={preview?.selectedIndex === index} />
+              <Thumbnail
+                part={part}
+                fit="contain"
+                selected={preview?.selectedIndex === localIndex}
+              />
             )}
           </div>
         );

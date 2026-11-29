@@ -148,6 +148,18 @@ async function verifyCollection() {
   );
   await capture('sort');
   await sort.press('Escape');
+  await sort.click();
+  await page.waitForFunction(() =>
+    document.querySelector('select[aria-label="SORT"]').matches(':open'),
+  );
+  await capture('sort-mouse');
+  await sort.press('Escape');
+  const sortLabels = {
+    newest: 'Newest added',
+    oldest: 'Oldest added',
+    ascending: 'A–Z',
+    descending: 'Z–A',
+  };
   for (const [order, expected] of [
     ['newest', ['lake', 'pine', 'cedar']],
     ['oldest', ['cedar', 'pine', 'lake']],
@@ -156,6 +168,10 @@ async function verifyCollection() {
   ]) {
     await sort.selectOption(order);
     assert.deepEqual(await ids(), expected);
+    assert.equal(
+      (await page.locator('[data-sort-mode]').innerText()).trim().replace(/\s+/g, ' '),
+      `SORT: ${sortLabels[order]} ▾`,
+    );
   }
   await cover('lake').click();
   await sort.selectOption('oldest');
