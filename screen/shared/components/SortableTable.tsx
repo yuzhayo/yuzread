@@ -1,10 +1,9 @@
-import { useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { finite, isColor, isObject } from '@logic/VisualConfig.ts';
+import SortableTableScrollbar from './SortableTableScrollbar.tsx';
 
 interface SortableColumn {
   label: string;
-  ascending: string;
-  descending: string;
 }
 export interface SortableTableConfig {
   label: string;
@@ -17,7 +16,7 @@ export interface SortableTableConfig {
 const hasText = (value: unknown): value is string =>
   typeof value === 'string' && Boolean(value.trim());
 const isColumn = (value: unknown): value is SortableColumn =>
-  isObject(value) && hasText(value.label) && hasText(value.ascending) && hasText(value.descending);
+  isObject(value) && hasText(value.label);
 export function isSortableTableConfig(value: unknown): value is SortableTableConfig {
   if (!isObject(value)) return false;
   const { columns, rows, colors } = value;
@@ -44,6 +43,8 @@ export function isSortableTableConfig(value: unknown): value is SortableTableCon
 // The view reorders its own rows; the source order is never modified or persisted.
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
 export default function SortableTable({ config }: { config: SortableTableConfig }) {
+  const viewport = useRef<HTMLDivElement>(null);
+  const viewportId = useId();
   const [sort, setSort] = useState<{ column: number; descending: boolean } | null>(null);
   const rows = config.rows.map((cells, sourceIndex) => ({ cells, sourceIndex }));
   if (sort)
@@ -53,6 +54,8 @@ export default function SortableTable({ config }: { config: SortableTableConfig 
     });
   return (
     <div
+      id={viewportId}
+      ref={viewport}
       className="fill"
       data-table-scroll
       tabIndex={0}
@@ -60,14 +63,23 @@ export default function SortableTable({ config }: { config: SortableTableConfig 
       aria-label={config.label}
       style={{
         overflow: 'auto',
+        scrollbarWidth: 'none',
         overscrollBehavior: 'contain',
         color: config.colors.text,
         background: config.colors.row,
       }}
     >
+      <SortableTableScrollbar viewport={viewport} viewportId={viewportId} label={config.label} />
       <table
         aria-label={config.label}
-        style={{ width: '100%', borderSpacing: 0, textAlign: 'left' }}
+        style={{
+          width: '100%',
+          tableLayout: 'fixed',
+          borderSpacing: 0,
+          textAlign: 'left',
+          whiteSpace: 'normal',
+          overflowWrap: 'anywhere',
+        }}
       >
         <thead>
           <tr>
@@ -109,7 +121,6 @@ export default function SortableTable({ config }: { config: SortableTableConfig 
                     }}
                   >
                     {column.label}
-                    {direction && ` · ${column[direction]}`}
                   </button>
                 </th>
               );
