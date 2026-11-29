@@ -6,13 +6,13 @@ must not have to retell the project history to each agent.
 
 ## Workspace checkpoint
 
-- **Last documentation update:** 2026-11-30 04:58 +07:00
-- **Documented implementation HEAD:** `eff18d875167d5dfa12d93446d9fd1a9a8d7dce7`
-- **Commit time:** 2026-11-30T04:53:26+07:00
-- **Commit subject:** `feat: generate Library themes from chosen colors`
+- **Last documentation update:** 2026-11-30 05:56 +07:00
+- **Documented implementation HEAD:** `0eb469e2f05bf07ee06c708a98eed36c52b352b2`
+- **Commit time:** 2026-11-30T05:58:00+07:00
+- **Commit subject:** `refactor: share Library appearance value resolution`
 - **Branch/upstream:** `main` → `origin/main`
-- **Previous baseline:** `4eddc71` (docs) / `727577f` (previous implementation)
-- **Relationship:** Library Settings gains AUTO PALETTE, which derives and saves a complete theme.
+- **Previous baseline:** `eff18d8` (AUTO PALETTE feature)
+- **Relationship:** Library appearance values resolve through one shared rule; swatch names are configured.
 
 Required preflight:
 
@@ -357,7 +357,9 @@ Current unfinished work is recorded in the **Current unfinished work** section b
   the generated theme. Every text pair must reach 4.5:1 and every meaningful non-text cue 3:1
   against its adjacent surface; a generation that cannot satisfy a gate reports the failing pair
   and refuses to save. Saved colors persist like any COLORS edit and remain individually tunable
-  afterwards. Portable verification: `.runtime/appearance-1795989403069-portable/`; ten
+  afterwards. Swatch names (`Color 1`, `Color 1 value`) are configured labels like the rest of the
+  card, so changing them needs no code change. Portable verification:
+  `.runtime/appearance-1795989403069-portable/`; ten
   persistent data/log/crash files kept their SHA-256 hashes across the rebuild and isolated
   QA (`.runtime/palette-preserve-*.txt`).
 - `LibraryAppearanceState.cts` stores versioned overrides in Library userData's `library-appearance.json`,
@@ -697,6 +699,7 @@ C:\Apps\yuzread\
 │   │   │   ├── LibrarySidebarBadge.tsx    Load the three local transparent badges for sidebar and preview.
 │   │   │   ├── LibraryAppearanceSheet.tsx Bind Library-only visual properties to actual elements and previews.
 │   │   │   ├── LibraryAppearancePreview.tsx Passive sample of the selected part and interaction state.
+│   │   │   ├── LibraryAppearanceValues.ts  One saved-override-or-default rule and variable mapping for appearance values.
 │   │   │   ├── LibraryPalettePreview.tsx  Miniature Library drawn from scoped generated theme variables.
 │   │   │   ├── LibraryAppearanceEditor.css Appearance editor and palette layout, narrow-window presentation.
 │   │   │   ├── LibraryNumberRow.tsx       Shared numeric row for thumbnail counts and font sizes.

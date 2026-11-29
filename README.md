@@ -687,3 +687,13 @@ Workspaces contain only their labels; catalog behavior remains unimplemented.
 **Why:** The earlier feature commit could only be verified in the development runtime while the daily Library was running.
 
 **Result:** The portable smoke passed. All ten persistent data/log/crash files kept their SHA-256 hashes across the rebuild and isolated QA. Evidence: `.runtime/appearance-1795989403069-portable/`.
+
+## 2026-11-30 05:56 +07:00 - One appearance value rule and configured swatch names
+
+**Summary:** Library appearance values now resolve through one shared rule, and the AUTO PALETTE swatch names come from the configured labels instead of hardcoded text.
+
+**Done:** Added `screen/library/shared/components/LibraryAppearanceValues.ts` with `resolveAppearanceValue`, `appearanceVariable` and `appearanceCssValue`. The live sheet, the FONT SIZE/COLORS editor and AUTO PALETTE now read saved overrides through it instead of each rebuilding `--yr-*` variables and saved-or-default lookups. Added `swatch` and `swatchValue` to the `autoPalette` labels in `screen/library/config.json`, so the swatch name and its value name are configuration, matching the rest of the card. Extended the appearance smoke to compare the rendered swatch name with the configured label.
+
+**Why:** The audit found the same resolution logic copied in three files, and swatch names hardcoded next to configured labels for the same card. Both were consistency gaps against the configuration and shared-code rules, not behavior bugs.
+
+**Result:** `check:code` PASS (124 production files), all 107 unit tests PASS, and the focused appearance smoke PASS with the new configured-label assertion. That assertion was proven to have teeth: hardcoding the name again while the label said `Swatch` failed with `actual 'Color 1', expected 'Swatch 1'`, and the run passed again after restoring it. Visible behavior is unchanged — the swatch still reads `Color 1` and `Color 1 value`. Evidence: `.runtime/appearance-1795992952428-dev/`. Portable rebuild not repeated; this change touches screen code and configuration only.
