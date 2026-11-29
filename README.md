@@ -627,3 +627,13 @@ Workspaces contain only their labels; catalog behavior remains unimplemented.
 **Why:** Removing an editor or adding a compatible card should not break startup or require repeated changes to its parent. Fixes to common card behavior and title layout now have one place to go.
 
 **Result:** All 48 appearance roles and their 156 settings matched the pre-change baseline. An isolated Library launched with Settings removed and honored saved larger fonts at minimum window size. Section discovery, rejection and order checks passed, as did code checks and packaged checks of all five Library cards and the Reader card. The eight existing portable data/log/crash files retained their SHA-256 hashes. Screenshot: `.runtime/ownership-1795963962037/title-without-settings.png`.
+
+## 2026-11-30 02:05 +07:00 - Connect manga folders to Library titles and chapters
+
+**Summary:** REFRESH/SCAN imports manga from the root selected in PATH. Double-clicking a cover opens that title, and Section 3 lists its real CBZ chapters.
+
+**Done:** Bound titles to folders by stable ID, preserved legacy state on first import, made the whole catalog scrollable, and loaded covers and naturally sorted chapters on demand. Titles without standalone artwork use the first page of their first supported chapter.
+
+**Why:** A manga keeps its groups and addition order when it moves to another grid slot. An offline drive or failed scan cannot empty the saved catalog.
+
+**Result:** Code checks, six focused native/grid tests, startup without Settings and a 36-title portable workflow passed. All eight daily portable data/log/crash file hashes matched. A read-only inspection of the configured root found 177 qualifying title folders out of 179. Screenshots: `.runtime/collection-1795979096122-portable/`.

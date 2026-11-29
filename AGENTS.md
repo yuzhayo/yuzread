@@ -6,13 +6,13 @@ must not have to retell the project history to each agent.
 
 ## Workspace checkpoint
 
-- **Last documentation update:** 2026-11-29 21:57 +07:00
-- **Documented implementation HEAD:** `3920fdfdf26ea7461e40c7f33a871eaef215b0fd`
-- **Commit time:** 2026-11-29T21:57:43+07:00
-- **Commit subject:** `refactor: give Library appearance, settings sections and card layout clear owners`
+- **Last documentation update:** 2026-11-30 02:05 +07:00
+- **Documented implementation HEAD:** `b14df8f6e6a1cc507d65657c7c39e8639becbc40`
+- **Commit time:** 2026-11-30T02:05:19+07:00
+- **Commit subject:** `feat: bind Library covers and chapter lists to scanned manga folders`
 - **Branch/upstream:** `main` → `origin/main`
-- **Previous baseline:** `b272446` (docs) / `c2dc581` (previous implementation)
-- **Relationship:** Library owns its appearance catalog, Settings discovers its sections, and Library and Reader share one collapsible card.
+- **Previous baseline:** `baa2314` (docs) / `3920fdf` (previous implementation)
+- **Relationship:** Library owns the folder catalog; its browse grid and chapter table resolve the same stable title ID.
 
 Required preflight:
 
@@ -51,7 +51,7 @@ Yuzread is one portable Windows suite containing three independent sibling apps:
 | Application | Executable               | App ID                   | Job                                                   |
 | ----------- | ------------------------ | ------------------------ | ----------------------------------------------------- |
 | Reader      | `yuzread-reader.exe`     | `com.yuzread.desktop`    | Open and read CBZ archives.                           |
-| Library     | `yuzread-library.exe`    | `com.yuzread.library`    | Future manga catalog and Reader handoff owner.        |
+| Library     | `yuzread-library.exe`    | `com.yuzread.library`    | Browse local manga, show covers and list CBZ chapters. |
 | Downloader  | `yuzread-downloader.exe` | `com.yuzread.downloader` | Future acquisition and completed-file delivery owner. |
 
 The suite launcher `Yuzread.exe` opens Library by default and exits. The three
@@ -66,11 +66,9 @@ Library ----explicit CBZ open request---------> Reader
 Library ----configured fallback---------------> Windows CBZ opener
 ```
 
-Reader is currently the complete business application. Library provides an
-independent frameless dashboard with a collapsible sidebar and three paired
-workspaces. Workspace 1 opens a placeholder title screen. Downloader provides an
-independent frameless base window. Library catalog and Downloader acquisition
-behavior still require a direct request.
+Reader opens CBZs independently. Library has three workspaces and scans its chosen
+root on request. Workspace 1 opens a folder-backed title screen. Reader handoff
+and Downloader acquisition are unfinished; Downloader has its own base window.
 
 The actual-use product is the isolated portable suite at:
 
@@ -240,8 +238,8 @@ A `*-plan.md` file is optional temporary working material, not project truth.
 - Never mention a temporary plan in the README work log; future agents must not be
   directed toward a file that is intended to disappear.
 
-There is currently no active plan document. Current unfinished work is recorded in
-the **Current unfinished work** section below.
+There is currently no active plan document.
+Current unfinished work is recorded in the **Current unfinished work** section below.
 
 ### Documentation roles
 
@@ -356,17 +354,23 @@ the **Current unfinished work** section below.
 - A single click or Space selects one cover and fills the action-row title. Double-click or Enter
   opens that title by its ID. Hover/focus alone does not select. Returning to browse keeps a visible
   selection; removing it from the visible results clears it. Clicking `LIBRARY` returns home.
-- `LibraryBodyWorkspace1Browse.ts` filters and sorts the full collection before fitting visible
-  covers. Filter shows All titles or one group. Sort offers newest/oldest added and A–Z/Z–A.
-  Refresh/Scan is a visible disabled placeholder. Selection, filter and sort are session state.
+- `LibraryBodyWorkspace1Browse.ts` filters and sorts the scanned collection before the grid
+  draws its scrollable viewport. The action band stays fixed. Selection survives scrolling,
+  sorting and resizing until its ID leaves the filtered results. Filter shows All titles or
+  one group. Sort offers newest/oldest added and A–Z/Z–A. REFRESH/SCAN uses the path chosen
+  in Settings. Choosing a new root does not scan or swap the current catalog.
 - Below GRID THUMBNAIL, the initially collapsed PATH and GROUP cards share the scrollable settings
   area. PATH chooses a directory through the Windows picker. GROUP adds named rows and toggles
   row trash buttons. Save and Cancel are 88 px each (`options.buttonWidthPx` on the groups section) and wrap as a pair
   below the input when narrow. Deleting a group removes only its memberships and definition.
 - `electron/library/LibraryCollectionState.cts` owns `library-collection.json` in Library userData.
-  It seeds demo title IDs and addition order once, saves the folder and group memberships atomically,
-  and preserves unsupported files. Read/write failures are reported; canceled folder picks retain the
-  current path. The native capability is Library-only; screens never enumerate folders.
+  The first successful scan writes a verified byte-for-byte `library-collection.v1-<revision>.json`
+  backup before migration to v2. Pre-scan IDs and memberships remain unbound and are never
+  assigned by grid slot. Private bindings retain title IDs, groups and addition order across scans.
+  A unique filesystem directory identity can follow a rename within one root; an ambiguous new
+  folder never borrows memberships. Missing titles are retained privately. A failed or canceled
+  scan preserves the last catalog; a successful empty scan really is empty. Startup restores
+  the saved index without enumerating the drive. Screens receive display data, not CBZ paths.
 - `WorkspaceFrame` tracks one typed nested screen selection and clears it as a unit. Each
   workspace owns its screen names and arguments; Library opens `{ screenId: 'title', titleId }`.
   Only the visible frame handles `openWorkspaceHome` from the sidebar. It clears
@@ -388,8 +392,10 @@ the **Current unfinished work** section below.
   are UI-only. The lower Group button edits any number of memberships for the open title; Resume is disabled. Action IDs, placeholder text,
   labels, visuals and the 6 px gap are declared in `screen/library/config.json`.
   Default- and minimum-size portable checks and screenshot: `.runtime/library-title-actions-20261129-151733/`.
-- Section 3 has a UI-only table of sample chapters with one `Chapter name` column. Its
-  plain, pinned header toggles alphabetical order; only `aria-sort` changes. A thin
+- Section 3 lists the opened title's direct supported `.cbz` chapters without filename extensions.
+  The initial order is natural (`Chapter 2` before `Chapter 10`). Legacy placeholders may
+  still show the configured sample rows; scanned titles never do. The pinned `Chapter name`
+  header toggles sort order. Leaving a title releases its chapter read. A thin
   draggable scrollbar overlays the rows and fades when idle, without reserving width.
   Portable sorting, header bounds, idle fade and drag: `.runtime/library-one-column-20261129-150033/`.
 - Workspace 1 measures a body-sized element outside its hidden frame. At the first valid size,
@@ -401,7 +407,13 @@ the **Current unfinished work** section below.
   widened and space for the cover border. Focused portable evidence, including matching preview
   and browse screenshots: `.runtime/grid-preview-1795942688345-portable/`. Seven persistent
   files matched before and after rebuilding and QA: `.runtime/library-thumbnail-grid-20261129-155024/`.
-- Catalog scanning, cover artwork loading, search and Reader handoff remain unimplemented.
+- Scans qualify immediate child folders by a ZIP-based CBZ with a supported image entry.
+  Visible covers and title detail prefer a readable exact `cover.png`, then other `cover.*`
+  images, then the first natural page of the first supported chapter. Thumbnail failure leaves
+  the title usable. Only generated JPEGs enter the Library's disposable cover cache.
+  Latest packaged scan/cover/Section 3 proof: `.runtime/collection-1795979096122-portable/`;
+  catalog restore without Settings: `.runtime/ownership-1795979102428/`. Eight persistent
+  portable file hashes matched across the build and isolated QA (`.runtime/library-folder-catalog-20261130/`).
 - Fixed-spacing portable check: child bounds at 1350 × 1103 and 650 × 760, table sorting,
   sticky scroll and seven matching persistent-file hashes: `.runtime/library-title-child-gaps-20261129-144255/`.
 - Sidebar home navigation: `check:code` and a focused packaged Library check passed.
@@ -480,8 +492,8 @@ still uses `portable/Yuzread/data/reader/`.
 - A physical outside-window wheel gesture in the portable product is still the
   operator's confirmation step; the automated check covers the helper-to-reader
   direction contract, not the physical mouse.
-- The lower cover action, resume/history, folder/update commands, scan/import, real manga metadata
-  and artwork, and Section 3's catalog data have not been defined.
+- The lower cover action, resume/history, folder/update commands, search, extended manga
+  metadata and chapter launching are unfinished. Section 3 currently lists and sorts chapters.
   The sidebar provides the return to the workspace. Workspace 2 is heading-only.
 - Downloader acquisition/business behavior is not implemented.
 - Downloader-to-Library completed-file layout and Library-to-Reader handoff require
@@ -563,6 +575,8 @@ C:\Apps\yuzread\
 │   │   ├── LibraryAppearanceState.cts     Validate changes and atomically save per-part overrides.
 │   │   ├── LibraryPresentation.cts        Load the app-level catalog and resolve named palette references in Library layouts.
 │   │   ├── LibraryCollectionState.cts     Durable folder, title identities, groups and memberships.
+│   │   ├── collection/LibraryCollectionTitleFiles.cts Shallow CBZ discovery, folder identity and per-title file reads.
+│   │   ├── collection/LibraryCollectionCover.cts      Bounded thumbnail decoding, caching and resource lifetime.
 │   │   ├── LibraryFolderPicker.cts        Parented Windows directory chooser.
 │   │   └── LibraryLayoutState.cts         Validated atomic Library layout persistence.
 │   └── downloader\                        [native/source Downloader owner]
@@ -707,10 +721,11 @@ C:\Apps\yuzread\
 │   ├── library-layout.test.mjs            Layout profiles, flow, pairing and navigation checks.
 │   ├── library-layout-state.test.mjs      Native Library layout store round-trip and validation.
 │   ├── library-collection-state.test.mjs  Durable group changes, restart, failure/retry and pending picker checks.
+│   ├── library-catalog-fixture.mjs        Isolated title folders, colored pages and genuine CBZ archives for Library QA.
 │   ├── library-appearance-state.test.mjs   Appearance defaults, concurrent edits, reset and storage failure preservation.
 │   ├── library-ownership-smoke.mjs        Isolated startup without Settings and packaged Library/Reader card behavior.
 │   ├── library-appearance-smoke.mjs        Sidebar icons, editors, preview/live styles, restart, narrow layout and sibling isolation.
-│   ├── library-collection-smoke.mjs       Library collection workflow; --editor-only checks Save/Cancel sizing and actions.
+│   ├── library-collection-smoke.mjs       Folder picker, scan, scroll, cover, Section 3, group and restart workflow; --editor-only checks Save/Cancel.
 │   ├── library-folder-picker.ps1         Drive the native directory dialog of the identified QA Library process.
 │   ├── library-layout-smoke.mjs           Real development/portable Library layout, drag and restart proof.
 │   ├── library-setting-card.mjs           Focused Setting selection, placement and card toggle assertions.
