@@ -6,13 +6,13 @@ must not have to retell the project history to each agent.
 
 ## Workspace checkpoint
 
-- **Last documentation update:** 2026-11-29 16:25 +07:00
-- **Documented implementation HEAD:** `9a4fa0b11ce8daacbc6062a02348e9daf77ce747`
-- **Commit time:** 2026-11-29T16:25:10+07:00
-- **Commit subject:** `feat: use equal grid control columns and a separate On/Off button`
+- **Last documentation update:** 2026-11-29 16:34 +07:00
+- **Documented implementation HEAD:** `a1e7bb6b6d63690d4537ce4de8c740b2766e5302`
+- **Commit time:** 2026-11-29T16:34:29+07:00
+- **Commit subject:** `fix: enlarge the grid setting rows and capitalize their text`
 - **Branch/upstream:** `main` → `origin/main`
-- **Previous baseline:** `d456a4f` (docs) / `346d284` (previous implementation)
-- **Relationship:** Grid Thumbnail controls use four equal columns; the Auto Fill label sits beside an On/Off button.
+- **Previous baseline:** `3c3fccd` (docs) / `50fe738` (previous implementation)
+- **Relationship:** The outlined Grid Thumbnail controls use uppercase text and taller rows.
 
 Required preflight:
 
@@ -314,12 +314,13 @@ the **Current unfinished work** section below.
   `WorkspacePorts` codecs; `WorkspaceSurface` adds a heading and accepts workspace content
   below it. Workspace 2 uses this surface. Shared code has no Library route list.
 - `Setting` uses `WorkspaceFrame` directly. `Workspace 3` is its accessible region name only.
-  Its initially collapsed `Grid Thumbnail` card begins 12% down the workspace with 1.5% insets
+  Its initially collapsed `GRID THUMBNAIL` card begins 12% down the workspace with 1.5% insets
   on each side. The left half contains horizontal/vertical count controls and the Auto Fill
   toggle. Manual rows use four equal columns: plain label, minus, value, plus. The gaps
-  are 8 px, without divider lines. `Auto Fill` is plain text in the first column; the
-  On/Off button spans the other three. Rows are at least 38 px tall and allow labels
-  to wrap when space is tight. The right
+  are 8 px, without divider lines. `HORIZONTAL`, `VERTICAL` and `AUTO FILL` use an optional
+  configured text stroke behind the letter fill. Only the separate `ON`/`OFF` button
+  toggles Auto Fill; it spans the last three columns. Rows are at least 46 px tall and
+  allow labels to wrap when space is tight. The right
   half scales the whole browse body, including padding and unused space,
   from the same layout snapshot. The preview is available before first visiting Library.
   `screen/library/config.json` owns the labels, limits and visual parts.

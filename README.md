@@ -547,3 +547,13 @@ Workspaces contain only their labels; catalog behavior remains unimplemented.
 **Why:** Make the state clear and keep all labels and controls aligned.
 
 **Result:** Code checks passed. The portable check verified the equal columns, gaps, heights, toggle span and On/Off behavior at launch and minimum window sizes. Screenshot: `.runtime/grid-preview-1795944283373-portable/setting.png`.
+
+## 2026-11-29 16:34 +07:00 - Taller uppercase Grid Thumbnail controls
+
+**Summary:** `GRID THUMBNAIL` uses uppercase labels and `ON`/`OFF` text, with a 46 px minimum height for all three control rows.
+
+**Done:** Added a 2 px blue-gray stroke behind the letters of the three row labels, raised the configured row minimum from 38 px, and capitalized the card's text in Library configuration.
+
+**Why:** Make the labels stand out and give the controls more height while keeping the 8 px gaps and divider-free layout.
+
+**Result:** Code and configuration checks passed. The portable grid check confirmed the taller equal-height rows and uppercase toggle states at launch and minimum window sizes. Screenshot: `.runtime/grid-preview-1795944853889-portable/setting.png`.
