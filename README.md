@@ -417,3 +417,13 @@ Workspaces contain only their labels; catalog behavior remains unimplemented.
 **Why:** The selected workspace ID stays the same while viewing a title. Setting that ID again did not express the user's intent to go home.
 
 **Result:** Code checks and a focused portable navigation check passed, including keeping the thumbnail mounted when already home. All seven persistent files retained their hashes.
+
+## 2026-11-29 11:26 +07:00 - Lower Section 2's minimum height to 20%
+
+**Summary:** Library now reserves at least 20% of the title screen's height for Section 2.
+
+**Done:** Changed the configured minimum from 25 to 20 and updated the layout assertion.
+
+**Why:** This lets the 3:4 cover grow to 80% of the height before only Section 3 gets wider.
+
+**Result:** Code checks passed. In a 760 px-high portable workspace, Section 2 measured 152 px at its minimum.

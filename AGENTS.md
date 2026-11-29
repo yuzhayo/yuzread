@@ -6,14 +6,13 @@ must not have to retell the project history to each agent.
 
 ## Workspace checkpoint
 
-- **Last documentation update:** 2026-11-29 11:23 +07:00
-- **Documented implementation HEAD:** `66a96b31d297730de58c29d0f56b4e24c6f69d7e`
-- **Commit time:** 2026-11-29T11:23:36+07:00
-- **Commit subject:** `feat: return to workspace home on sidebar reselection`
+- **Last documentation update:** 2026-11-29 11:26 +07:00
+- **Documented implementation HEAD:** `3124fae57cd52c78530909e01a8dca5d856a0ce2`
+- **Commit time:** 2026-11-29T11:26:46+07:00
+- **Commit subject:** `fix: lower the Library title lower-section minimum to 20 percent`
 - **Branch/upstream:** `main` → `origin/main`
-- **Previous baseline:** `4519569` (docs) / `fb3db12` (previous implementation)
-- **Relationship:** clicking a Library sidebar entry opens that workspace's home,
-  including when the entry is already selected and a nested screen is showing.
+- **Previous baseline:** `c0efcb2` (docs) / `66a96b3` (previous implementation)
+- **Relationship:** the Library title screen reserves at least 20% of its height for Section 2.
 
 Required preflight:
 
@@ -316,8 +315,8 @@ the **Current unfinished work** section below.
   view keeps it mounted; the saved workspace ID and sidebar geometry are unchanged.
 - `screen/shared/components/screen/TitleScreen.tsx` discovers its local section
   children. `screen/library/config.json` declares their IDs, colors and placement.
-  Section 1 grows at 3:4 using 50% of the workspace width until it reaches 75%
-  of the workspace height. Section 2 fills the rest, with a 25% minimum. At a
+  Section 1 grows at 3:4 using 50% of the workspace width until it reaches 80%
+  of the workspace height. Section 2 fills the rest, with a 20% minimum. At a
   fixed height, further widening grows only Section 3. Library declares these
   percentages in `columnSplit` and has no fixed pixel cap.
 - The thumbnail keeps one fixed 3:4 shape at every window size. The `thumbnail` part
@@ -333,10 +332,9 @@ the **Current unfinished work** section below.
   It covered reselection from TitleScreen, preserving the already-open browse view,
   and direct navigation to Workspace 2 and back. Evidence and the seven matching
   portable state hashes: `.runtime/library-workspace-home-20261129-112139/`.
-- For the 25% floor, `check:code` passed. At 760 px workspace height, Section 1
-  grew from 400 × 533.33 at 800 px wide to 427.5 × 570 at 916 px wide. Section 2
-  then stayed 190 px high; widening to 1016 px gave Section 3 the full extra 100 px.
-  Portable geometry and seven matching persistent-file hashes: `.runtime/title-quarter-floor-20261129-111152/`.
+- For the 20% floor, `check:code` passed. At 916 × 760 in the rebuilt portable
+  Library, Section 1 measured 456 × 608 and Section 2 was 152 px high. All seven
+  persistent portable files kept their SHA-256 hashes.
 - Previous dashboard baseline (`755b183`): `check:code` passed (94 production files), 93/93 unit tests,
   three-window isolation proof and 4/4 post-build portable-package checks passed.
   Development and portable Library proofs cover the caption and restored bounds,
