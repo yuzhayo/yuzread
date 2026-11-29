@@ -9,6 +9,11 @@ import LibraryNumberRow from '../../shared/components/LibraryNumberRow.tsx';
 import LibraryButton from '../../shared/components/LibraryButton.tsx';
 import LibraryAppearancePreview from '../../shared/components/LibraryAppearancePreview.tsx';
 import { appearanceFields } from '../../shared/components/LibraryAppearanceSheet.tsx';
+import {
+  appearanceCssValue,
+  appearanceVariable,
+  resolveAppearanceValue,
+} from '../../shared/components/LibraryAppearanceValues.ts';
 import type { LibrarySettingsSectionDefinition } from '../LibraryBodyContract.ts';
 import { hasParts } from '@logic/ConfigValidation.ts';
 if (import.meta.env) void import('../../shared/components/LibraryAppearanceEditor.css');
@@ -38,7 +43,7 @@ export default function LibraryBodyWorkspace3Appearance({
       .filter(([, initial]) => (kind === 'font') === (typeof initial === 'number'))
       .map(([field, fallback]) => {
         const id = `${role.id}.${field}`,
-          initial = data.snapshot.values[id] ?? fallback;
+          initial = resolveAppearanceValue(data, id, fallback);
         return {
           id,
           role,
@@ -81,10 +86,7 @@ export default function LibraryBodyWorkspace3Appearance({
     }
   };
   const previewVariables = Object.fromEntries(
-    rows.map((row) => [
-      `--yr-${row.role.id}-${row.field}`,
-      typeof row.value === 'number' ? `${row.value}px` : row.value,
-    ]),
+    rows.map((row) => [appearanceVariable(row.id), appearanceCssValue(row.value)]),
   );
   const labelStyle = {
     display: 'grid',

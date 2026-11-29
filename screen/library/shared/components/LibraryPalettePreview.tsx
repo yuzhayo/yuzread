@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import { appearanceVariable } from './LibraryAppearanceValues.ts';
 if (import.meta.env) void import('./LibraryAppearanceEditor.css');
 
 // UI — a passive miniature of the Library using the same appearance variables and subject
@@ -7,7 +8,7 @@ if (import.meta.env) void import('./LibraryAppearanceEditor.css');
 export default function LibraryPalettePreview({ values }: { values: Record<string, string> }) {
   const scopeId = useId(),
     scoped = `[data-palette-scope="${scopeId}"]{${Object.entries(values)
-      .map(([id, value]) => `--yr-${id.replace(/\./g, '-')}:${value}`)
+      .map(([id, value]) => `${appearanceVariable(id)}:${value}`)
       .join(';')}}`;
   return (
     <>

@@ -501,7 +501,9 @@
                   "remove": "Remove color",
                   "saved": "Theme saved",
                   "ready": "Preview ready",
-                  "colors": "Palette colors"
+                  "colors": "Palette colors",
+                  "swatch": "Color",
+                  "swatchValue": "value"
                 }
               }
             }

@@ -247,6 +247,16 @@ try {
     await palette.locator('[data-palette-swatch]').nth(index).waitFor();
   }
   assert.equal(await palette.locator('[data-palette-swatch]').count(), 3);
+  const paletteLabels = JSON.parse(
+    await fs.readFile(path.join(root, 'screen/library/config.json'), 'utf8'),
+  ).areas.flatMap((area) => area.children)
+    .flatMap((child) => child.sections ?? [])
+    .find((section) => section.id === 'autoPalette').options.labels;
+  assert.equal(
+    await palette.locator('[data-palette-swatch] input').first().getAttribute('aria-label'),
+    `${paletteLabels.swatch} 1`,
+    'swatch names come from the configured labels',
+  );
   await palette.getByRole('button', { name: 'Remove color 3', exact: true }).click();
   assert.equal(await palette.locator('[data-palette-swatch]').count(), 2);
   assert.equal(await saveTheme.isDisabled(), true);

@@ -1,6 +1,11 @@
 import { useMemo, useSyncExternalStore } from 'react';
 import type { LibraryAppearanceData, LibraryAppearanceRole } from '../../../../ShellHost.js';
 import type { AppearancePorts } from '@logic/LibraryAppearancePorts.ts';
+import {
+  appearanceCssValue,
+  appearanceVariable,
+  resolveAppearanceValue,
+} from './LibraryAppearanceValues.ts';
 
 // Trusted rendering targets, separate from the editable values on disk. Selectors are scoped
 // to the Library root; samples receive the very same property and interaction-state rules.
@@ -165,8 +170,9 @@ function AppearanceRules({ data }: { data: LibraryAppearanceData }) {
   const bindings = useMemo(() => rules(data.roles), [data.roles]);
   const variables = data.roles.flatMap((role) =>
     Object.entries(role.defaults).map(([field, initial]) => {
-      const value = data.snapshot.values[`${role.id}.${field}`] ?? initial;
-      return `--yr-${role.id}-${field}:${typeof value === 'number' ? `${value}px` : value}`;
+      const id = `${role.id}.${field}`,
+        value = resolveAppearanceValue(data, id, initial);
+      return `${appearanceVariable(id)}:${appearanceCssValue(value)}`;
     }),
   );
   return <style>{`${scope}{${variables.join(';')}}\n${bindings}`}</style>;

@@ -9,6 +9,7 @@ import { isObject } from '@logic/VisualConfig.ts';
 import type { ResolvedPart } from '@logic/ConfigValidation.ts';
 import LibraryButton from '../../shared/components/LibraryButton.tsx';
 import LibraryPalettePreview from '../../shared/components/LibraryPalettePreview.tsx';
+import { resolveAppearanceValue } from '../../shared/components/LibraryAppearanceValues.ts';
 import { generateLibraryPalette } from './LibraryBodyWorkspace3PaletteGenerate.ts';
 import type { LibraryPaletteGeneration } from './LibraryBodyWorkspace3PaletteGenerate.ts';
 import type { LibrarySettingsSectionDefinition } from '../LibraryBodyContract.ts';
@@ -23,6 +24,8 @@ const labelKeys = [
   'saved',
   'ready',
   'colors',
+  'swatch',
+  'swatchValue',
 ] as const;
 type PaletteLabels = Record<(typeof labelKeys)[number], string>;
 interface PaletteConfig {
@@ -43,8 +46,8 @@ function currentColorValues(data: LibraryAppearanceData): Record<string, string>
     for (const [field, initial] of Object.entries(role.defaults)) {
       if (typeof initial !== 'string') continue;
       const id = `${role.id}.${field}`,
-        saved = data.snapshot.values[id];
-      values[id] = typeof saved === 'string' ? saved : initial;
+        value = resolveAppearanceValue(data, id, initial);
+      values[id] = typeof value === 'string' ? value : initial;
     }
   return values;
 }
@@ -125,17 +128,19 @@ export default function LibraryBodyWorkspace3Palette({
         <div className="palette-swatches" role="list" aria-label={labels.colors}>
           {swatches.map((color, index) => (
             <div className="palette-swatch" role="listitem" data-palette-swatch key={index}>
-              <label data-swatch title={`Color ${index + 1}`}>
+              <label data-swatch title={`${labels.swatch} ${index + 1}`}>
                 <span style={{ backgroundColor: color }} />
                 <input
                   type="color"
-                  aria-label={`Color ${index + 1}`}
+                  aria-label={`${labels.swatch} ${index + 1}`}
                   value={color}
                   disabled={busy}
                   onChange={(event) => edit(index, event.target.value)}
                 />
               </label>
-              <output aria-label={`Color ${index + 1} value`}>{color.toUpperCase()}</output>
+              <output aria-label={`${labels.swatch} ${index + 1} ${labels.swatchValue}`}>
+                {color.toUpperCase()}
+              </output>
               <button
                 type="button"
                 aria-label={`${labels.remove} ${index + 1}`}
