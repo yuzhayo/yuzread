@@ -22,6 +22,7 @@ async function verifyStepperWidths(page, auto) {
   const bounds = await auto.boundingBox();
   const autoLabel = await page.getByText('AUTO FILL', { exact: true }).boundingBox();
   assert.ok(bounds && autoLabel);
+  near(autoLabel.height, bounds.height);
   near(autoLabel.y + autoLabel.height / 2, bounds.y + bounds.height / 2);
   assert.ok(bounds.height >= 46);
   let previousBottom;
@@ -35,6 +36,7 @@ async function verifyStepperWidths(page, auto) {
     near(label.x, autoLabel.x);
     near(label.width, autoLabel.width);
     near(label.width, value.width);
+    near(label.height, value.height);
     near(label.y + label.height / 2, value.top + value.height / 2);
     near(minus.left - label.x - label.width, 8);
     near(minus.left, bounds.x);
@@ -113,10 +115,29 @@ try {
   const image = page.getByRole('img', { name: 'BROWSE GRID PREVIEW', exact: true }),
     preview = image.locator('[data-thumbnail-grid]');
   await preview.waitFor();
-  await page.getByText('AUTO FILL', { exact: true }).click();
+  const initial = await measure(preview);
+  for (const name of ['HORIZONTAL', 'VERTICAL', 'AUTO FILL']) {
+    const label = page.getByText(name, { exact: true });
+    const appearance = await label.evaluate((el) => {
+      const css = getComputedStyle(el);
+      return {
+        border: css.border,
+        background: css.backgroundColor,
+        letterStroke: css.webkitTextStrokeWidth,
+        interactive: el.tabIndex >= 0 || Boolean(el.closest('button, [role="button"], label')),
+      };
+    });
+    assert.deepEqual(appearance, {
+      border: '1px solid rgb(83, 107, 130)',
+      background: 'rgba(0, 0, 0, 0)',
+      letterStroke: '0px',
+      interactive: false,
+    });
+    await label.click();
+  }
   assert.equal(await auto.innerText(), 'OFF');
   assert.equal(await auto.getAttribute('aria-pressed'), 'false');
-  const initial = await measure(preview);
+  assert.deepEqual(await measure(preview), initial);
   verifyGeometry(initial);
   await button('INCREASE HORIZONTAL').click();
   await button('INCREASE VERTICAL').press('Enter');

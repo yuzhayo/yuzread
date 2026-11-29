@@ -60,12 +60,14 @@ export default function LibraryBodyWorkspace3GridThumbnail({
   const autoLabelId = useId();
   const { labels, buttonSizePx, gapPx, labelOutline } = config;
   const labelStyle: CSSProperties = {
-    alignSelf: 'center',
+    display: 'grid',
+    placeItems: 'center',
+    textAlign: 'center',
     minWidth: 0,
     whiteSpace: 'normal',
     overflowWrap: 'anywhere',
-    WebkitTextStroke: labelOutline && `${labelOutline.widthPx}px ${labelOutline.color}`,
-    paintOrder: 'stroke fill',
+    border: labelOutline && `${labelOutline.widthPx}px solid ${labelOutline.color}`,
+    borderRadius: parts.gridButton.visual.geometry.radius,
   };
   const locked = !grid || grid.autoFill;
   function stepper(
