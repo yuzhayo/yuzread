@@ -18,6 +18,24 @@ delete env.ELECTRON_RUN_AS_NODE;
 const near = (value, expected) =>
   assert.ok(Math.abs(value - expected) < 0.12, `${value} != ${expected}`);
 
+async function verifyStepperWidths(page, auto) {
+  const bounds = await auto.boundingBox();
+  assert.ok(bounds);
+  for (const name of ['Horizontal', 'Vertical']) {
+    const group = page.getByRole('group', { name, exact: true });
+    const [minus, value, plus] = await group.locator('button, output').evaluateAll((cells) =>
+      cells.map((cell) => cell.getBoundingClientRect().toJSON()),
+    );
+    near(minus.left, bounds.x);
+    near(plus.right, bounds.x + bounds.width);
+    near(minus.width, value.width);
+    near(plus.width, value.width);
+    near(minus.top, value.top);
+    near(plus.top, value.top);
+    near(value.left - minus.right, plus.left - value.right);
+  }
+}
+
 // Measure covers in browse coordinates, even when the same plane is miniaturized in Settings.
 async function measure(plane) {
   return plane.evaluate((el) => {
@@ -96,6 +114,7 @@ try {
     .evaluateAll((nodes) => nodes.map((el) => el.getBoundingClientRect().toJSON()));
   near(controls[0].width, controls[1].width);
   assert.ok(controls[0].right <= controls[1].left);
+  await verifyStepperWidths(page, auto);
   await page.screenshot({ path: path.join(evidence, 'setting.png') });
   await button('Library').click();
   const body = page.locator('[data-workspace-region="body"]'),
@@ -194,6 +213,7 @@ try {
     });
   });
   assert.ok(inside, 'controls fit at minimum size');
+  await verifyStepperWidths(page, auto);
   await page.screenshot({ path: path.join(evidence, 'minimum.png') });
   assert.deepEqual(await page.evaluate(() => window.shellDev.records()), []);
   console.log({

@@ -65,9 +65,7 @@ export default function LibraryBodyWorkspace3GridThumbnail({
         aria-disabled={locked}
         style={{
           display: 'flex',
-          flexWrap: 'wrap',
-          alignItems: 'center',
-          justifyContent: 'space-between',
+          flexDirection: 'column',
           gap: gapPx,
           opacity: locked ? parts.gridButton.visual.states?.disabled?.geometry?.opacity : 1,
         }}
@@ -77,7 +75,6 @@ export default function LibraryBodyWorkspace3GridThumbnail({
           style={{
             display: 'grid',
             gridTemplateColumns: 'repeat(3,minmax(0,1fr))',
-            width: `min(100%, ${3 * buttonSizePx + 2 * gapPx}px)`,
             height: buttonSizePx,
             gap: gapPx,
           }}
