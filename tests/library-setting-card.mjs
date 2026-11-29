@@ -5,9 +5,9 @@ export async function verifyLibrarySettingCard(page) {
   const setting = page.getByRole('button', { name: 'Setting', exact: true });
   await setting.click();
   const workspace = page.getByRole('region', { name: 'Workspace 3', exact: true });
-  const card = workspace.locator('[data-setting-section]');
+  const card = workspace.locator('[data-setting-section="section1"]');
   const header = workspace.getByRole('button', { name: 'GRID THUMBNAIL', exact: true });
-  const body = workspace.locator('[data-setting-section-body]');
+  const body = card.locator('[data-setting-section-body]');
   await header.waitFor();
   assert.equal(await header.getAttribute('aria-expanded'), 'false');
   await body.waitFor({ state: 'hidden' });

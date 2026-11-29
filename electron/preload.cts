@@ -80,6 +80,31 @@ const preloadLibraryLayout = (
       Number.isFinite(value.sidebarWidth) &&
       value.sidebarWidth >= 96 &&
       value.sidebarWidth <= 2000));
+const preloadCollectionResult = (
+  v: unknown,
+): v is import('../ShellHost.js').LibraryCollectionResult => {
+  if (preloadFailure(v)) return true;
+  if (!preloadRecord(v) || v.ok !== true || !preloadRecord(v.collection)) return false;
+  const c = v.collection;
+  return (
+    c.version === 1 &&
+    preloadCount(c.revision) &&
+    typeof c.folder === 'string' &&
+    Array.isArray(c.groups) &&
+    c.groups.every(
+      (g: unknown) => preloadRecord(g) && typeof g.id === 'string' && typeof g.name === 'string',
+    ) &&
+    Array.isArray(c.titles) &&
+    c.titles.every(
+      (t: unknown) =>
+        preloadRecord(t) &&
+        typeof t.id === 'string' &&
+        (t.name === undefined || typeof t.name === 'string') &&
+        preloadCount(t.addedOrder) &&
+        preloadStrings(t.groupIds),
+    )
+  );
+};
 const preloadExternalWheel = (
   value: unknown,
 ): value is import('../ShellHost.js').ReaderExternalWheel =>
@@ -108,6 +133,7 @@ const preloadBootstrap = (value: unknown): value is import('../ShellHost.js').Bo
     preloadWindowState(value.windowState) &&
     preloadPreferenceSnapshot(value.readerPreferences) &&
     preloadLibraryLayout(value.libraryLayout) &&
+    (value.libraryCollection === null || preloadCollectionResult(value.libraryCollection)) &&
     preloadScrollAnywhere(value.scrollAnywhere) &&
     preloadExternalRevision(value.externalOpenRevision) &&
     preloadStrings(value.hoveredSections) &&
@@ -268,6 +294,8 @@ const shellHost = {
   onWindowState: (callback) => preloadSubscribe('shell:window-state', callback, preloadWindowState),
   onSectionHover: (callback) => preloadSubscribe('shell:section-hover', callback, preloadStrings),
   library: {
+    changeCollection: (command) =>
+      preloadInvoke('library:collection', [command], preloadCollectionResult),
     setLayout: (layout) => preloadInvoke('library:layout', [layout], preloadResult),
   },
   reader: {

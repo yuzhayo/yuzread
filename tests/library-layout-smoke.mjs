@@ -280,6 +280,10 @@ const runNativeDrag = async (handle) => {
 const titleSurface = () => page.getByRole('region', { name: 'Title screen', exact: true });
 const measureTitle = async (name) => {
   const surface = titleSurface();
+  const entryTop = (await page.getByRole('button', { name: 'Library', exact: true }).boundingBox())
+    .y;
+  const coverTop = (await surface.locator('[data-thumbnail]').boundingBox()).y;
+  assert.ok(Math.abs(entryTop - coverTop) < 0.1 && Math.abs(entryTop - 12) < 0.1);
   const workspace = page.locator('[data-workspace="workspace1"]');
   const frame = await workspace.boundingBox();
   assert.ok(frame);
@@ -346,7 +350,7 @@ const measureTitle = async (name) => {
 };
 const openTitle = async (name, gesture) => {
   const thumbnail = page.getByRole('button', { name: 'Open title screen: 1', exact: true });
-  if (gesture === 'click') await thumbnail.click();
+  if (gesture === 'click') await thumbnail.dblclick();
   else {
     await thumbnail.focus();
     await page.keyboard.press('Shift');
@@ -358,6 +362,10 @@ const openTitle = async (name, gesture) => {
       true,
     );
     await page.keyboard.press(gesture);
+    if (gesture === 'Space') {
+      assert.equal(await thumbnail.getAttribute('aria-pressed'), 'true');
+      await thumbnail.press('Enter');
+    }
   }
   await titleSurface().waitFor({ state: 'visible' });
   assert.equal(await titleSurface().evaluate((node) => document.activeElement === node), true);
@@ -410,7 +418,7 @@ try {
   await selectedWorkspace(entries[0]);
   await page.screenshot({ path: path.join(evidence, 'header-hidden.png') });
   await hoverHeader(true);
-  await hoverHeader(true, 0.065);
+  await hoverHeader(true, 0.04);
   assert.deepEqual(await firstButton.boundingBox(), firstBounds);
   assert.deepEqual(await geometry('expanded', limits.initial), idleGeometry);
   await page.screenshot({ path: path.join(evidence, 'header-revealed.png') });

@@ -25,6 +25,7 @@ export interface LibrarySidebarNavigationConfig extends ResolvedConfig {
   entries: LibrarySidebarEntry[];
   startupWorkspaceId?: string;
   markerWidth: number;
+  topInsetPx?: number;
   parts: Record<'entry', ResolvedPart>;
 }
 const entry = (value: unknown): value is LibrarySidebarEntry =>
@@ -45,6 +46,7 @@ export function validateNavigation(
   if (
     !hasParts(config, ['entry']) ||
     !finite(config.markerWidth, 1, 100) ||
+    (config.topInsetPx !== undefined && !finite(config.topInsetPx, 0, 64)) ||
     !Array.isArray(entries) ||
     !entries.length ||
     !entries.every(entry) ||
@@ -127,7 +129,7 @@ export const child = defineChild(
   validateNavigation,
   {
     componentId: 'library.navigation',
-    configKeys: ['entries', 'markerWidth', 'startupWorkspaceId'],
+    configKeys: ['entries', 'markerWidth', 'startupWorkspaceId', 'topInsetPx'],
     partKeys: ['entry'],
   },
   accepts,
@@ -231,7 +233,12 @@ export default function LibrarySidebarNavigation({
       aria-label={config.label}
       className="fill"
       data-sidebar-mode={mode ?? 'expanded'}
-      sx={{ ...configuredSx(config), position: 'relative' }}
+      sx={{
+        ...configuredSx(config),
+        position: 'relative',
+        top: `${config.topInsetPx ?? 0}px`,
+        height: `calc(100% - ${config.topInsetPx ?? 0}px)`,
+      }}
     >
       {config.entries.map((item) => {
         const selected = active === item.workspaceId;

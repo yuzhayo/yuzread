@@ -1,15 +1,18 @@
 import Thumbnail from '@ui/Thumbnail.tsx';
 import type { TitleScreenItem } from '@ui/screen/TitleScreen.tsx';
 import type { ResolvedPart } from '@logic/ConfigValidation.ts';
-import type { GridSnapshot } from './ThumbnailGridContract.ts';
+import type { GridSnapshot, GridPreview } from './ThumbnailGridContract.ts';
 
 interface BrowseTitles {
   titles: readonly TitleScreenItem[];
+  selectedId: string | null;
+  select(id: string): void;
   label: string;
   openTitle(titleId: string): void;
 }
 type GridContents =
-  { browse: BrowseTitles; previewLabel?: never } | { previewLabel: string; browse?: never };
+  | { browse: BrowseTitles; previewLabel?: never; preview?: never }
+  | { previewLabel: string; preview: GridPreview; browse?: never };
 
 // The preview's viewBox scales the entire browse plane, including its empty space and borders.
 export default function ThumbnailGrid({
@@ -18,6 +21,7 @@ export default function ThumbnailGrid({
   background,
   browse,
   previewLabel,
+  preview,
 }: {
   grid: GridSnapshot;
   part: ResolvedPart;
@@ -27,7 +31,7 @@ export default function ThumbnailGrid({
   const capacity = columns * rows;
   const covers = browse
     ? browse.titles.slice(0, capacity)
-    : Array.from<undefined>({ length: capacity });
+    : Array.from<undefined>({ length: Math.min(capacity, preview.count) });
   const plane = (
     <div
       data-thumbnail-grid
@@ -58,13 +62,15 @@ export default function ThumbnailGrid({
             <Thumbnail
               part={part}
               fit="contain"
+              selected={browse.selectedId === title.id}
+              onSelect={() => browse.select(title.id)}
               action={{
                 label: `${browse.label}: ${title.name ?? index + 1}`,
                 activate: () => browse.openTitle(title.id),
               }}
             />
           ) : (
-            <Thumbnail part={part} fit="contain" />
+            <Thumbnail part={part} fit="contain" selected={preview?.selectedIndex === index} />
           )}
         </div>
       ))}

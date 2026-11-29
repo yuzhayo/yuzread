@@ -50,6 +50,7 @@
       "geometry": { "radius": 6, "borderWidth": 1 },
       "content": { "horizontalAlign": "center", "verticalAlign": "center" },
       "states": {
+        "active": { "geometry": { "shadow": "inset 0 0 0 3px #8eb8fb" } },
         "focusVisible": {
           "colors": { "outline": "#8eb8fb" },
           "geometry": { "outlineWidth": 2, "outlineStyle": "solid", "outlineOffset": -2 }
@@ -67,7 +68,7 @@
       "draggable": true,
       "overlay": true,
       "zIndex": 10,
-      "bounds": { "x": 0, "y": 0, "width": 100, "height": 8 },
+      "bounds": { "x": 0, "y": 0, "width": 100, "height": 5 },
       "preset": "base",
       "hoverPreset": "titleBar",
       "revealEdgeHeight": 1,
@@ -157,7 +158,8 @@
           "parentId": "librarySidebar",
           "label": "Library workspaces",
           "enabled": true,
-          "bounds": { "x": 0, "y": 2, "width": 100, "height": 98 },
+          "bounds": { "x": 0, "y": 0, "width": 100, "height": 100 },
+          "topInsetPx": 12,
           "preset": "base",
           "markerWidth": 27.272727,
           "startupWorkspaceId": "workspace3",
@@ -230,6 +232,26 @@
           "componentId": "library.workspace1",
           "workspaceId": "workspace1",
           "openTitleLabel": "Open title screen",
+          "actionRow": {
+            "titleWeight": 5,
+            "gapPx": 8,
+            "insetPx": 12,
+            "minControlWidthPx": 48,
+            "heightPercent": 60
+          },
+          "browseLabels": {
+            "selectedTitle": "Selected title",
+            "filter": "FILTER",
+            "scan": "REFRESH/SCAN",
+            "sort": "SORT",
+            "all": "All titles",
+            "empty": "No groups yet",
+            "close": "Close",
+            "newest": "Newest added",
+            "oldest": "Oldest added",
+            "ascending": "A–Z",
+            "descending": "Z–A"
+          },
           "gridSizing": { "spacingPx": 12, "maxColumns": 19, "maxRows": 27 },
           "titleScreen": {
             "label": "Title screen",
@@ -249,7 +271,12 @@
                     "background": "#314c59",
                     "details": {
                       "title": "Manga title",
-                      "buttons": ["Open folder", "Check updates", null, null],
+                      "buttons": [
+                        { "id": "openFolder", "label": "Open folder" },
+                        { "id": "checkUpdates", "label": "Check updates" },
+                        { "id": "group", "label": "Group" },
+                        { "id": "resume", "label": "Resume" }
+                      ],
                       "gapPx": 6
                     }
                   }
@@ -333,7 +360,13 @@
               "size": { "width": 100, "height": 100 },
               "colors": { "background": "#223641", "border": "#526b77" },
               "geometry": { "radius": 4, "borderWidth": 1 },
-              "content": { "whiteSpace": "normal", "textAlign": "center" }
+              "content": { "whiteSpace": "normal", "textAlign": "center" },
+              "states": {
+                "disabled": {
+                  "colors": { "foreground": "#abb9c7" },
+                  "geometry": { "opacity": 0.7 }
+                }
+              }
             }
           }
         },
@@ -359,6 +392,19 @@
           "label": "Workspace 3",
           "cardArea": { "x": 1.5, "y": 12, "width": 97, "height": 88 },
           "settingSection": { "id": "section1", "label": "GRID THUMBNAIL", "expanded": false },
+          "pathSection": { "id": "path", "label": "PATH", "expanded": false },
+          "groupSection": { "id": "groups", "label": "GROUP", "expanded": false },
+          "groupEditorButtonWidthPx": 88,
+          "collectionLabels": {
+            "folder": "Library folder",
+            "browse": "Browse…",
+            "add": "Add",
+            "remove": "Remove",
+            "name": "Group name",
+            "save": "Save",
+            "cancel": "Cancel",
+            "empty": "No groups yet"
+          },
           "gridControls": {
             "buttonSizePx": 46,
             "gapPx": 8,
@@ -417,6 +463,14 @@
     }
   ],
   "connections": [
+    {
+      "from": { "area": "native", "port": "collection" },
+      "to": { "area": "libraryBody", "port": "collection" }
+    },
+    {
+      "from": { "area": "libraryBody", "port": "changeCollection" },
+      "to": { "area": "native", "port": "changeCollection" }
+    },
     {
       "from": { "area": "libraryWindowsBar", "port": "toggleSidebar" },
       "to": { "area": "librarySidebar", "port": "toggleSidebar" }

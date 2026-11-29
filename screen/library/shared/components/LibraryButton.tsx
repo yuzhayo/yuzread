@@ -1,4 +1,5 @@
 import ButtonBase from '@mui/material/ButtonBase';
+import type { Ref } from 'react';
 import { configuredSx } from '@logic/Appearance.ts';
 import type { ResolvedPart } from '@logic/ConfigValidation.ts';
 
@@ -10,6 +11,8 @@ export default function LibraryButton({
   onClick,
   disabled = false,
   pressed,
+  buttonRef,
+  opensDialog,
 }: {
   label: string;
   labelledBy?: string;
@@ -17,10 +20,14 @@ export default function LibraryButton({
   onClick?(): void;
   disabled?: boolean;
   pressed?: boolean;
+  buttonRef?: Ref<HTMLButtonElement>;
+  opensDialog?: boolean;
 }) {
   return (
     <ButtonBase
       type="button"
+      ref={buttonRef}
+      aria-haspopup={opensDialog ? 'dialog' : undefined}
       aria-labelledby={labelledBy}
       disabled={disabled}
       aria-pressed={pressed}

@@ -53,10 +53,28 @@ export const gridResultContract = {
   id: 'library.thumbnail-grid.accepted',
   accept: (v: unknown): v is boolean => typeof v === 'boolean',
 };
+export interface GridPreview {
+  count: number;
+  selectedIndex: number;
+}
+export const previewContract = {
+  id: 'library.thumbnail-grid.preview',
+  accept(v: unknown): v is GridPreview {
+    return (
+      isObject(v) &&
+      Number.isInteger(v.count) &&
+      finite(v.count, 0, 1024) &&
+      Number.isInteger(v.selectedIndex) &&
+      finite(v.selectedIndex, -1, v.count - 1)
+    );
+  },
+};
 export interface GridPorts {
+  gridPreview: StatePort<GridPreview>;
   gridState: StatePort<GridSnapshot | null>;
   gridCommand: RequestPort<GridCommand, boolean>;
 }
 export const hasGridPorts = (v: unknown): v is GridPorts =>
+  hasStatePort(v, 'gridPreview', 'library.thumbnail-grid.preview') &&
   hasStatePort(v, 'gridState', gridStateContract.id) &&
   hasRequestPort(v, 'gridCommand', gridCommandContract.id, gridResultContract.id);

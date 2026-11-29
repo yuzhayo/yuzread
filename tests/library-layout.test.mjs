@@ -21,6 +21,7 @@ import {
   parentBinding,
 } from '../screen/shared/logic/ParentConnections.ts';
 import { createWindowControlPorts } from '../screen/shared/logic/WindowControlPorts.ts';
+import { createLibraryCollectionPorts } from '../screen/shared/logic/LibraryCollectionPorts.ts';
 import {
   createNavigationState,
   validateNavigation,
@@ -262,6 +263,7 @@ async function inspectApplication(config, modules) {
       sidebarWidth: null,
     }),
     saveLibraryLayout: createSaveLibraryLayoutPort(),
+    ...createLibraryCollectionPorts(),
   });
   const plan = validateScreenConfig(
     { ...config, presets: { ...presets, ...config.presets } },
@@ -413,7 +415,10 @@ test('title sections match the three local children with valid, nonoverlapping c
   assert.deepEqual([preferredWidthPx, maxWidthPercent, minRemainderPercent], [undefined, 50, 20]);
   assert.equal(top.aspectRatio, 3 / 4);
   assert.equal(top.backLabel, 'Return to Library');
-  assert.deepEqual(remainder.details.buttons, ['Open folder', 'Check updates', null, null]);
+  assert.deepEqual(
+    remainder.details.buttons.map((button) => button.id),
+    ['openFolder', 'checkUpdates', 'group', 'resume'],
+  );
   assert.equal(config.spacingPx, 12);
   assert.equal(top.insetPercent, undefined);
   assert.deepEqual([top.id, remainder.id, right.id], ['section1', 'section2', 'section3']);

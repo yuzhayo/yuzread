@@ -57,9 +57,15 @@ export async function verifyTitleActions(surface, gesture) {
   const title = panel.getByRole('heading', { name: 'Manga title', exact: true });
   assert.equal(await title.locator('button').count(), 0);
   const buttons = panel.locator('button');
-  assert.deepEqual(await buttons.allTextContents(), ['Open folder', 'Check updates', '', '']);
-  assert.equal(await panel.getByRole('button').count(), 2);
-  for (const i of [2, 3]) assert.ok(await buttons.nth(i).isDisabled());
+  assert.deepEqual(await buttons.allTextContents(), [
+    'Open folder',
+    'Check updates',
+    'Group',
+    'Resume',
+  ]);
+  assert.equal(await panel.getByRole('button').count(), 4);
+  assert.ok(await buttons.nth(2).isEnabled());
+  assert.ok(await buttons.nth(3).isDisabled());
   const panelBox = await panel.boundingBox(),
     heading = await title.boundingBox();
   const [left, right, lowerLeft, lowerRight] = await Promise.all(

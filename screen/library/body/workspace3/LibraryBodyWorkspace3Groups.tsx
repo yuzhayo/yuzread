@@ -1,0 +1,170 @@
+import { useState } from 'react';
+import Box from '@mui/material/Box';
+import DeleteOutline from '@mui/icons-material/DeleteOutlineOutlined';
+import { configuredSx } from '@logic/Appearance.ts';
+import LibraryButton from '../../shared/components/LibraryButton.tsx';
+import type { LibraryCollectionSettingsProps } from '../LibraryBodyContract.ts';
+import type { LibraryCollectionCommand } from '../../../../ShellHost.js';
+
+export default function LibraryBodyWorkspace3Groups({
+  collection,
+  change,
+  labels,
+  parts,
+  buttonWidthPx,
+}: LibraryCollectionSettingsProps & { buttonWidthPx: number }) {
+  const formGap = 6;
+  const [mode, setMode] = useState<'add' | 'remove' | null>(null),
+    [draft, setDraft] = useState(''),
+    [error, setError] = useState(''),
+    [busy, setBusy] = useState(false);
+  const finish = () => {
+    setMode(null);
+    setDraft('');
+    setError('');
+  };
+  const submit = async (command: LibraryCollectionCommand) => {
+    if (busy) return;
+    setError('');
+    setBusy(true);
+    try {
+      const result = await change(command);
+      if (!result.ok) setError(result.error);
+      else if (command.action === 'addGroup') finish();
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div
+      style={{
+        display: 'grid',
+        width: '100%',
+        gridTemplateColumns: 'minmax(66px,1fr) minmax(0,3fr)',
+        gap: 8,
+        alignItems: 'start',
+      }}
+    >
+      <div style={{ display: 'grid', gap: 8, gridAutoRows: 'minmax(40px,auto)' }}>
+        <LibraryButton
+          part={parts.gridButton}
+          label={labels.add}
+          disabled={!collection || busy}
+          onClick={() => {
+            finish();
+            setMode('add');
+          }}
+        />
+        <LibraryButton
+          part={parts.gridButton}
+          label={labels.remove}
+          disabled={!collection || busy}
+          pressed={mode === 'remove'}
+          onClick={() => {
+            finish();
+            if (mode !== 'remove') setMode('remove');
+          }}
+        />
+      </div>
+      <div style={{ minWidth: 0 }}>
+        {mode === 'add' && (
+          <form
+            style={{ display: 'flex', flexWrap: 'wrap', gap: formGap, marginBottom: 8 }}
+            onSubmit={(e) => {
+              e.preventDefault();
+              void submit({ action: 'addGroup', name: draft });
+            }}
+          >
+            <Box
+              component="input"
+              autoFocus
+              aria-label={labels.name}
+              maxLength={256}
+              value={draft}
+              disabled={busy}
+              onChange={(e) => setDraft(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') finish();
+              }}
+              sx={{
+                ...configuredSx(parts.gridValue),
+                minHeight: '36px',
+                flex: '1 1 120px',
+                minWidth: 0,
+                paddingInline: '6px',
+              }}
+            />
+            <div
+              style={{
+                display: 'grid',
+                width: 2 * buttonWidthPx + formGap,
+                maxWidth: '100%',
+                gridTemplateColumns: 'repeat(2,minmax(0,1fr))',
+                gap: formGap,
+                minHeight: 36,
+              }}
+            >
+              <Box
+                component="button"
+                type="submit"
+                disabled={busy}
+                sx={configuredSx(parts.gridButton)}
+              >
+                {labels.save}
+              </Box>
+              <LibraryButton
+                label={labels.cancel}
+                part={parts.gridButton}
+                disabled={busy}
+                onClick={finish}
+              />
+            </div>
+          </form>
+        )}
+        {error && <div role="alert">{error}</div>}
+        <table
+          aria-label={labels.name}
+          style={{
+            width: '100%',
+            borderCollapse: 'collapse',
+            textAlign: 'left',
+            tableLayout: 'fixed',
+          }}
+        >
+          <thead>
+            <tr>
+              <th scope="col">{labels.name}</th>
+              {mode === 'remove' && (
+                <th scope="col" style={{ width: 64 }}>
+                  {labels.remove}
+                </th>
+              )}
+            </tr>
+          </thead>
+          <tbody>
+            {collection?.groups.map((g) => (
+              <tr key={g.id}>
+                <td style={{ overflowWrap: 'anywhere', height: 36 }}>{g.name}</td>
+                {mode === 'remove' && (
+                  <td>
+                    <Box
+                      component="button"
+                      type="button"
+                      aria-label={`${labels.remove} ${g.name}`}
+                      disabled={busy}
+                      onClick={() => void submit({ action: 'removeGroup', groupId: g.id })}
+                      sx={{ ...configuredSx(parts.gridButton), minHeight: '32px', width: '100%' }}
+                    >
+                      <DeleteOutline fontSize="small" />
+                    </Box>
+                  </td>
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {!collection?.groups.length && <span>{labels.empty}</span>}
+      </div>
+    </div>
+  );
+}

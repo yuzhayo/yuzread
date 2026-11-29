@@ -6,7 +6,7 @@ import type { LibraryBodyWorkspace1RegionDefinition } from '../LibraryBodyContra
 // UI — browse supplies the title records and handles the selected cover's identity.
 const body: LibraryBodyWorkspace1RegionDefinition = {
   region: 'body',
-  render: ({ config, openTitle, grid, titles }) => (
+  render: ({ config, openTitle, grid, browse }) => (
     <Box
       data-workspace-region="body"
       sx={{
@@ -20,12 +20,19 @@ const body: LibraryBodyWorkspace1RegionDefinition = {
         containerType: 'size',
       }}
     >
+      {browse.error && <span role="alert">{browse.error}</span>}
       {grid && (
         <ThumbnailGrid
           grid={grid}
           background={config.parts.body.visual.colors.background}
           part={config.parts.thumbnail}
-          browse={{ titles, label: config.openTitleLabel, openTitle }}
+          browse={{
+            titles: browse.visible,
+            selectedId: browse.selected?.id ?? null,
+            select: browse.select,
+            label: config.openTitleLabel,
+            openTitle,
+          }}
         />
       )}
     </Box>

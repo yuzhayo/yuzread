@@ -108,8 +108,15 @@ async function browseTitleIds(browse, expectedCount) {
 
 async function openCover(page, browse, index, expectedId, gesture) {
   const cover = browse.getByRole('button').nth(index);
-  if (gesture === 'click') await cover.click();
-  else await cover.press(gesture);
+  if (gesture === 'click') await cover.dblclick();
+  else {
+    if (gesture === 'Space') {
+      await cover.press('Space');
+      assert.equal(await cover.getAttribute('aria-pressed'), 'true');
+      assert.ok(await browse.isVisible());
+    }
+    await cover.press('Enter');
+  }
   const title = page.getByRole('region', { name: 'Title screen', exact: true });
   await title.waitFor();
   assert.equal(await title.getAttribute('data-title-id'), expectedId);
@@ -146,7 +153,30 @@ try {
   await button('Library').click();
   await browse.waitFor();
   const initialIds = await browseTitleIds(browse, initial.covers.length);
+  const firstCover = browse.getByRole('button').first(),
+    lastCover = browse.getByRole('button').last();
+  const selectedTitle = page.locator('output[aria-label="Selected title"]');
+  assert.equal(await selectedTitle.innerText(), '');
+  await firstCover.hover();
+  assert.equal(await selectedTitle.innerText(), '');
+  await firstCover.click();
+  assert.equal(await selectedTitle.innerText(), 'Manga title');
+  assert.equal(await firstCover.getAttribute('aria-pressed'), 'true');
+  assert.match(await firstCover.evaluate((el) => getComputedStyle(el).boxShadow), /inset/);
+  await lastCover.click();
+  await lastCover.click();
+  assert.ok(await browse.isVisible());
+  assert.equal(await firstCover.getAttribute('aria-pressed'), 'false');
+  assert.equal(await lastCover.getAttribute('aria-pressed'), 'true');
+  await page.screenshot({ path: path.join(evidence, 'browse-selection.png') });
   await button('Setting').click();
+  assert.match(
+    await preview
+      .locator('[data-thumbnail]')
+      .last()
+      .evaluate((el) => getComputedStyle(el).boxShadow),
+    /inset/,
+  );
   for (const name of ['HORIZONTAL', 'VERTICAL', 'AUTO FILL']) {
     const label = page.getByText(name, { exact: true });
     const appearance = await label.evaluate((el) => {
@@ -300,6 +330,15 @@ try {
   await button('Library').click();
   await browse.waitFor();
   assert.deepEqual(await browseTitleIds(browse, small.covers.length), manualIds);
+  const toolbar = page.locator('[data-workspace-region="action"]');
+  const rects = await toolbar
+    .locator(':scope > *')
+    .evaluateAll((nodes) => nodes.map((n) => n.getBoundingClientRect().toJSON()));
+  assert.equal(rects.length, 4);
+  for (let i = 1; i < rects.length; i++)
+    assert.ok(rects[i].width > 0 && rects[i].left >= rects[i - 1].right);
+  assert.ok(rects[3].right <= (await toolbar.boundingBox()).x + small.width);
+  await page.screenshot({ path: path.join(evidence, 'narrow-browse.png') });
   assert.deepEqual(await page.evaluate(() => window.shellDev.records()), []);
   console.log({
     verdict: 'PASS',

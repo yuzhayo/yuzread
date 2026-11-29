@@ -7,27 +7,41 @@ import type { Bounds } from '@logic/VisualConfig.ts';
 import { isSortableTableConfig } from '../SortableTable.tsx';
 import type { SortableTableConfig } from '../SortableTable.tsx';
 
+type TitleButton = string | null | { id: string; label: string };
 interface TitleSection {
   id: string;
   background: string;
   insetPercent?: number;
   table?: SortableTableConfig;
   backLabel?: string;
-  details?: { title: string; buttons: (string | null)[]; gapPx: number };
+  details?: { title: string; buttons: TitleButton[]; gapPx: number };
 }
 export interface TitleScreenItem {
   readonly id: string;
   readonly name?: string;
+}
+export const displayTitleName = (title: TitleScreenItem, placeholder: string) =>
+  title.name ?? placeholder;
+export function titlePlaceholder(config: TitleScreenConfig) {
+  for (const placement of config.sections) {
+    const members =
+      'stack' in placement
+        ? [placement.stack.top, placement.stack.remainder, placement.columnSplit?.fill]
+        : [placement];
+    for (const section of members) if (section?.details) return section.details.title;
+  }
+  return '';
 }
 interface TitleScreenContent {
   title: TitleScreenItem;
   thumbnail?: ResolvedPart;
   onClose?: () => void;
   headingPart?: ResolvedPart;
-  renderButton?(label: string | null): ReactNode;
+  renderButton?(label: string | null, actionId?: string): ReactNode;
 }
 export interface TitleSectionProps extends TitleScreenContent {
   section: TitleSection;
+  displayName: string;
 }
 interface TitleStack {
   top: TitleSection & { aspectRatio: number };
@@ -72,13 +86,20 @@ const sections = import.meta.env
 const hasText = (value: unknown): value is string =>
   typeof value === 'string' && Boolean(value.trim());
 function validDetails(value: unknown): boolean {
+  const ids = new Set<string>();
   return (
     isObject(value) &&
     hasText(value.title) &&
     finite(value.gapPx, 0, 24) &&
     Array.isArray(value.buttons) &&
     value.buttons.length === 4 &&
-    value.buttons.every((label: unknown) => label === null || hasText(label))
+    value.buttons.every((button: unknown) => {
+      if (button === null || hasText(button)) return true;
+      if (!isObject(button) || !isId(button.id) || !hasText(button.label) || ids.has(button.id))
+        return false;
+      ids.add(button.id);
+      return true;
+    })
   );
 }
 
@@ -167,7 +188,11 @@ function renderSection(
       }}
     >
       <div data-title-content={id} style={{ position: 'relative', minWidth: 0, minHeight: 0 }}>
-        <Content section={section} {...content} />
+        <Content
+          section={section}
+          displayName={displayTitleName(content.title, section.details?.title ?? '')}
+          {...content}
+        />
       </div>
     </div>
   );

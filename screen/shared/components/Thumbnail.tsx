@@ -6,10 +6,14 @@ import type { ResolvedPart } from '../logic/ConfigValidation.ts';
 export default function Thumbnail({
   part,
   action,
+  onSelect,
+  selected,
   fit = 'configured',
 }: {
   part: ResolvedPart;
   action?: { label: string; activate(): void };
+  selected?: boolean;
+  onSelect?(): void;
   fit?: 'configured' | 'contain';
 }) {
   const { width, height } = part.size,
@@ -17,7 +21,7 @@ export default function Thumbnail({
   const maxWidth = fit === 'contain' ? 100 : width;
   const maxHeight = fit === 'contain' ? 100 : height;
   const sx = {
-    ...configuredSx(part),
+    ...configuredSx(part, selected ? 'active' : undefined),
     width: `min(${maxWidth}cqw, ${maxHeight * shape}cqh)`,
     aspectRatio: `${width} / ${height}`,
     height: 'auto',
@@ -29,7 +33,17 @@ export default function Thumbnail({
       type="button"
       data-thumbnail
       aria-label={action.label}
-      onClick={action.activate}
+      aria-pressed={selected}
+      onClick={onSelect ?? action.activate}
+      onDoubleClick={onSelect ? action.activate : undefined}
+      onKeyDown={(event) => {
+        if (onSelect && event.key === 'Enter') {
+          event.preventDefault();
+          if (!event.repeat) {
+            action.activate();
+          }
+        }
+      }}
       sx={{ ...sx, cursor: 'pointer' }}
     />
   ) : (

@@ -1,20 +1,104 @@
 import Box from '@mui/material/Box';
 import { configuredSx } from '@logic/Appearance.ts';
 import type { LibraryBodyWorkspace1RegionDefinition } from '../LibraryBodyContract.ts';
+import LibraryGroupPicker from '../../shared/components/LibraryGroupPicker.tsx';
+import LibraryButton from '../../shared/components/LibraryButton.tsx';
+import { displayTitleName } from '@ui/screen/TitleScreen.tsx';
+import { oneOf } from '@logic/VisualConfig.ts';
 
-// UI — the action band holds workspace actions; it stays empty until a feature owns one.
+const sortChoices = ['newest', 'oldest', 'ascending', 'descending'] as const;
 const action: LibraryBodyWorkspace1RegionDefinition = {
   region: 'action',
-  render: ({ config }) => (
-    <Box
-      data-workspace-region="action"
-      sx={{
-        ...configuredSx(config.parts.action),
-        width: `${config.parts.action.size.width}%`,
-        height: `${config.parts.action.size.height}%`,
-        flexShrink: 0,
-      }}
-    />
-  ),
+  render: ({ config, browse }) => {
+    const { parts, browseLabels: labels, actionRow: row } = config;
+    return (
+      <Box
+        data-workspace-region="action"
+        sx={{
+          ...configuredSx(config.parts.action),
+          width: `${config.parts.action.size.width}%`,
+          height: `${config.parts.action.size.height}%`,
+          flexShrink: 0,
+          display: 'grid',
+          gridTemplateColumns: `minmax(0,${row.titleWeight}fr) repeat(3,minmax(max-content,1fr))`,
+          gap: `${row.gapPx}px`,
+          padding: `0 ${row.insetPx}px`,
+          alignItems: 'center',
+          '& > :not(dialog)': { minWidth: 0, height: `${row.heightPercent}%` },
+          '& > button, & > label': { minWidth: `${row.minControlWidthPx}px`, paddingInline: '4px' },
+        }}
+      >
+        <Box
+          component="output"
+          aria-label={labels.selectedTitle}
+          sx={{
+            ...configuredSx(parts.titleHeading),
+            padding: '0 6px',
+            display: 'grid',
+            gridTemplateColumns: 'minmax(0,1fr)',
+            alignContent: 'center',
+            justifyContent: 'stretch',
+            textAlign: 'center',
+          }}
+        >
+          <span
+            title={
+              browse.selected ? displayTitleName(browse.selected, browse.placeholder) : undefined
+            }
+            style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+          >
+            {browse.selected ? displayTitleName(browse.selected, browse.placeholder) : ''}
+          </span>
+        </Box>
+        <LibraryGroupPicker
+          label={labels.filter}
+          groups={browse.groups}
+          choice={{
+            mode: 'filter',
+            current: browse.filter,
+            choose: browse.setFilter,
+            all: labels.all,
+          }}
+          part={parts.titleButton}
+          empty={labels.empty}
+          closeLabel={labels.close}
+        />
+        <LibraryButton label={labels.scan} part={parts.titleButton} disabled />
+        <Box
+          component="label"
+          sx={{
+            ...configuredSx(parts.titleButton),
+            position: 'relative',
+            gap: '3px',
+            '&:focus-within': { outline: '2px solid currentColor', outlineOffset: '-2px' },
+          }}
+        >
+          {labels.sort} ▾
+          <select
+            aria-label={labels.sort}
+            title={labels[browse.sort]}
+            value={browse.sort}
+            style={{
+              position: 'absolute',
+              inset: 0,
+              width: '100%',
+              height: '100%',
+              opacity: 0,
+              cursor: 'pointer',
+            }}
+            onChange={(e) => {
+              if (oneOf(e.target.value, sortChoices)) browse.setSort(e.target.value);
+            }}
+          >
+            {sortChoices.map((key) => (
+              <option key={key} value={key}>
+                {labels[key]}
+              </option>
+            ))}
+          </select>
+        </Box>
+      </Box>
+    );
+  },
 };
 export const workspaceRegion = action;

@@ -20,6 +20,11 @@ import { createReaderGlobalWheel } from './reader/ReaderGlobalWheel.cjs';
 import { readerGlobalWheelHelper } from './reader/ReaderGlobalWheelBuild.cjs';
 import { createLibraryLayoutState, defaultLibraryLayout } from './library/LibraryLayoutState.cjs';
 import {
+  createLibraryCollectionState,
+  libraryDemoCapacity,
+} from './library/LibraryCollectionState.cjs';
+import { chooseLibraryFolder } from './library/LibraryFolderPicker.cjs';
+import {
   assertPortableDependencies,
   detectPortableRuntime,
   portablePaths,
@@ -58,6 +63,7 @@ const channels = [
   'shell:diagnostics',
   'shell:startup-error',
   'library:layout',
+  'library:collection',
   'reader:open',
   'reader:external-open',
   'reader:open-file',
@@ -134,6 +140,7 @@ let log: ReturnType<typeof createDiagnosticLog> | undefined;
 let reader: ReturnType<typeof createCbzReader> | undefined;
 let preferences: ReturnType<typeof createReaderPreferences> | undefined;
 let libraryLayout: ReturnType<typeof createLibraryLayoutState> | undefined;
+let collectionStore: Awaited<ReturnType<typeof createLibraryCollectionState>> | undefined;
 let scrollAnywhere: ReturnType<typeof createReaderGlobalWheel> | undefined;
 let quitting = false;
 
@@ -181,6 +188,13 @@ else {
           ? createLibraryLayoutState(app.getPath('userData'), screenConfig)
           : undefined;
       libraryLayout = currentLibraryLayout;
+      collectionStore =
+        application.id === 'library'
+          ? await createLibraryCollectionState(
+              app.getPath('userData'),
+              libraryDemoCapacity(screenConfig),
+            )
+          : undefined;
       const currentWindow = createAppWindow(root, config.window, application, portable === null);
       window = currentWindow;
       const archive =
@@ -233,6 +247,7 @@ else {
           config,
           readerPreferences: currentPreferences?.snapshot() ?? { version: 1, values: {} },
           libraryLayout: currentLibraryLayout?.snapshot() ?? defaultLibraryLayout,
+          libraryCollection: collectionStore?.snapshot() ?? null,
           scrollAnywhere: currentScrollAnywhere?.snapshot() ?? {
             enabled: false,
             active: false,
@@ -247,6 +262,11 @@ else {
           inspectionRequested: development && process.argv.includes('--inspect-layout'),
         }),
         'shell:window-action': (operation: unknown) => native.activate(operation),
+        'library:collection': (cmd: unknown) =>
+          collectionStore?.change(cmd, (folder) => chooseLibraryFolder(currentWindow, folder)) ?? {
+            ok: false,
+            error: 'Library collection is unavailable',
+          },
         'library:layout': (value: unknown) =>
           currentLibraryLayout?.update(value) ?? {
             ok: false,
@@ -326,6 +346,7 @@ else {
         log?.flush(),
         preferences?.flush(),
         libraryLayout?.flush(),
+        collectionStore?.close(),
         scrollAnywhere?.dispose(),
       ]).finally(() => app.quit());
     }

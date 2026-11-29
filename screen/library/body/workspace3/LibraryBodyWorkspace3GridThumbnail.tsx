@@ -44,6 +44,7 @@ export type GridControlParts = Record<
   ResolvedPart
 >;
 export interface GridControlsInput {
+  gridPreview: Pick<GridPorts['gridPreview'], 'subscribe' | 'getSnapshot'>;
   gridState: Pick<GridPorts['gridState'], 'subscribe' | 'getSnapshot'>;
   send: GridPorts['gridCommand']['request'];
 }
@@ -57,6 +58,7 @@ export default function LibraryBodyWorkspace3GridThumbnail({
   input: GridControlsInput;
 }) {
   const grid = useSyncExternalStore(input.gridState.subscribe, input.gridState.getSnapshot);
+  const preview = useSyncExternalStore(input.gridPreview.subscribe, input.gridPreview.getSnapshot);
   const autoLabelId = useId();
   const { labels, buttonSizePx, gapPx, labelOutline } = config;
   const labelStyle: CSSProperties = {
@@ -169,6 +171,7 @@ export default function LibraryBodyWorkspace3GridThumbnail({
             part={parts.gridCover}
             background={parts.gridSurface.visual.colors.background}
             previewLabel={labels.preview}
+            preview={preview}
           />
         )}
       </div>

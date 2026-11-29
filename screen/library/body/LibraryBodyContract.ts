@@ -1,12 +1,20 @@
 import type { ReactNode } from 'react';
-import type { TitleScreenConfig, TitleScreenItem } from '@ui/screen/TitleScreen.tsx';
+import type {
+  LibraryCollection,
+  LibraryTitleRecord,
+  LibraryCollectionCommand,
+  Result,
+} from '../../../ShellHost.js';
+import type { TitleScreenConfig } from '@ui/screen/TitleScreen.tsx';
 import type { WorkspaceScreenNavigation } from '@ui/WorkspaceFrame.tsx';
 import { createLayoutModePort } from '@logic/AreaLayoutState.ts';
+import { createLibraryCollectionPorts } from '@logic/LibraryCollectionPorts.ts';
 import { createRequest, createState } from '@logic/ParentConnections.ts';
 import {
   gridCommandContract,
   gridResultContract,
   gridStateContract,
+  previewContract,
 } from '../shared/components/ThumbnailGridContract.ts';
 import type { GridSizing, GridSnapshot } from '../shared/components/ThumbnailGridContract.ts';
 import type { ResolvedConfig, ResolvedPart } from '@logic/ConfigValidation.ts';
@@ -18,20 +26,56 @@ import {
 
 // CONFIG AND CONTRACT — workspace identity and placement relays, without selection policy.
 export const createLibraryBodyPorts = () => ({
+  ...createLibraryCollectionPorts(),
   layoutMode: createLayoutModePort(),
   activeWorkspace: createActiveWorkspacePort(),
   openWorkspaceHome: createWorkspaceHomePort(),
   registerWorkspace: createWorkspaceRegistrationPort(),
   gridState: createState(gridStateContract, null),
+  gridPreview: createState(previewContract, { count: 0, selectedIndex: -1 }),
   gridCommand: createRequest(gridCommandContract, gridResultContract, false),
 });
 export type LibraryBodyPorts = ReturnType<typeof createLibraryBodyPorts>;
+export interface LibraryCollectionSettingsProps {
+  collection: LibraryCollection | null;
+  change(command: LibraryCollectionCommand): Promise<Result>;
+  labels: Record<
+    'folder' | 'browse' | 'add' | 'remove' | 'name' | 'save' | 'cancel' | 'empty',
+    string
+  >;
+  parts: Record<'gridButton' | 'gridValue', ResolvedPart>;
+}
 
 // CONFIG AND CONTRACT — Workspace 1 declares the two bands it composes from its own folder.
 export type LibraryBodyWorkspace1Region = 'action' | 'body';
+export type BrowseSort = 'newest' | 'oldest' | 'ascending' | 'descending';
+export type BrowseLabels = Record<
+  BrowseSort | 'selectedTitle' | 'filter' | 'scan' | 'sort' | 'all' | 'empty' | 'close',
+  string
+>;
+export interface LibraryBrowse {
+  visible: readonly LibraryTitleRecord[];
+  groups: LibraryCollection['groups'];
+  selected: LibraryTitleRecord | null;
+  filter: string | null;
+  sort: BrowseSort;
+  setSort(sort: BrowseSort): void;
+  select(id: string): void;
+  setFilter(id: string | null): void;
+  placeholder: string;
+  error: string;
+}
 export interface LibraryBodyWorkspace1RegionConfig extends ResolvedConfig {
   workspaceId: string;
   openTitleLabel: string;
+  browseLabels: BrowseLabels;
+  actionRow: {
+    titleWeight: number;
+    gapPx: number;
+    insetPx: number;
+    minControlWidthPx: number;
+    heightPercent: number;
+  };
   gridSizing: GridSizing;
   titleScreen: TitleScreenConfig;
   parts: Record<'action' | 'body' | 'thumbnail' | 'titleHeading' | 'titleButton', ResolvedPart>;
@@ -39,7 +83,7 @@ export interface LibraryBodyWorkspace1RegionConfig extends ResolvedConfig {
 export interface LibraryBodyWorkspace1RegionContext {
   config: LibraryBodyWorkspace1RegionConfig;
   grid: GridSnapshot | null;
-  titles: readonly TitleScreenItem[];
+  browse: LibraryBrowse;
   openTitle(titleId: string): void;
 }
 export interface LibraryBodyWorkspace1Screen {
@@ -48,7 +92,10 @@ export interface LibraryBodyWorkspace1Screen {
 }
 export interface LibraryBodyWorkspace1ViewProps {
   navigation: WorkspaceScreenNavigation<LibraryBodyWorkspace1Screen>;
-  titles: readonly TitleScreenItem[];
+  titles: readonly LibraryTitleRecord[];
+  browse: LibraryBrowse;
+  labels: BrowseLabels;
+  changeCollection(command: LibraryCollectionCommand): Promise<Result>;
   titleScreen: TitleScreenConfig;
   parts: Pick<
     LibraryBodyWorkspace1RegionConfig['parts'],

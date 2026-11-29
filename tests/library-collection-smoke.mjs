@@ -1,0 +1,248 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+import { _electron } from 'playwright-core';
+import { verifyLibraryStartup } from './library-startup.mjs';
+
+const root = path.resolve(fileURLToPath(new URL('../', import.meta.url)));
+const portable = process.argv.includes('--portable'),
+  profile = `collection-${Date.now()}`;
+const product = path.join(root, 'portable/Yuzread');
+const qa = portable
+  ? path.join(product, '.qa', profile)
+  : path.join(root, '.runtime', `qa-profile-${profile}-library`);
+const data = portable ? path.join(qa, 'library/data') : qa;
+const scratch = path.join(root, '.agents-temp', profile),
+  evidence = path.join(root, '.runtime', `${profile}-${portable ? 'portable' : 'development'}`);
+const env = { ...process.env, TEMP: scratch, TMP: scratch };
+delete env.ELECTRON_RUN_AS_NODE;
+await fs.mkdir(scratch, { recursive: true });
+await fs.mkdir(data, { recursive: true });
+await fs.mkdir(evidence, { recursive: true });
+const titles = [
+  ['lake', 'Lake', 9],
+  ['cedar', 'Cedar', 7],
+  ['pine', 'Pine', 8],
+].map(([id, name, addedOrder]) => ({ id, name, addedOrder, groupIds: [] }));
+await fs.writeFile(
+  path.join(data, 'library-collection.json'),
+  JSON.stringify({ version: 1, revision: 0, groups: [], titles, folder: '' }),
+  { flag: 'wx' },
+);
+let app, page;
+const launch = async () => {
+  app = await _electron.launch({
+    executablePath: path.join(
+      portable ? product : path.join(root, '.runtime/suite-runtime'),
+      'yuzread-library.exe',
+    ),
+    args: [...(portable ? [] : [root]), '--qa', `--qa-profile=${profile}`],
+    cwd: portable ? product : root,
+    env,
+  });
+  page = await app.firstWindow();
+  page.setDefaultTimeout(8000);
+  await verifyLibraryStartup(app, page);
+};
+const btn = (name) => page.getByRole('button', { name, exact: true });
+const groupTable = () => page.getByRole('table', { name: 'Group name' });
+const add = async (name) => {
+  await btn('Add').click();
+  await page.getByRole('textbox', { name: 'Group name' }).fill(name);
+  await btn('Save').click();
+  await groupTable().getByRole('cell', { name, exact: true }).waitFor();
+};
+const ids = () =>
+  page
+    .locator('[data-workspace-region="body"] [data-title-id]')
+    .evaluateAll((items) => items.map((el) => el.dataset.titleId));
+const cover = (id) => page.locator(`[data-workspace-region="body"] [data-title-id="${id}"] button`);
+const filter = async (group) => {
+  await btn('FILTER').click();
+  await page
+    .getByRole('dialog', { name: 'FILTER' })
+    .getByRole('button', { name: group, exact: true })
+    .click();
+};
+const openGroup = async (id) => {
+  await cover(id).dblclick();
+  await btn('Group').click();
+  return page.getByRole('dialog', { name: 'Group', exact: true });
+};
+const check = async (dialog, name, value) => {
+  const box = dialog.getByRole('checkbox', { name, exact: true });
+  await box.setChecked(value);
+  await page.waitForFunction(
+    ([name, value]) =>
+      Array.from(document.querySelectorAll('dialog label')).some(
+        (el) =>
+          el.textContent.trim() === name &&
+          el.querySelector('input')?.checked === value &&
+          !el.querySelector('input')?.disabled,
+      ),
+    [name, value],
+  );
+};
+const capture = (name) => page.screenshot({ path: path.join(evidence, `${name}.png`) });
+async function checkEditorWidths(narrow) {
+  const form = page.locator('[data-setting-section="groups"] form');
+  const [field, save, cancel, area] = await Promise.all(
+    [form.locator('input'), btn('Save'), btn('Cancel'), form].map((el) => el.boundingBox()),
+  );
+  assert.ok(Math.abs(save.width - 88) < 0.1 && Math.abs(cancel.width - save.width) < 0.1);
+  assert.equal(cancel.y, save.y);
+  assert.ok(Math.abs(cancel.x - save.x - save.width - 6) < 0.1);
+  assert.ok(save.x >= area.x && cancel.x + cancel.width <= area.x + area.width + 0.1);
+  if (narrow) assert.ok(save.y >= field.y + field.height);
+  else assert.equal(save.y, field.y);
+}
+async function verifyCollection() {
+  await btn('PATH').click();
+  for (const choice of [scratch, null]) {
+    await btn('Browse…').click();
+    await promisify(execFile)(
+      'powershell.exe',
+      [
+        '-NoProfile',
+        '-NonInteractive',
+        '-File',
+        path.join(root, 'tests/library-folder-picker.ps1'),
+        '-AppPid',
+        String(await app.evaluate(() => process.pid)),
+        ...(choice ? ['-Folder', choice] : []),
+      ],
+      { timeout: 22000, env },
+    );
+    await page.waitForFunction(
+      (folder) =>
+        document.querySelector('input[aria-label="Library folder"]').value === folder &&
+        !document.querySelector('[data-setting-section="path"] [data-setting-section-body] button')
+          .disabled,
+      scratch,
+    );
+  }
+  await btn('GROUP').click();
+  await add('Favorites');
+  await add('Reading');
+  await btn('Add').click();
+  const draft = page.getByRole('textbox', { name: 'Group name' });
+  await draft.fill('reading');
+  await draft.press('Enter');
+  await page
+    .getByRole('alert')
+    .filter({ hasText: 'A group with that name already exists.' })
+    .waitFor();
+  assert.equal(await draft.inputValue(), 'reading');
+  await draft.press('Escape');
+  await capture('settings');
+  await btn('Library').click();
+  const sort = page.getByRole('combobox', { name: 'SORT' });
+  await sort.press('Alt+ArrowDown');
+  await page.waitForFunction(() =>
+    document.querySelector('select[aria-label="SORT"]').matches(':open'),
+  );
+  await capture('sort');
+  await sort.press('Escape');
+  for (const [order, expected] of [
+    ['newest', ['lake', 'pine', 'cedar']],
+    ['oldest', ['cedar', 'pine', 'lake']],
+    ['ascending', ['cedar', 'lake', 'pine']],
+    ['descending', ['pine', 'lake', 'cedar']],
+  ]) {
+    await sort.selectOption(order);
+    assert.deepEqual(await ids(), expected);
+  }
+  await cover('lake').click();
+  await sort.selectOption('oldest');
+  assert.equal(await cover('lake').getAttribute('aria-pressed'), 'true');
+  assert.equal(await page.locator('output[aria-label="Selected title"]').innerText(), 'Lake');
+  await capture('sorted-selection');
+  let dialog = await openGroup('lake');
+  await check(dialog, 'Favorites', true);
+  await check(dialog, 'Reading', true);
+  await capture('memberships');
+  await dialog.getByRole('button', { name: 'Close' }).click();
+  assert.ok(await btn('Group').evaluate((el) => el === document.activeElement));
+  await btn('Return to Library').click();
+  dialog = await openGroup('cedar');
+  await check(dialog, 'Reading', true);
+  await dialog.press('Escape');
+  await btn('Library').click();
+  await filter('Favorites');
+  assert.deepEqual(await ids(), ['lake']);
+  assert.equal(await page.locator('output[aria-label="Selected title"]').innerText(), '');
+  await filter('Reading');
+  assert.deepEqual(await ids(), ['cedar', 'lake']);
+  await btn('FILTER').click();
+  await capture('filters');
+  await page.getByRole('dialog').press('Escape');
+  dialog = await openGroup('lake');
+  await check(dialog, 'Reading', false);
+  await dialog.press('Escape');
+  await btn('Return to Library').click();
+  assert.deepEqual(await ids(), ['cedar']);
+  await filter('Favorites');
+  await btn('Setting').click();
+  await btn('GRID THUMBNAIL').click();
+  assert.equal(await page.locator('[data-grid-settings] [data-thumbnail]').count(), 1);
+  await btn('Remove').click();
+  await capture('group-removal');
+  await btn('Remove Favorites').click();
+  await groupTable().getByRole('cell', { name: 'Favorites' }).waitFor({ state: 'detached' });
+  await btn('Remove').click();
+  await btn('Library').click();
+  assert.deepEqual(await ids(), ['cedar', 'pine', 'lake']);
+  await app.close();
+  app = undefined;
+  await launch();
+  await btn('PATH').click();
+  assert.equal(await page.getByRole('textbox', { name: 'Library folder' }).inputValue(), scratch);
+  await btn('Library').click();
+  await filter('Reading');
+  assert.deepEqual(await ids(), ['cedar']);
+  console.log({
+    verdict: 'PASS',
+    sorts: 4,
+    realFolderPicker: 'confirmed and canceled',
+    multipleGroups: true,
+    restart: true,
+    evidence,
+  });
+}
+async function verifyEditor() {
+  await btn('GROUP').click();
+  await btn('Add').click();
+  const draft = page.getByRole('textbox', { name: 'Group name' });
+  await checkEditorWidths(false);
+  await capture('group-editor');
+  await draft.fill('Saved group');
+  await btn('Save').click();
+  await groupTable().getByRole('cell', { name: 'Saved group', exact: true }).waitFor();
+  await btn('Add').click();
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(720, 500));
+  await page.waitForFunction(() => innerWidth === 720);
+  await page.getByRole('separator', { name: 'Resize sidebar' }).press('End');
+  await page.waitForFunction(
+    () => document.querySelector('#librarySidebar').getBoundingClientRect().width === 420,
+  );
+  await checkEditorWidths(true);
+  await capture('group-editor-narrow');
+  await draft.fill('Canceled draft');
+  await btn('Cancel').click();
+  assert.equal(await groupTable().getByRole('cell', { name: 'Canceled draft' }).count(), 0);
+  console.log({ verdict: 'PASS', saveAndCancelWidth: 88, sizes: ['normal', 'minimum'], evidence });
+}
+try {
+  await launch();
+  if (process.argv.includes('--editor-only')) await verifyEditor();
+  else await verifyCollection();
+  assert.deepEqual(await page.evaluate(() => window.shellDev.records()), []);
+} finally {
+  if (app) await app.close();
+  await fs.rm(qa, { recursive: true, force: true });
+  await fs.rm(scratch, { recursive: true, force: true });
+  if (portable && !(await fs.readdir(path.dirname(qa))).length) await fs.rmdir(path.dirname(qa));
+}

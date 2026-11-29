@@ -33,6 +33,7 @@ import type {
   LibraryLayoutSnapshot,
 } from '../ShellHost.js';
 import { emptyLibraryLayout } from '@logic/SidebarSizePorts.ts';
+import { createLibraryCollectionPorts } from '@logic/LibraryCollectionPorts.ts';
 import './styles.css';
 
 // LOGIC — discover, validate, compose capabilities, then mount. No filesystem in UI.
@@ -446,6 +447,7 @@ async function start() {
       contract('native.library.layout', libraryLayout),
       libraryLayout(bootstrap.libraryLayout) ? bootstrap.libraryLayout : emptyLibraryLayout,
     ),
+    ...createLibraryCollectionPorts(bootstrap.libraryCollection),
     saveLibraryLayout: createRequest(
       contract('native.library.layout.save.input', libraryLayout),
       contract('ui.result', result),
@@ -479,6 +481,18 @@ async function start() {
       host.reader.reserveRender(owner, bytes, limit),
     ),
     ports.saveReaderPreference.register(host.reader.setPreference),
+    ports.changeCollection.register(async (command): Promise<Result> => {
+      try {
+        const reply = await host.library.changeCollection(command);
+        if (!reply.ok) return reply;
+        const old = ports.collection.getSnapshot();
+        if (!old?.ok || reply.collection.revision > old.collection.revision)
+          ports.collection.publish(reply);
+        return { ok: true };
+      } catch (error) {
+        return { ok: false, error: errorText(error) };
+      }
+    }),
     // STATE AND COORDINATION — Library memory leaves through the neutral capability only.
     ports.saveLibraryLayout.register(async (layout): Promise<Result> => {
       const response = await host.library.setLayout(layout);

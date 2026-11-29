@@ -1,6 +1,10 @@
-import { hasParts } from '@logic/ConfigValidation.ts';
+import { hasParts, isNamedRecord } from '@logic/ConfigValidation.ts';
+import { finite, isObject } from '@logic/VisualConfig.ts';
+import { useSyncExternalStore, useLayoutEffect } from 'react';
+import { hasCollectionPorts } from '@logic/LibraryCollectionPorts.ts';
+import type { LibraryCollectionPorts } from '@logic/LibraryCollectionPorts.ts';
 import type { ComponentType } from 'react';
-import { isTitleScreenConfig } from '@ui/screen/TitleScreen.tsx';
+import { isTitleScreenConfig, titlePlaceholder } from '@ui/screen/TitleScreen.tsx';
 import type { ResolvedConfig } from '@logic/ConfigValidation.ts';
 import { defineChild } from '@logic/AreaDiscovery.ts';
 import type { ChildProps, ConfigReport } from '@logic/AreaDiscovery.ts';
@@ -15,7 +19,7 @@ import type { GridPorts } from '../shared/components/ThumbnailGridContract.ts';
 import { useThumbnailGrid } from './workspace1/LibraryBodyWorkspace1Grid.ts';
 import type { GridOwnerInput } from './workspace1/LibraryBodyWorkspace1Grid.ts';
 import { discoverWorkspaceRegions } from './workspace1/LibraryBodyWorkspace1Regions.ts';
-import { useWorkspaceTitles } from './workspace1/LibraryBodyWorkspace1Titles.ts';
+import { useWorkspaceBrowse } from './workspace1/LibraryBodyWorkspace1Browse.ts';
 import type {
   LibraryBodyWorkspace1Region,
   LibraryBodyWorkspace1RegionConfig,
@@ -36,7 +40,14 @@ const views = Object.values(regionModules).flatMap(({ workspaceView }) =>
 );
 const [View] = views;
 const bandNames: readonly LibraryBodyWorkspace1Region[] = ['action', 'body'];
-export const configKeys = ['workspaceId', 'openTitleLabel', 'titleScreen', 'gridSizing'] as const;
+export const configKeys = [
+  'workspaceId',
+  'openTitleLabel',
+  'titleScreen',
+  'gridSizing',
+  'browseLabels',
+  'actionRow',
+] as const;
 export const partKeys = ['action', 'body', 'thumbnail', 'titleHeading', 'titleButton'] as const;
 export function validateConfig(
   config: ResolvedConfig,
@@ -70,16 +81,58 @@ export function validateConfig(
       'positive spacing and bounded whole-number grid limits',
       config.gridSizing,
     );
-  return identity && parts && bands && view && title && label && grid;
+  const labels = isNamedRecord(
+    config.browseLabels,
+    [
+      'selectedTitle',
+      'filter',
+      'scan',
+      'sort',
+      'all',
+      'empty',
+      'close',
+      'newest',
+      'oldest',
+      'ascending',
+      'descending',
+    ],
+    (v: unknown): v is string => typeof v === 'string' && !!v.trim(),
+  );
+  if (!labels) report('browseLabels', 'browse action and sort labels', config.browseLabels);
+  const row = config.actionRow;
+  const layout =
+    isObject(row) &&
+    finite(row.titleWeight, 1, 10) &&
+    finite(row.gapPx, 0, 24) &&
+    finite(row.insetPx, 0, 32) &&
+    finite(row.minControlWidthPx, 32, 120) &&
+    finite(row.heightPercent, 10, 100);
+  if (!layout) report('actionRow', 'title and action control sizing', row);
+  return identity && parts && bands && view && title && label && grid && labels && layout;
 }
 
 // CHILD REGISTRATION — the Library body discovers this workspace like any other child.
 export default function LibraryBodyWorkspace1({
   config,
   input,
-}: ChildProps<LibraryBodyWorkspace1RegionConfig, WorkspaceFrameInput & GridOwnerInput>) {
+}: ChildProps<
+  LibraryBodyWorkspace1RegionConfig,
+  WorkspaceFrameInput &
+    GridOwnerInput &
+    LibraryCollectionPorts & { publishPreview: GridPorts['gridPreview']['publish'] }
+>) {
   const { probe, grid } = useThumbnailGrid(config, input);
-  const titles = useWorkspaceTitles(config.gridSizing);
+  const result = useSyncExternalStore(input.collection.subscribe, input.collection.getSnapshot);
+  const browse = useWorkspaceBrowse(
+    result,
+    grid ? grid.columns * grid.rows : 0,
+    titlePlaceholder(config.titleScreen),
+  );
+  const selectedIndex = browse.selected ? browse.visible.indexOf(browse.selected) : -1;
+  useLayoutEffect(
+    () => input.publishPreview({ count: browse.visible.length, selectedIndex }),
+    [input.publishPreview, browse.visible.length, selectedIndex],
+  );
   const { size } = config.parts.body;
   return (
     <>
@@ -100,11 +153,14 @@ export default function LibraryBodyWorkspace1({
           View && (
             <View
               navigation={navigation}
-              titles={titles}
+              titles={result?.ok ? result.collection.titles : []}
+              labels={config.browseLabels}
+              browse={browse}
+              changeCollection={input.changeCollection.request}
               titleScreen={config.titleScreen}
               parts={config.parts}
               renderBrowse={(openTitle) => {
-                const context = { config, openTitle, grid, titles };
+                const context = { config, openTitle, grid, browse };
                 return (
                   <>
                     {regions.get('action')?.render(context)}
@@ -124,11 +180,14 @@ export const child = defineChild(
   LibraryBodyWorkspace1,
   validateConfig,
   { componentId: 'library.workspace1', configKeys, partKeys },
-  (value): value is WorkspaceFramePorts & GridPorts =>
-    acceptsWorkspaceFrame(value) && hasGridPorts(value),
+  (value): value is WorkspaceFramePorts & GridPorts & LibraryCollectionPorts =>
+    acceptsWorkspaceFrame(value) && hasGridPorts(value) && hasCollectionPorts(value),
   (ports, report) => ({
     ...workspaceFrameInput(ports, report),
     gridState: ports.gridState,
     registerGridCommand: ports.gridCommand.register,
+    collection: ports.collection,
+    changeCollection: ports.changeCollection,
+    publishPreview: ports.gridPreview.publish,
   }),
 );

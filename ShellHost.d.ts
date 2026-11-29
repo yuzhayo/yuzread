@@ -67,6 +67,25 @@ export interface WindowState {
   maximized: boolean;
   minimized: boolean;
 }
+export interface LibraryTitleRecord {
+  id: string;
+  name?: string;
+  addedOrder: number;
+  groupIds: string[];
+}
+export interface LibraryCollection {
+  version: 1;
+  revision: number;
+  folder: string;
+  groups: { id: string; name: string }[];
+  titles: LibraryTitleRecord[];
+}
+export type LibraryCollectionCommand =
+  | { action: 'chooseFolder' }
+  | { action: 'addGroup'; name: string }
+  | { action: 'removeGroup'; groupId: string }
+  | { action: 'membership'; titleId: string; groupId: string; included: boolean };
+export type LibraryCollectionResult = { ok: true; collection: LibraryCollection } | Failure;
 export type WindowOperation = 'minimize' | 'restoreDefault' | 'toggleMaximize' | 'close';
 export type WindowActionResult = { ok: true; state: WindowState } | Failure;
 export interface PageMetadata {
@@ -188,6 +207,7 @@ export interface BootstrapData {
   config: unknown;
   readerPreferences: ReaderPreferenceSnapshot;
   libraryLayout: LibraryLayoutSnapshot;
+  libraryCollection: LibraryCollectionResult | null;
   scrollAnywhere: ReaderScrollAnywhereState;
   externalOpenRevision: number;
   windowState: WindowState;
@@ -204,6 +224,10 @@ export interface InvokeChannels {
   'shell:diagnostics': { args: [records: DiagnosticRecord[]]; result: Result };
   'shell:startup-error': { args: [message: string]; result: Result };
   'library:layout': { args: [layout: LibraryLayoutSnapshot]; result: Result };
+  'library:collection': {
+    args: [command: LibraryCollectionCommand];
+    result: LibraryCollectionResult;
+  };
   'reader:open': { args: [options: ReaderOpenOptions]; result: ReaderOpenResult };
   'reader:external-open': { args: [options: ReaderOpenOptions]; result: ReaderOpenResult };
   'reader:open-file': {
@@ -243,6 +267,7 @@ export interface ShellHost {
   onSectionHover(callback: (sections: string[]) => void): () => void;
   library: {
     setLayout(layout: LibraryLayoutSnapshot): Promise<Result>;
+    changeCollection(command: LibraryCollectionCommand): Promise<LibraryCollectionResult>;
   };
   reader: {
     open(options: ReaderOpenOptions): Promise<ReaderOpenResult>;
