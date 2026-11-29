@@ -105,6 +105,34 @@ const preloadCollectionResult = (
     )
   );
 };
+const preloadAppearanceValues = (v: unknown): v is Record<string, string | number> =>
+  preloadRecord(v) &&
+  Object.values(v).every(
+    (value) =>
+      preloadCount(value) ||
+      (typeof value === 'string' && /^#[\da-f]{6}(?:[\da-f]{2})?$/i.test(value)),
+  );
+const preloadAppearanceSnapshot = (
+  v: unknown,
+): v is import('../ShellHost.js').LibraryAppearanceSnapshot =>
+  preloadRecord(v) &&
+  preloadCount(v.revision) &&
+  preloadAppearanceValues(v.values) &&
+  typeof v.error === 'string';
+const preloadAppearance = (v: unknown): v is import('../ShellHost.js').LibraryAppearanceData =>
+  preloadRecord(v) &&
+  preloadAppearanceSnapshot(v.snapshot) &&
+  Array.isArray(v.roles) &&
+  v.roles.every(
+    (r: unknown) =>
+      preloadRecord(r) &&
+      typeof r.id === 'string' &&
+      typeof r.label === 'string' &&
+      typeof r.sample === 'string' &&
+      typeof r.area === 'string' &&
+      preloadCount(r.maxSize) &&
+      preloadAppearanceValues(r.defaults),
+  );
 const preloadExternalWheel = (
   value: unknown,
 ): value is import('../ShellHost.js').ReaderExternalWheel =>
@@ -134,6 +162,7 @@ const preloadBootstrap = (value: unknown): value is import('../ShellHost.js').Bo
     preloadPreferenceSnapshot(value.readerPreferences) &&
     preloadLibraryLayout(value.libraryLayout) &&
     (value.libraryCollection === null || preloadCollectionResult(value.libraryCollection)) &&
+    (value.libraryAppearance === null || preloadAppearance(value.libraryAppearance)) &&
     preloadScrollAnywhere(value.scrollAnywhere) &&
     preloadExternalRevision(value.externalOpenRevision) &&
     preloadStrings(value.hoveredSections) &&
@@ -294,6 +323,14 @@ const shellHost = {
   onWindowState: (callback) => preloadSubscribe('shell:window-state', callback, preloadWindowState),
   onSectionHover: (callback) => preloadSubscribe('shell:section-hover', callback, preloadStrings),
   library: {
+    setAppearance: (change) =>
+      preloadInvoke(
+        'library:appearance',
+        [change],
+        (v): v is import('../ShellHost.js').LibraryAppearanceResult =>
+          preloadFailure(v) ||
+          (preloadRecord(v) && v.ok === true && preloadAppearanceSnapshot(v.snapshot)),
+      ),
     changeCollection: (command) =>
       preloadInvoke('library:collection', [command], preloadCollectionResult),
     setLayout: (layout) => preloadInvoke('library:layout', [layout], preloadResult),

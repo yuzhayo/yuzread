@@ -203,7 +203,10 @@ const selectedWorkspace = async (entry) => {
     await page.getByRole('button', { name: 'GRID THUMBNAIL', exact: true }).waitFor();
   } else
     await page
-      .getByRole('heading', { name: `Workspace ${entry.marker}`, exact: true })
+      .getByRole('heading', {
+        name: bodyConfig.children.find((child) => child.workspaceId === entry.workspaceId).label,
+        exact: true,
+      })
       .waitFor({ state: 'visible' });
   assert.equal(
     await page.getByRole('button', { name: entry.label, exact: true }).getAttribute('aria-pressed'),

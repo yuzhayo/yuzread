@@ -22,6 +22,7 @@ import {
 } from '../screen/shared/logic/ParentConnections.ts';
 import { createWindowControlPorts } from '../screen/shared/logic/WindowControlPorts.ts';
 import { createLibraryCollectionPorts } from '../screen/shared/logic/LibraryCollectionPorts.ts';
+import { createAppearancePorts } from '../screen/shared/logic/LibraryAppearancePorts.ts';
 import {
   createNavigationState,
   validateNavigation,
@@ -264,6 +265,7 @@ async function inspectApplication(config, modules) {
     }),
     saveLibraryLayout: createSaveLibraryLayoutPort(),
     ...createLibraryCollectionPorts(),
+    ...createAppearancePorts(),
   });
   const plan = validateScreenConfig(
     { ...config, presets: { ...presets, ...config.presets } },

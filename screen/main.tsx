@@ -34,6 +34,7 @@ import type {
 } from '../ShellHost.js';
 import { emptyLibraryLayout } from '@logic/SidebarSizePorts.ts';
 import { createLibraryCollectionPorts } from '@logic/LibraryCollectionPorts.ts';
+import { createAppearancePorts } from '@logic/LibraryAppearancePorts.ts';
 import './styles.css';
 
 // LOGIC — discover, validate, compose capabilities, then mount. No filesystem in UI.
@@ -448,6 +449,7 @@ async function start() {
       libraryLayout(bootstrap.libraryLayout) ? bootstrap.libraryLayout : emptyLibraryLayout,
     ),
     ...createLibraryCollectionPorts(bootstrap.libraryCollection),
+    ...createAppearancePorts(bootstrap.libraryAppearance),
     saveLibraryLayout: createRequest(
       contract('native.library.layout.save.input', libraryLayout),
       contract('ui.result', result),
@@ -461,6 +463,18 @@ async function start() {
       ports.windowState.publish(next);
   };
   const cleanup = [
+    ports.changeAppearance.register(async (change): Promise<Result> => {
+      try {
+        const reply = await host.library.setAppearance(change);
+        if (!reply.ok) return reply;
+        const current = ports.appearance.getSnapshot();
+        if (current && reply.snapshot.revision > current.snapshot.revision)
+          ports.appearance.publish({ ...current, snapshot: reply.snapshot });
+        return { ok: true };
+      } catch (e) {
+        return { ok: false, error: errorText(e) };
+      }
+    }),
     ports.windowAction.register(async (operation) => {
       const response = await host.windowAction(operation);
       if (response.ok) forwardWindowState(response.state);
@@ -546,6 +560,7 @@ async function start() {
   const initialPlan = validateScreenConfig(bootstrap.config, catalog, diagnostics, input);
   const root = document.getElementById('root');
   if (!root) throw new Error('Screen mount element is missing');
+  if (bootstrap.application.id === 'library') root.dataset.appearance = 'library';
   createRoot(root).render(
     <Screen
       bootstrap={bootstrap}

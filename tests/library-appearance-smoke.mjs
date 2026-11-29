@@ -1,0 +1,264 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { _electron } from 'playwright-core';
+const root = path.resolve(fileURLToPath(new URL('../', import.meta.url))),
+  product = path.join(root, 'portable/Yuzread'),
+  portable = process.argv.includes('--portable');
+const profile = `appearance-${Date.now()}`,
+  qa = portable
+    ? path.join(product, '.qa', profile)
+    : path.join(root, '.runtime', `qa-profile-${profile}-library`),
+  scratch = path.join(root, '.agents-temp', profile),
+  evidence = path.join(root, '.runtime', profile + (portable ? '-portable' : '-dev'));
+await fs.mkdir(scratch, { recursive: true });
+await fs.mkdir(evidence, { recursive: true });
+const env = { ...process.env, TEMP: scratch, TMP: scratch };
+delete env.ELECTRON_RUN_AS_NODE;
+let app, page;
+async function launch() {
+  app = await _electron.launch({
+    executablePath: path.join(
+      portable ? product : path.join(root, '.runtime/suite-runtime'),
+      'yuzread-library.exe',
+    ),
+    args: [...(portable ? [] : [root]), '--qa', `--qa-profile=${profile}`],
+    cwd: portable ? product : root,
+    env,
+  });
+  page = await app.firstWindow();
+  page.setDefaultTimeout(7000);
+  await button('SETTING').waitFor();
+}
+const button = (name) => page.getByRole('button', { name, exact: true });
+const capture = (name) => page.screenshot({ path: path.join(evidence, `${name}.png`) });
+const css = async (selector, property, expected) =>
+  page.waitForFunction(
+    ([s, p, v]) => {
+      const e = document.querySelector(s);
+      return e && getComputedStyle(e).getPropertyValue(p) === v;
+    },
+    [selector, property, expected],
+  );
+async function color(name, value) {
+  const input = page.getByLabel(`${name} color`, { exact: true });
+  await input.focus();
+  await input.fill(value);
+}
+async function verifySiblingIsolation(role) {
+  const sibling = await _electron.launch({
+    executablePath: path.join(product, `yuzread-${role}.exe`),
+    args: ['--qa', `--qa-profile=${profile}`],
+    cwd: product,
+    env,
+  });
+  try {
+    const window = await sibling.firstWindow();
+    await window.locator('main[data-ready]').waitFor();
+    const result = await window.evaluate(async () => ({
+      theme: (await window.shellHost.bootstrap()).libraryAppearance,
+      scope: document.querySelector('#root').dataset.appearance ?? null,
+      write: (await window.shellHost.library.setAppearance({ id: 'nav.size', value: 20 })).ok,
+    }));
+    assert.deepEqual(result, { theme: null, scope: null, write: false });
+    await assert.rejects(fs.access(path.join(qa, role, 'data', 'library-appearance.json')), {
+      code: 'ENOENT',
+    });
+  } finally {
+    await sibling.close();
+  }
+}
+try {
+  await launch();
+  const nav = page.locator('#librarySidebar nav');
+  await nav.locator('img').last().waitFor();
+  const icons = await nav.locator('img').evaluateAll(async (els) =>
+    Promise.all(
+      els.map(async (e) => {
+        await e.decode();
+        const c = document.createElement('canvas');
+        c.width = c.height = 128;
+        const ctx = c.getContext('2d');
+        ctx.drawImage(e, 0, 0, 128, 128);
+        return [
+          e.naturalWidth,
+          e.naturalHeight,
+          e.alt,
+          e.src,
+          ctx.getImageData(0, 0, 1, 1).data[3],
+          ctx.getImageData(64, 64, 1, 1).data[3],
+        ];
+      }),
+    ),
+  );
+  assert.equal(new Set(icons.map((x) => x[3])).size, 3);
+  for (const [w, h, alt, src, corner, center] of icons) {
+    assert.deepEqual([w, h, alt, corner, center], [128, 128, '', 0, 255]);
+    assert.match(src, /\/assets\/[^/]+\.png$/);
+  }
+  await button('HISTORY').press('Enter');
+  await page.locator('#workspace2:visible').waitFor();
+  await capture('sidebar');
+  await button('SETTING').click();
+  assert.equal(await page.locator('[data-setting-section]').count(), 5);
+  assert.equal(await page.locator('[data-setting-section-body]:visible').count(), 0);
+  await button('GRID THUMBNAIL').click();
+  const increment = button('INCREASE HORIZONTAL');
+  await increment.click();
+  const count = await page.locator('output[aria-label="HORIZONTAL"]').innerText();
+  await button('GRID THUMBNAIL').click();
+  await button('FONT SIZE').click();
+  let font = page.locator('[data-editor=font]');
+  const definitions = (await page.evaluate(() => window.shellHost.bootstrap())).libraryAppearance
+    .roles;
+  const fontCount = await font.getByRole('group').count();
+  const fonts = definitions.filter((role) => role.defaults.size !== undefined);
+  assert.equal(fontCount, fonts.length);
+  for (const role of fonts) {
+    await font.getByRole('group', { name: role.label, exact: true }).locator('output').focus();
+    await css(
+      `[data-preview-for="${role.id}.size"] [data-sample~="${role.id}"]`,
+      'font-size',
+      `${role.defaults.size}px`,
+    );
+  }
+  await button('Increase Sidebar labels').click();
+  await css('#librarySidebar nav button', 'font-size', '19px');
+  await css('[data-editor=font] [data-sample=nav]', 'font-size', '19px');
+  await capture('fonts');
+  await button('Increase Chapter names').click();
+  await css('[data-editor=font] [data-sample="chapterRow"]', 'font-size', '14px');
+  await button('FONT SIZE').click();
+  await button('COLORS').click();
+  const colors = page.locator('[data-editor=color]');
+  const colorCount = definitions.reduce(
+    (n, r) => n + Object.values(r.defaults).filter((v) => typeof v === 'string').length,
+    0,
+  );
+  assert.equal(await colors.locator('[data-swatch]').count(), colorCount);
+  for (const role of definitions) {
+    const field = Object.keys(role.defaults).find((f) => f !== 'size');
+    if (!field) continue;
+    await colors.locator(`[data-edit-key="${role.id}.${field}"] output`).focus();
+    await colors
+      .locator(`[data-preview-for="${role.id}.${field}"] [data-sample~="${role.id}"]`)
+      .first()
+      .waitFor();
+  }
+  await color('Sidebar surface · Background', '#ecf1f6');
+  await css('#librarySidebar', 'background-color', 'rgb(236, 241, 246)');
+  await capture('badges-light');
+  await colors.getByRole('button', { name: 'Use default' }).click();
+  await css('#librarySidebar', 'background-color', 'rgb(54, 26, 38)');
+  await color('Thumbnail · Selection outline', '#b545e1');
+  await color('Alternate rows · Background', '#654321');
+  await color('Group and filter popup · Backdrop', '#9070ab');
+  const alpha = colors.getByRole('slider');
+  await alpha.focus();
+  await alpha.press('Home');
+  await page.waitForFunction(
+    () =>
+      document.querySelector('[data-editor=color] .appearance-opacity output')?.textContent ===
+      '0%',
+  );
+  await alpha.press('PageUp');
+  await page.waitForFunction(() => {
+    const v = Number(document.querySelector('[data-editor=color] input[type=range]').value);
+    return v > 0 && v < 255;
+  });
+  await capture('colors');
+  const saved = (await page.evaluate(() => window.shellHost.bootstrap())).libraryAppearance.snapshot
+    .values;
+  await button('LIBRARY').click();
+  const cover = page.locator('[data-thumbnail-grid] button').first();
+  await cover.click();
+  assert.match(await cover.evaluate((el) => getComputedStyle(el).boxShadow), /181, 69, 225/);
+  await button('FILTER').click();
+  const backdrop = await page
+    .locator('dialog')
+    .evaluate((el) => getComputedStyle(el, '::backdrop').backgroundColor);
+  assert.match(backdrop, /144, 112, 171/);
+  await page.locator('dialog').press('Escape');
+  await page.getByRole('combobox', { name: 'SORT' }).press('Alt+ArrowDown');
+  await page.waitForFunction(() => document.querySelector('select').matches(':open'));
+  await page.keyboard.press('Escape');
+  await cover.dblclick();
+  await css('[data-table-scroll] tbody tr:first-child td', 'font-size', '14px');
+  await css('[data-table-scroll] tbody tr:nth-child(2)', 'background-color', 'rgb(101, 67, 33)');
+  await css('[data-table-scroll] th button', 'font-size', '13px');
+  await button('SETTING').click();
+  await button('GRID THUMBNAIL').click();
+  assert.equal(await page.locator('output[aria-label="HORIZONTAL"]').innerText(), count);
+  await button('GRID THUMBNAIL').click();
+  await app.close();
+  app = undefined;
+  await launch();
+  await css('#librarySidebar nav button', 'font-size', '19px');
+  assert.deepEqual(
+    (await page.evaluate(() => window.shellHost.bootstrap())).libraryAppearance.snapshot.values,
+    saved,
+  );
+  await button('FONT SIZE').click();
+  font = page.locator('[data-editor=font]');
+  await font.getByRole('group', { name: 'Sidebar labels', exact: true }).locator('output').focus();
+  await font.getByRole('button', { name: 'Use default' }).click();
+  await css('#librarySidebar nav button', 'font-size', '18px');
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(720, 500));
+  await page.getByRole('separator', { name: 'Resize sidebar' }).press('End');
+  await page.waitForFunction(
+    () => document.querySelector('#librarySidebar').getBoundingClientRect().width === 420,
+  );
+  const [left, right] = await font
+    .locator(':scope > div')
+    .evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON()));
+  assert.ok(right.top >= left.bottom - 1);
+  await capture('narrow');
+  await app.evaluate(({ screen, BrowserWindow }) => {
+    const b = BrowserWindow.getAllWindows()[0].getContentBounds();
+    screen.getCursorScreenPoint = () => ({ x: b.x + 40, y: b.y + 1 });
+  });
+  await button('Collapse sidebar').click();
+  await page.locator('[data-sidebar-mode=collapsed]').waitFor();
+  assert.equal(await page.locator('#librarySidebar nav img').count(), 3);
+  await app.evaluate(({ screen, BrowserWindow }) => {
+    const b = BrowserWindow.getAllWindows()[0].getContentBounds();
+    screen.getCursorScreenPoint = () => ({ x: b.x + 40, y: b.y + 300 });
+  });
+  await button('HISTORY').press('Enter');
+  await page.locator('#workspace2:visible').waitFor();
+  await capture('rail');
+  assert.deepEqual(await page.evaluate(() => window.shellDev.records()), []);
+  if (portable) {
+    await verifySiblingIsolation('reader');
+    await verifySiblingIsolation('downloader');
+  }
+  console.log({
+    verdict: 'PASS',
+    fontCount,
+    colorCount,
+    icons: icons.length,
+    evidence,
+  });
+} catch (error) {
+  if (page && !page.isClosed()) {
+    await capture('failure').catch(() => {});
+    console.error(
+      await page
+        .locator('[data-setting-section-header]')
+        .evaluateAll((els) =>
+          els.map((el) => [
+            el.textContent,
+            el.getAttribute('aria-expanded'),
+            el.getBoundingClientRect().y,
+          ]),
+        ),
+    );
+  }
+  throw error;
+} finally {
+  if (app) await app.close();
+  await fs.rm(qa, { recursive: true, force: true });
+  await fs.rm(scratch, { recursive: true, force: true });
+  if (portable && !(await fs.readdir(path.dirname(qa))).length) await fs.rmdir(path.dirname(qa));
+}

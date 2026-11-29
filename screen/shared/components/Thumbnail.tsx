@@ -47,6 +47,6 @@ export default function Thumbnail({
       sx={{ ...sx, cursor: 'pointer' }}
     />
   ) : (
-    <Box aria-hidden="true" data-thumbnail sx={sx} />
+    <Box aria-hidden="true" data-thumbnail data-selected={selected || undefined} sx={sx} />
   );
 }

@@ -9,6 +9,7 @@ import type { TitleScreenConfig } from '@ui/screen/TitleScreen.tsx';
 import type { WorkspaceScreenNavigation } from '@ui/WorkspaceFrame.tsx';
 import { createLayoutModePort } from '@logic/AreaLayoutState.ts';
 import { createLibraryCollectionPorts } from '@logic/LibraryCollectionPorts.ts';
+import { createAppearancePorts } from '@logic/LibraryAppearancePorts.ts';
 import { createRequest, createState } from '@logic/ParentConnections.ts';
 import {
   gridCommandContract,
@@ -27,6 +28,7 @@ import {
 // CONFIG AND CONTRACT — workspace identity and placement relays, without selection policy.
 export const createLibraryBodyPorts = () => ({
   ...createLibraryCollectionPorts(),
+  ...createAppearancePorts(),
   layoutMode: createLayoutModePort(),
   activeWorkspace: createActiveWorkspacePort(),
   openWorkspaceHome: createWorkspaceHomePort(),

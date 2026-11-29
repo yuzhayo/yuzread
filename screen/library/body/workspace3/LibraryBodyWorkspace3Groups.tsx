@@ -163,7 +163,7 @@ export default function LibraryBodyWorkspace3Groups({
             ))}
           </tbody>
         </table>
-        {!collection?.groups.length && <span>{labels.empty}</span>}
+        {!collection?.groups.length && <span data-empty-message>{labels.empty}</span>}
       </div>
     </div>
   );

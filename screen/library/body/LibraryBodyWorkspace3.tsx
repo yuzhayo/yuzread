@@ -20,6 +20,9 @@ import type {
 } from './workspace3/LibraryBodyWorkspace3GridThumbnail.tsx';
 import { boundsStyle } from '@logic/Appearance.ts';
 import { useSyncExternalStore } from 'react';
+import LibraryBodyWorkspace3Appearance from './workspace3/LibraryBodyWorkspace3Appearance.tsx';
+import { hasAppearancePorts } from '@logic/LibraryAppearancePorts.ts';
+import type { AppearancePorts } from '@logic/LibraryAppearancePorts.ts';
 import { hasCollectionPorts } from '@logic/LibraryCollectionPorts.ts';
 import type { LibraryCollectionPorts } from '@logic/LibraryCollectionPorts.ts';
 import type { LibraryCollectionSettingsProps } from './LibraryBodyContract.ts';
@@ -45,6 +48,8 @@ interface Workspace3Config extends WorkspaceFrameConfig {
   settingSection: SettingScreenSectionCardConfig;
   pathSection: SettingScreenSectionCardConfig;
   groupSection: SettingScreenSectionCardConfig;
+  fontSection: SettingScreenSectionCardConfig;
+  colorSection: SettingScreenSectionCardConfig;
   groupEditorButtonWidthPx: number;
   collectionLabels: LibraryCollectionSettingsProps['labels'];
   gridControls: GridControlsConfig;
@@ -63,7 +68,13 @@ function validateConfig(config: ResolvedConfig, report: ConfigReport): config is
   const frame = validateWorkspaceFrame(config, report);
   const area = validBounds(config.cardArea);
   const parts = hasParts(config, cardParts);
-  const sections = [config.settingSection, config.pathSection, config.groupSection];
+  const sections = [
+    config.settingSection,
+    config.pathSection,
+    config.groupSection,
+    config.fontSection,
+    config.colorSection,
+  ];
   const section =
     sections.every(isSettingScreenSectionCardConfig) &&
     new Set(sections.map((s) => s.id)).size === sections.length;
@@ -99,7 +110,11 @@ function validateConfig(config: ResolvedConfig, report: ConfigReport): config is
 function LibraryBodyWorkspace3({
   config,
   input,
-}: ChildProps<Workspace3Config, WorkspaceFrameInput & GridControlsInput & LibraryCollectionPorts>) {
+}: ChildProps<
+  Workspace3Config,
+  WorkspaceFrameInput & GridControlsInput & LibraryCollectionPorts & AppearancePorts
+>) {
+  const theme = useSyncExternalStore(input.appearance.subscribe, input.appearance.getSnapshot);
   const result = useSyncExternalStore(input.collection.subscribe, input.collection.getSnapshot);
   const settings = {
     collection: result?.ok ? result.collection : null,
@@ -137,6 +152,28 @@ function LibraryBodyWorkspace3({
             buttonWidthPx={config.groupEditorButtonWidthPx}
           />
         </SettingScreenSectionCard>
+        {(['font', 'color'] as const).map((kind) => (
+          <SettingScreenSectionCard
+            key={kind}
+            config={kind === 'font' ? config.fontSection : config.colorSection}
+            parts={config.parts}
+          >
+            {() =>
+              theme ? (
+                <LibraryBodyWorkspace3Appearance
+                  kind={kind}
+                  data={theme}
+                  change={input.changeAppearance.request}
+                  parts={config.parts}
+                  height={config.gridControls.buttonSizePx}
+                  gap={config.gridControls.gapPx}
+                />
+              ) : (
+                <span role="alert">Library appearance unavailable</span>
+              )
+            }
+          </SettingScreenSectionCard>
+        ))}
       </div>
     </WorkspaceFrame>
   );
@@ -155,15 +192,23 @@ export const child = defineChild(
       'gridControls',
       'pathSection',
       'groupSection',
+      'fontSection',
+      'colorSection',
+      'appearanceRoles',
       'groupEditorButtonWidthPx',
       'collectionLabels',
     ],
     partKeys: cardParts,
   },
-  (value): value is WorkspaceFramePorts & GridPorts & LibraryCollectionPorts =>
-    acceptsWorkspaceFrame(value) && hasGridPorts(value) && hasCollectionPorts(value),
+  (value): value is WorkspaceFramePorts & GridPorts & LibraryCollectionPorts & AppearancePorts =>
+    acceptsWorkspaceFrame(value) &&
+    hasGridPorts(value) &&
+    hasCollectionPorts(value) &&
+    hasAppearancePorts(value),
   (ports, report) => ({
     ...workspaceFrameInput(ports, report),
+    appearance: ports.appearance,
+    changeAppearance: ports.changeAppearance,
     gridState: ports.gridState,
     collection: ports.collection,
     changeCollection: ports.changeCollection,

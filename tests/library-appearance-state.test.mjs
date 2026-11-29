@@ -1,0 +1,60 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { createLibraryAppearanceState } from '../electron-built/library/LibraryAppearanceState.cjs';
+import { libraryAppearanceCatalog } from '../electron-built/library/LibraryAppearanceCatalog.cjs';
+
+test('Library theme derives shipped defaults and persists only valid committed overrides', async () => {
+  const read = async (f) => JSON.parse(await fs.readFile(f, 'utf8'));
+  const config = await read('screen/library/config.json');
+  config.presets = { ...(await read('screen/config.json')).presets, ...config.presets };
+  config.window = await read('electron/library/config.json');
+  const roles = libraryAppearanceCatalog(config);
+  assert.equal(roles.find((r) => r.id === 'nav').defaults.size, 18);
+  assert.equal(roles.find((r) => r.id === 'browseCover').defaults.ring, '#8eb8fb');
+  const temp = path.resolve('.agents-temp');
+  await fs.mkdir(temp, { recursive: true });
+  const dir = await fs.mkdtemp(path.join(temp, 'appearance-state-'));
+  const file = path.join(dir, 'library-appearance.json');
+  try {
+    const store = await createLibraryAppearanceState(dir, roles);
+    assert.deepEqual(store.snapshot().values, {});
+    await Promise.all([
+      store.change({ id: 'nav.size', step: 1 }),
+      store.change({ id: 'nav.size', step: 1 }),
+      store.change({ id: 'dialog.backdrop', value: '#12345680' }),
+    ]);
+    assert.deepEqual(store.snapshot().values, { 'nav.size': 20, 'dialog.backdrop': '#12345680' });
+    await Promise.all([
+      store.change({ id: 'dialog.backdrop', alpha: 80 }),
+      store.change({ id: 'dialog.backdrop', rgb: '#abcdef' }),
+    ]);
+    assert.equal(store.snapshot().values['dialog.backdrop'], '#abcdef50');
+    for (const edit of [
+      { id: 'nav.size', value: 400 },
+      { id: 'nav.size', value: 15.5 },
+      { id: 'dialog.backdrop', value: 'url(no)' },
+      { id: 'bad.id', value: 15 },
+      { id: 'window.fill', value: '#00000000' },
+    ])
+      assert.equal((await store.change(edit)).ok, false);
+    const restored = await createLibraryAppearanceState(dir, roles);
+    assert.deepEqual(restored.snapshot().values, store.snapshot().values);
+    await restored.change({ id: 'nav.size', value: null });
+    assert.deepEqual((await read(file)).values, { 'dialog.backdrop': '#abcdef50' });
+    await fs.rename(file, file + '.saved');
+    await fs.mkdir(file);
+    assert.equal((await restored.change({ id: 'nav.size', step: 1 })).ok, false);
+    assert.equal(restored.snapshot().values['nav.size'], undefined);
+    await fs.rmdir(file);
+    assert.ok((await restored.change({ id: 'nav.size', step: 1 })).ok);
+    await fs.writeFile(file, '{"version":99}');
+    const future = await createLibraryAppearanceState(dir, roles);
+    assert.ok(future.snapshot().error);
+    assert.equal((await future.change({ id: 'nav.size', step: 1 })).ok, false);
+    assert.equal(await fs.readFile(file, 'utf8'), '{"version":99}');
+  } finally {
+    await fs.rm(dir, { recursive: true, force: true });
+  }
+});

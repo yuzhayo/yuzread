@@ -32,7 +32,7 @@ export default function SettingScreenSectionCard({
 }: {
   config: SettingScreenSectionCardConfig;
   parts: SettingScreenSectionCardParts;
-  children?: ReactNode;
+  children?: ReactNode | (() => ReactNode);
 }) {
   const bodyId = useId();
   const [expanded, setExpanded] = useState(config.expanded);
@@ -85,7 +85,7 @@ export default function SettingScreenSectionCard({
           minHeight: 0,
         }}
       >
-        {children}
+        {typeof children === 'function' ? expanded && children() : children}
       </Box>
     </Box>
   );

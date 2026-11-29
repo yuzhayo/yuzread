@@ -13,12 +13,15 @@ import type { WorkspaceRegistration, WorkspaceResult } from '@logic/WorkspacePor
 import { errorText, finite, isId, isObject, validBounds } from '@logic/VisualConfig.ts';
 import type { Bounds } from '@logic/VisualConfig.ts';
 
-// CONFIG AND CONTRACT — entries, markers and relative arrangement belong to JSON.
+import LibrarySidebarBadge, { isLibraryBadge } from '../shared/components/LibrarySidebarBadge.tsx';
+import type { LibraryBadge } from '../shared/components/LibrarySidebarBadge.tsx';
+// CONFIG AND CONTRACT — older declarations can still supply a text marker instead of a badge.
 export interface LibrarySidebarEntry {
   id: string;
   workspaceId: string;
   label: string;
-  marker: string;
+  marker?: string;
+  icon?: LibraryBadge;
   bounds: Bounds;
 }
 export interface LibrarySidebarNavigationConfig extends ResolvedConfig {
@@ -35,8 +38,8 @@ const entry = (value: unknown): value is LibrarySidebarEntry =>
   isId(value.workspaceId) &&
   typeof value.label === 'string' &&
   Boolean(value.label.trim()) &&
-  typeof value.marker === 'string' &&
-  Boolean(value.marker.trim()) &&
+  ((value.icon === undefined && typeof value.marker === 'string' && !!value.marker.trim()) ||
+    (value.marker === undefined && isLibraryBadge(value.icon))) &&
   validBounds(value.bounds);
 export function validateNavigation(
   config: ResolvedConfig,
@@ -256,6 +259,10 @@ export default function LibrarySidebarNavigation({
               ...configuredSx(config.parts.entry),
               ...(selected ? configuredSx(config.parts.entry, 'active') : {}),
               ...boundsStyle(item.bounds),
+              ...(item.icon && {
+                height: `max(${item.bounds.height}%,var(--yr-nav-size,18px))`,
+                top: `max(${item.bounds.y}%,calc(var(--yr-nav-size,18px) * ${item.bounds.height ? item.bounds.y / item.bounds.height : 0}))`,
+              }),
               position: 'absolute',
             }}
           >
@@ -267,10 +274,11 @@ export default function LibrarySidebarNavigation({
                 alignItems: 'center',
                 justifyContent: 'center',
                 flexShrink: 0,
+                height: '100%',
                 width: `${collapsed ? 100 : config.markerWidth}%`,
               }}
             >
-              {item.marker}
+              {item.icon ? <LibrarySidebarBadge icon={item.icon} /> : item.marker}
             </Box>
             {!collapsed && (
               <Box

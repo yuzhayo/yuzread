@@ -1,8 +1,6 @@
 import { useId, useSyncExternalStore } from 'react';
 import type { CSSProperties } from 'react';
-import Box from '@mui/material/Box';
-import ActionButton from '@ui/ActionButton.tsx';
-import { configuredSx } from '@logic/Appearance.ts';
+import LibraryNumberRow from '../../shared/components/LibraryNumberRow.tsx';
 import { isNamedRecord } from '@logic/ConfigValidation.ts';
 import type { ResolvedPart } from '@logic/ConfigValidation.ts';
 import { finite, isColor, isObject } from '@logic/VisualConfig.ts';
@@ -80,45 +78,19 @@ export default function LibraryBodyWorkspace3GridThumbnail({
     up: GridCommand,
   ) {
     return (
-      <div
-        role="group"
-        aria-label={label}
-        aria-disabled={locked}
-        style={{
-          display: 'grid',
-          gridColumn: '1 / -1',
-          gridTemplateColumns: 'subgrid',
-          minHeight: buttonSizePx,
-          opacity: locked ? parts.gridButton.visual.states?.disabled?.geometry?.opacity : 1,
-        }}
-      >
-        <span style={labelStyle}>{label}</span>
-        <div style={{ containerType: 'size' }}>
-          <ActionButton
-            icon="remove"
-            config={parts.gridButton}
-            label={`${labels.decrease} ${label}`}
-            disabled={locked || value === 1}
-            onClick={() => void input.send(down)}
-          />
-        </div>
-        <Box
-          component="output"
-          aria-label={label}
-          sx={{ ...configuredSx(parts.gridValue), minWidth: 0 }}
-        >
-          {value ?? '–'}
-        </Box>
-        <div style={{ containerType: 'size' }}>
-          <ActionButton
-            icon="add"
-            config={parts.gridButton}
-            label={`${labels.increase} ${label}`}
-            disabled={locked || value === maximum}
-            onClick={() => void input.send(up)}
-          />
-        </div>
-      </div>
+      <LibraryNumberRow
+        label={label}
+        value={value ?? '–'}
+        labelStyle={labelStyle}
+        parts={parts}
+        minHeight={buttonSizePx}
+        decrease={labels.decrease}
+        increase={labels.increase}
+        disabled={locked}
+        atMin={value === 1}
+        atMax={value === maximum}
+        onStep={(step) => void input.send(step < 0 ? down : up)}
+      />
     );
   }
   return (
@@ -143,7 +115,7 @@ export default function LibraryBodyWorkspace3GridThumbnail({
       >
         {stepper(labels.horizontal, grid?.columns, grid?.maxColumns, 'removeColumn', 'addColumn')}
         {stepper(labels.vertical, grid?.rows, grid?.maxRows, 'removeRow', 'addRow')}
-        <span id={autoLabelId} style={labelStyle}>
+        <span data-step-label id={autoLabelId} style={labelStyle}>
           {labels.autoFill}
         </span>
         <div style={{ display: 'grid', gridColumn: '2 / -1', minHeight: buttonSizePx }}>

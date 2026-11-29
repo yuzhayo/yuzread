@@ -86,6 +86,29 @@ export type LibraryCollectionCommand =
   | { action: 'removeGroup'; groupId: string }
   | { action: 'membership'; titleId: string; groupId: string; included: boolean };
 export type LibraryCollectionResult = { ok: true; collection: LibraryCollection } | Failure;
+export interface LibraryAppearanceRole {
+  id: string;
+  area: string;
+  label: string;
+  sample: string;
+  maxSize: number;
+  defaults: Record<string, string | number>;
+}
+export interface LibraryAppearanceSnapshot {
+  revision: number;
+  values: Record<string, string | number>;
+  error: string;
+}
+export interface LibraryAppearanceData {
+  roles: LibraryAppearanceRole[];
+  snapshot: LibraryAppearanceSnapshot;
+}
+export type LibraryAppearanceChange =
+  | { id: string; value: string | number | null }
+  | { id: string; step: 1 | -1 }
+  | { id: string; rgb: string }
+  | { id: string; alpha: number };
+export type LibraryAppearanceResult = { ok: true; snapshot: LibraryAppearanceSnapshot } | Failure;
 export type WindowOperation = 'minimize' | 'restoreDefault' | 'toggleMaximize' | 'close';
 export type WindowActionResult = { ok: true; state: WindowState } | Failure;
 export interface PageMetadata {
@@ -208,6 +231,7 @@ export interface BootstrapData {
   readerPreferences: ReaderPreferenceSnapshot;
   libraryLayout: LibraryLayoutSnapshot;
   libraryCollection: LibraryCollectionResult | null;
+  libraryAppearance: LibraryAppearanceData | null;
   scrollAnywhere: ReaderScrollAnywhereState;
   externalOpenRevision: number;
   windowState: WindowState;
@@ -219,6 +243,10 @@ export interface BootstrapData {
 }
 export type BootstrapResult = BootstrapData | Failure;
 export interface InvokeChannels {
+  'library:appearance': {
+    args: [change: LibraryAppearanceChange];
+    result: LibraryAppearanceResult;
+  };
   'shell:bootstrap': { args: []; result: BootstrapResult };
   'shell:window-action': { args: [operation: WindowOperation]; result: WindowActionResult };
   'shell:diagnostics': { args: [records: DiagnosticRecord[]]; result: Result };
@@ -266,6 +294,7 @@ export interface ShellHost {
   onWindowState(callback: (state: WindowState) => void): () => void;
   onSectionHover(callback: (sections: string[]) => void): () => void;
   library: {
+    setAppearance(change: LibraryAppearanceChange): Promise<LibraryAppearanceResult>;
     setLayout(layout: LibraryLayoutSnapshot): Promise<Result>;
     changeCollection(command: LibraryCollectionCommand): Promise<LibraryCollectionResult>;
   };

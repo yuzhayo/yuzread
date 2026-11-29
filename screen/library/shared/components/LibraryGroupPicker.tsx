@@ -94,11 +94,9 @@ export default function LibraryGroupPicker({
             maxHeight: '80vh',
             overflowY: 'auto',
             margin: 'auto',
-            boxShadow: '0 8px 28px #0008',
             '& > *': { flexShrink: 0 },
             '& > button, & > label': { minHeight: '34px', overflowWrap: 'anywhere' },
             '& > label': { display: 'flex', alignItems: 'center', gap: '6px' },
-            '&::backdrop': { background: 'rgba(0,0,0,.45)' },
           }}
         >
           <strong id={heading}>{label}</strong>
@@ -110,7 +108,7 @@ export default function LibraryGroupPicker({
               onClick={() => choose(null)}
             />
           )}
-          {!groups.length && <span>{empty}</span>}
+          {!groups.length && <span data-empty-message>{empty}</span>}
           {groups.map((group) =>
             choice.mode === 'filter' ? (
               <LibraryButton

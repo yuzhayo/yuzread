@@ -24,6 +24,8 @@ import {
   libraryDemoCapacity,
 } from './library/LibraryCollectionState.cjs';
 import { chooseLibraryFolder } from './library/LibraryFolderPicker.cjs';
+import { libraryAppearanceCatalog } from './library/LibraryAppearanceCatalog.cjs';
+import { createLibraryAppearanceState } from './library/LibraryAppearanceState.cjs';
 import {
   assertPortableDependencies,
   detectPortableRuntime,
@@ -64,6 +66,7 @@ const channels = [
   'shell:startup-error',
   'library:layout',
   'library:collection',
+  'library:appearance',
   'reader:open',
   'reader:external-open',
   'reader:open-file',
@@ -141,6 +144,7 @@ let reader: ReturnType<typeof createCbzReader> | undefined;
 let preferences: ReturnType<typeof createReaderPreferences> | undefined;
 let libraryLayout: ReturnType<typeof createLibraryLayoutState> | undefined;
 let collectionStore: Awaited<ReturnType<typeof createLibraryCollectionState>> | undefined;
+let appearanceStore: Awaited<ReturnType<typeof createLibraryAppearanceState>> | undefined;
 let scrollAnywhere: ReturnType<typeof createReaderGlobalWheel> | undefined;
 let quitting = false;
 
@@ -195,7 +199,21 @@ else {
               libraryDemoCapacity(screenConfig),
             )
           : undefined;
-      const currentWindow = createAppWindow(root, config.window, application, portable === null);
+      const roles = application.id === 'library' ? libraryAppearanceCatalog(config) : [];
+      appearanceStore =
+        application.id === 'library'
+          ? await createLibraryAppearanceState(app.getPath('userData'), roles)
+          : undefined;
+      const appearance = appearanceStore;
+      const startupFill = appearance?.snapshot().values['window.fill'];
+      const currentWindow = createAppWindow(
+        root,
+        typeof startupFill === 'string'
+          ? { ...config.window, background: startupFill }
+          : config.window,
+        application,
+        portable === null,
+      );
       window = currentWindow;
       const archive =
         application.id === 'reader'
@@ -248,6 +266,7 @@ else {
           readerPreferences: currentPreferences?.snapshot() ?? { version: 1, values: {} },
           libraryLayout: currentLibraryLayout?.snapshot() ?? defaultLibraryLayout,
           libraryCollection: collectionStore?.snapshot() ?? null,
+          libraryAppearance: appearance ? { roles, snapshot: appearance.snapshot() } : null,
           scrollAnywhere: currentScrollAnywhere?.snapshot() ?? {
             enabled: false,
             active: false,
@@ -262,6 +281,22 @@ else {
           inspectionRequested: development && process.argv.includes('--inspect-layout'),
         }),
         'shell:window-action': (operation: unknown) => native.activate(operation),
+        'library:appearance': async (change: unknown) => {
+          if (!appearance) return { ok: false, error: 'Appearance is available only in Library' };
+          const reply = await appearance.change(change);
+          if (
+            reply.ok &&
+            isRecord(change) &&
+            change.id === 'window.fill' &&
+            !currentWindow.isDestroyed()
+          ) {
+            const background = reply.snapshot.values['window.fill'];
+            currentWindow.setBackgroundColor(
+              typeof background === 'string' ? background : config.window.background,
+            );
+          }
+          return reply;
+        },
         'library:collection': (cmd: unknown) =>
           collectionStore?.change(cmd, (folder) => chooseLibraryFolder(currentWindow, folder)) ?? {
             ok: false,
@@ -347,6 +382,7 @@ else {
         preferences?.flush(),
         libraryLayout?.flush(),
         collectionStore?.close(),
+        appearanceStore?.close(),
         scrollAnywhere?.dispose(),
       ]).finally(() => app.quit());
     }
