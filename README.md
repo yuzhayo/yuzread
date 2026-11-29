@@ -497,3 +497,13 @@ Workspaces contain only their labels; catalog behavior remains unimplemented.
 **Why:** Keep the preview simple and give the rows the full table width.
 
 **Result:** Code and configuration checks passed. Portable verification confirmed the single column, mouse and keyboard sorting, pinned header, idle fade and dragging without a gutter. Screenshot: `.runtime/library-one-column-20261129-150033/title.png`.
+
+## 2026-11-29 15:20 +07:00 - Title cover return and Section 2 controls
+
+**Summary:** Clicking the upper half of the title cover returns to Library browse. Section 2 has a full-width title and four button slots.
+
+**Done:** Placed a transparent return button over the cover's top half. Put the `Manga title` placeholder above `Open folder` and `Check updates`, with two blank disabled buttons beneath them.
+
+**Why:** The cover provides a direct way back. The title and buttons establish the layout before folder, update or catalog behavior is defined.
+
+**Result:** Code checks and two focused configuration tests passed. A packaged check verified both cover halves, pointer and keyboard return, four-button geometry and fixed spacing at default and minimum window sizes. All seven persistent files kept their hashes. Screenshot: `.runtime/library-title-actions-20261129-151733/title.png`.

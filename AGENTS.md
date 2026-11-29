@@ -6,13 +6,13 @@ must not have to retell the project history to each agent.
 
 ## Workspace checkpoint
 
-- **Last documentation update:** 2026-11-29 15:03 +07:00
-- **Documented implementation HEAD:** `4de3ee1ddfcf411ea38a7d8c591ec8f8f916b4db`
-- **Commit time:** 2026-11-29T15:03:05+07:00
-- **Commit subject:** `feat: simplify the chapter table to one column with overlay scrolling`
+- **Last documentation update:** 2026-11-29 15:20 +07:00
+- **Documented implementation HEAD:** `a241f868ceb4d1f7f02343e53978ed441ea7993a`
+- **Commit time:** 2026-11-29T15:20:35+07:00
+- **Commit subject:** `feat: return from the title cover and lay out the manga title and buttons`
 - **Branch/upstream:** `main` → `origin/main`
-- **Previous baseline:** `d8bee43` (docs) / `0af9058` (previous implementation)
-- **Relationship:** Library's title screen now has a single chapter-name column and an auto-hiding scrollbar.
+- **Previous baseline:** `b889a43` (docs) / `4de3ee1` (previous implementation)
+- **Relationship:** The title cover returns to browse from its upper half. Section 2 displays the manga title and four button slots.
 
 Required preflight:
 
@@ -340,12 +340,17 @@ the **Current unfinished work** section below.
   percentages in `columnSplit` and has no fixed pixel cap.
 - Title `spacingPx: 12` applies to the child edges on both axes: 12 px at each outside
   edge, 6 px per side at the horizontal and vertical joins. The visible Section 1 cover
-  uses `fit="contain"`. Section 2 reserves the aligned content area and remains empty.
+  uses `fit="contain"`. A transparent, keyboard-accessible button covers only its top half;
+  activation closes the nested screen and focuses the Library workspace. The bottom half has no action.
+- Section 2 uses the same aligned content area for the full-width `Manga title` placeholder
+  heading and two rows of equal-sized `LibraryButton` controls. `Open folder` and `Check updates`
+  are UI-only. Two null labels in the lower row reserve blank, disabled buttons. Title text,
+  labels, visuals and the 6 px gap are declared in `screen/library/config.json`.
+  Default- and minimum-size portable checks and screenshot: `.runtime/library-title-actions-20261129-151733/`.
 - Section 3 has a UI-only table of sample chapters with one `Chapter name` column. Its
   plain, pinned header toggles alphabetical order; only `aria-sort` changes. A thin
   draggable scrollbar overlays the rows and fades when idle, without reserving width.
   Portable sorting, header bounds, idle fade and drag: `.runtime/library-one-column-20261129-150033/`.
-  `LibraryButton.tsx` is a separate Library text button; its placement has not been defined.
 - The browse thumbnail keeps one fixed 3:4 shape at every window size. The `thumbnail` part
   declares `{ "width": 30, "height": 40 }`, and that pair is both the size cap and
   the shape: the component renders `width: min(30cqw, 30cqh)` with
@@ -433,7 +438,8 @@ still uses `portable/Yuzread/data/reader/`.
 - A physical outside-window wheel gesture in the portable product is still the
   operator's confirmation step; the automated check covers the helper-to-reader
   direction contract, not the physical mouse.
-- Title Section 2 remains empty; Section 3's preview rows have no catalog connection. Cover artwork and catalog/business behavior have not been defined.
+- The lower cover action, the two blank buttons, folder/update commands, actual manga title and artwork,
+  and Section 3's catalog data have not been defined.
   The sidebar provides the return to the workspace. Workspace 2 is heading-only;
   the contents of Workspace 3's Setting card have not been defined.
 - Downloader acquisition/business behavior is not implemented.
@@ -540,8 +546,8 @@ C:\Apps\yuzread\
 │   │   │   ├── screen\
 │   │   │   │   ├── TitleScreen.tsx        Discover, validate and place the configured sections.
 │   │   │   │   └── title-screen\
-│   │   │   │       ├── TitleScreenSection1.tsx Center the display-only cover inside its inset.
-│   │   │   │       ├── TitleScreenSection2.tsx Lower-left placeholder child.
+│   │   │   │       ├── TitleScreenSection1.tsx Center the cover and place its invisible upper-half return control.
+│   │   │   │       ├── TitleScreenSection2.tsx Place the full-width title above two rows of buttons.
 │   │   │   │       └── TitleScreenSection3.tsx Host the table inside the right section's insets.
 │   │   │   ├── Thumbnail.tsx              Fixed-shape cover, optionally an accessible button.
 │   │   │   ├── WindowControlButtons.tsx   Render caption buttons using the owner's state/actions.
@@ -594,7 +600,7 @@ C:\Apps\yuzread\
 │   │   ├── .gitkeep                       Repository marker; no runtime behavior.
 │   │   ├── config.json                    Library local screen plan.
 │   │   ├── shared/components/
-│   │   │   ├── LibraryButton.tsx          Reusable text button; no assigned location or action.
+│   │   │   ├── LibraryButton.tsx          Configured Library button used for the four Section 2 slots.
 │   │   │   └── SettingScreenSectionCard.tsx Library-owned collapsible card with an optional body.
 │   │   ├── body\
 │   │   │   ├── LibraryBody.tsx            Workspace parent: discovery, subscriptions and relay.
