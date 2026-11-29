@@ -567,3 +567,13 @@ Workspaces contain only their labels; catalog behavior remains unimplemented.
 **Why:** The requested outline encloses the whole label without styling the letters or turning the label into a button.
 
 **Result:** Code checks and portable verification passed. All three label clicks left the grid unchanged, and the cells aligned with their controls at normal and minimum sizes. Screenshot: `.runtime/grid-preview-1795946604506-portable/setting.png`.
+
+## 2026-11-29 17:18 +07:00 - Every Library cover opens its own title
+
+**Summary:** Every generated cover in Workspace 1 opens the title screen by click, Enter or Space. The Settings miniature stays passive.
+
+**Done:** Each demo record has a session ID. The grid passes that ID to the workspace, which finds the record and supplies it to the title screen. A supplied name replaces the `Manga title` placeholder.
+
+**Why:** A title stays attached to its cover when it moves, and a future catalog can supply real records through the same navigation.
+
+**Result:** Development and portable checks opened all 15 covers of a 5 × 3 grid and verified their individual IDs. Auto Fill moved a cover to another row without changing its destination; restoring manual sizing brought back the original 15 IDs. Two named test records rendered the correct headings in both source orders. Code checks passed and seven portable data, log and crash files matched before and after packaging and QA. Screenshot: `.runtime/grid-preview-1795947484762-portable/selected-title.png`.

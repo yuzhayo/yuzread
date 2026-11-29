@@ -6,13 +6,13 @@ must not have to retell the project history to each agent.
 
 ## Workspace checkpoint
 
-- **Last documentation update:** 2026-11-29 17:03 +07:00
-- **Documented implementation HEAD:** `0ffcacd6aaec417fba68f558714040a5f4e33fea`
-- **Commit time:** 2026-11-29T17:03:46+07:00
-- **Commit subject:** `fix: border the grid labels instead of outlining the letters`
+- **Last documentation update:** 2026-11-29 17:18 +07:00
+- **Documented implementation HEAD:** `9f8cbcfa4781c2967550b522a50574450f0df21d`
+- **Commit time:** 2026-11-29T17:18:45+07:00
+- **Commit subject:** `feat: open each Library cover by its title identity`
 - **Branch/upstream:** `main` → `origin/main`
-- **Previous baseline:** `4efe33e` (docs) / `a1e7bb6` (previous implementation)
-- **Relationship:** Each Grid Thumbnail row label has a thin border around its cell and plain lettering.
+- **Previous baseline:** `3397694` (docs) / `0ffcacd` (previous implementation)
+- **Relationship:** Every Workspace 1 cover opens its own title record in the reusable title screen.
 
 Required preflight:
 
@@ -281,8 +281,8 @@ the **Current unfinished work** section below.
 - `Library`, `Item 2` and `Setting` open the three workspaces in the same window.
   In Workspace 1 the 9% action band meets the 91% body directly: different fills,
   no horizontal divider. The body fits a grid of 3:4 covers with 12 px perimeter padding
-  and 12 px gaps. Extra space stays on the right or bottom. Only the first demo cover opens
-  the title screen. Only Workspace 2 has a visible workspace heading.
+  and 12 px gaps. Extra space stays on the right or bottom. Every browse cover opens the title
+  screen for its record; the miniature in `Setting` is passive. Only Workspace 2 has a visible workspace heading.
 - Both panes always use the full window height. Entering the top 1% reveals the
   8%-tall draggable caption over them; leaving the full caption hides it. Its
   hidden frame takes no clicks. The hamburger toggles the sidebar; the middle
@@ -332,11 +332,15 @@ the **Current unfinished work** section below.
   a 132.36 px top offset, unchanged when the card expanded. Each sidebar row was 43.23 px
   high. Screenshots and preservation evidence: `.runtime/library-setting-spacing-20261129-135333/`.
 - `LibraryBodyWorkspace1` discovers its bands and `LibraryBodyWorkspace1View` in
-  `body/workspace1/`. Click, Enter or Space on the thumbnail opens `TitleScreen`
+  `body/workspace1/`. Click, Enter or Space on any browse cover opens `TitleScreen`
   in place of both bands. Clicking the highlighted `Library` entry returns to the
-  thumbnail in one click. Other entries open their own main views directly.
-- `WorkspaceFrame` tracks the active nested screen name for its workspace. Views
-  open screens through `navigation.openScreen` and render their own `screenId`.
+  grid in one click. Other entries open their own main views directly.
+- `LibraryBodyWorkspace1Titles.ts` supplies the session's demo records. A record gets its ID once,
+  independently of grid position. Changing density only changes which records are visible.
+  `LibraryBodyWorkspace1View` resolves the selected ID against the full collection and passes
+  that record to `TitleScreen` and its sections. A future catalog supplies its own stored IDs here.
+- `WorkspaceFrame` tracks one typed nested screen selection and clears it as a unit. Each
+  workspace owns its screen names and arguments; Library opens `{ screenId: 'title', titleId }`.
   Only the visible frame handles `openWorkspaceHome` from the sidebar. It clears
   the nested screen on reselection or departure. Reselecting an already-open main
   view keeps it mounted; the saved workspace ID and sidebar geometry are unchanged.
@@ -350,9 +354,9 @@ the **Current unfinished work** section below.
   edge, 6 px per side at the horizontal and vertical joins. The visible Section 1 cover
   uses `fit="contain"`. A transparent, keyboard-accessible button covers only its top half;
   activation closes the nested screen and focuses the Library workspace. The bottom half has no action.
-- Section 2 uses the same aligned content area for the full-width `Manga title` placeholder
-  heading and two rows of equal-sized `LibraryButton` controls. `Open folder` and `Check updates`
-  are UI-only. Two null labels in the lower row reserve blank, disabled buttons. Title text,
+- Section 2 displays the selected record's name, falling back to `Manga title` for unnamed
+  demo records, above two rows of equal-sized `LibraryButton` controls. `Open folder` and `Check updates`
+  are UI-only. Two null labels in the lower row reserve blank, disabled buttons. Placeholder text,
   labels, visuals and the 6 px gap are declared in `screen/library/config.json`.
   Default- and minimum-size portable checks and screenshot: `.runtime/library-title-actions-20261129-151733/`.
 - Section 3 has a UI-only table of sample chapters with one `Chapter name` column. Its
@@ -624,7 +628,8 @@ C:\Apps\yuzread\
 │   │   │   │   ├── LibraryBodyWorkspace1Action.tsx Configured top action band.
 │   │   │   │   ├── LibraryBodyWorkspace1Body.tsx  Render the browse grid and forward activation.
 │   │   │   │   ├── LibraryBodyWorkspace1Grid.ts  Measure the body, fit covers and own session density.
-│   │   │   │   └── LibraryBodyWorkspace1View.tsx  Map workspace navigation to browse/title content.
+│   │   │   │   ├── LibraryBodyWorkspace1Titles.ts Supply individual demo title records for the session.
+│   │   │   │   └── LibraryBodyWorkspace1View.tsx Resolve the selected title ID and switch between browse and title.
 │   │   │   └── workspace3\
 │   │   │       └── LibraryBodyWorkspace3GridThumbnail.tsx Grid controls and live preview.
 │   │   ├── sidebar\
@@ -659,7 +664,7 @@ C:\Apps\yuzread\
 │   ├── library-setting-card.mjs           Focused Setting selection, placement and card toggle assertions.
 │   ├── library-startup.mjs                Checks the native launch bounds and initial Library view.
 │   ├── library-thumbnail-grid.test.mjs    Cover geometry, limits, seeding and Auto Fill transitions.
-│   ├── library-thumbnail-grid-smoke.mjs   First-launch preview, controls, resizing and browse parity.
+│   ├── library-thumbnail-grid-smoke.mjs   Preview parity, controls, resizing and per-cover title navigation.
 │   ├── library-title-children.mjs         Fixed child-edge spacing, header sort and scroll assertions.
 │   ├── modular-area-proof.mjs             Runtime proof of automatic area/child discovery.
 │   ├── shell-proof.mjs                    Main Reader shell UI integration proof.
