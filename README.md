@@ -367,3 +367,13 @@ Workspaces contain only their labels; catalog behavior remains unimplemented.
 **Why:** The operator asked for a fixed 3:4 scale that stays stable across window sizes, with layout numbers still owned by `screen/library/config.json`.
 
 **Result:** `npm run check:code` PASS (89 production files), 91/91 unit tests, development and portable Library proofs PASS with thumbnail boxes of 175x234, 109x146 and 314x418 (all 0.750). Portable rebuilt with all seven persistent files under `data`/`logs`/`crash-dumps` keeping identical SHA-256 hashes; evidence is `.runtime/library-layout-1795895565138-development/` and `.runtime/library-layout-1795895714054-portable/`.
+
+## 2026-11-29 09:53 +07:00 - Library edge overlay and three-section title screen
+
+**Summary:** Library uses the full window height. Hovering at the top reveals its controls without moving the dashboard. Clicking the thumbnail opens a three-color title screen in Workspace 1.
+
+**Done:** The middle caption button maximizes/restores the previous bounds. The action and body bands meet directly at 9%/91%; the body has a 1.5 inset on all sides around the 3:4 thumbnail. TitleScreen is split into two equal columns: 65%/35% on the left and a single full-height section on the right. Mouse, Enter and Space open it; the sidebar remains usable.
+
+**Why:** The permanent title-bar gap and horizontal divider took space from browsing. The separate section children give future title content a place of its own without coupling the thumbnail to Library navigation.
+
+**Result:** Code checks passed for 94 production files, 93/93 unit tests passed, and development, portable and three-app window proofs passed. Four post-build package checks passed. All seven persistent files retained their names and SHA-256 hashes. Portable screenshots and measured rectangles are under `.runtime/library-layout-1795920764331-portable/`.
