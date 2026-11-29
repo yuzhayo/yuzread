@@ -6,13 +6,13 @@ must not have to retell the project history to each agent.
 
 ## Workspace checkpoint
 
-- **Last documentation update:** 2026-11-29 13:04 +07:00
-- **Documented implementation HEAD:** `60dc8c5dbe5ee9363cc1e3ce043f10449f901d91`
-- **Commit time:** 2026-11-29T13:04:13+07:00
-- **Commit subject:** `feat: add an empty section card to the Library Setting workspace`
+- **Last documentation update:** 2026-11-29 13:12 +07:00
+- **Documented implementation HEAD:** `725e98b33257be703fe6ba234fb5645885e4e618`
+- **Commit time:** 2026-11-29T13:12:39+07:00
+- **Commit subject:** `fix: reduce the Library setting card header height`
 - **Branch/upstream:** `main` → `origin/main`
-- **Previous baseline:** `e0388a4` (docs) / `deb2fb5` (previous implementation)
-- **Relationship:** the Library sidebar's `Setting` entry opens Workspace 3 with one empty section card.
+- **Previous baseline:** `6144875` (docs) / `60dc8c5` (previous implementation)
+- **Relationship:** the section card in Library's `Setting` workspace uses a shorter header.
 
 Required preflight:
 
@@ -311,6 +311,9 @@ the **Current unfinished work** section below.
   is one initially expanded `Section 1` card. Its body is empty. Its appearance, label
   and initial state are declared in `screen/library/config.json`; the collapsible frame
   is Library's own `shared/components/SettingScreenSectionCard.tsx`.
+- The Library card header uses `paddingY: 1` (1% of workspace height above and below
+  the label). At 760 px high, the header measured 33.375 px. Screenshot and measurements:
+  `.runtime/library-setting-header-20261129-131116/`.
 - The focused portable check confirmed selection, heading placement, an empty mounted body,
   mouse collapse and keyboard expansion. Screenshot and matching hashes of seven portable
   persistent files: `.runtime/library-setting-card-20261129-130253/`.

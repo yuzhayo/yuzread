@@ -447,3 +447,13 @@ Workspaces contain only their labels; catalog behavior remains unimplemented.
 **Why:** Library has its own card to fill when its settings are defined. Reader keeps its separate controls.
 
 **Result:** Code and configuration checks passed. The portable window check verified selection, placement, an empty body, click-to-collapse and Enter-to-expand. All seven persistent files kept their hashes. Screenshot: `.runtime/library-setting-card-20261129-130253/setting.png`.
+
+## 2026-11-29 13:12 +07:00 - Shorter Library section card header
+
+**Summary:** The `Section 1` header in Library's `Setting` workspace is shorter.
+
+**Done:** Reduced top and bottom padding from 5% to 1% of workspace height in the Library configuration.
+
+**Why:** The header needed less space around its label.
+
+**Result:** Code checks passed. At a 760 px window height the packaged header measured 33.375 px, with mouse collapse and keyboard expansion verified. The portable Library was reopened. Screenshot: `.runtime/library-setting-header-20261129-131116/setting.png`.
