@@ -15,9 +15,9 @@ export default function LibrarySidebarBadge({ icon }: { icon: LibraryBadge }) {
       style={{
         display: 'block',
         width: '100%',
-        height: '90%',
-        maxWidth: 36,
-        maxHeight: 36,
+        height: '80%',
+        maxWidth: 32,
+        maxHeight: 32,
         objectFit: 'contain',
       }}
     />
