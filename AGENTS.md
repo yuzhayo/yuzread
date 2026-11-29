@@ -6,13 +6,13 @@ must not have to retell the project history to each agent.
 
 ## Workspace checkpoint
 
-- **Last documentation update:** 2026-11-29 16:04 +07:00
-- **Documented implementation HEAD:** `0b4baa49814632b4fcfc2978bf167940e14a933a`
-- **Commit time:** 2026-11-29T16:04:44+07:00
-- **Commit subject:** `fix: align thumbnail grid controls with Auto Fill`
+- **Last documentation update:** 2026-11-29 16:13 +07:00
+- **Documented implementation HEAD:** `346d2841f249a4085f6536f245aadbf1219afb3b`
+- **Commit time:** 2026-11-29T16:13:47+07:00
+- **Commit subject:** `fix: put thumbnail grid labels inline with their controls`
 - **Branch/upstream:** `main` → `origin/main`
-- **Previous baseline:** `952f3a4` (docs) / `4dbcbe9` (previous implementation)
-- **Relationship:** Each Grid Thumbnail count row divides the width of Auto Fill into three equal controls.
+- **Previous baseline:** `5b9b415` (docs) / `0b4baa4` (previous implementation)
+- **Relationship:** Grid Thumbnail labels and their three controls share each row.
 
 Required preflight:
 
@@ -316,8 +316,8 @@ the **Current unfinished work** section below.
 - `Setting` uses `WorkspaceFrame` directly. `Workspace 3` is its accessible region name only.
   Its initially collapsed `Grid Thumbnail` card begins 12% down the workspace with 1.5% insets
   on each side. The left half contains horizontal/vertical count controls and the Auto Fill
-  toggle. Each label sits above its minus/value/plus row. The three cells share the available
-  width equally with the configured gaps and align to the two edges of Auto Fill. The right
+  toggle. Both rows share one label column, followed by equal-width minus, value and plus
+  cells. The complete rows align with the two edges of Auto Fill. The right
   half scales the whole browse body, including padding and unused space,
   from the same layout snapshot. The preview is available before first visiting Library.
   `screen/library/config.json` owns the labels, limits and visual parts.

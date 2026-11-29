@@ -527,3 +527,13 @@ Workspaces contain only their labels; catalog behavior remains unimplemented.
 **Why:** Use the available settings width and align both rows to the button below.
 
 **Result:** Code checks passed. Portable verification confirmed equal cell widths and gaps and matching outer edges at launch and minimum window sizes. Screenshot: `.runtime/grid-preview-1795943062314-portable/setting.png`.
+
+## 2026-11-29 16:13 +07:00 - Inline Grid Thumbnail labels
+
+**Summary:** Horizontal and Vertical each sit on the same row as their minus, value and plus controls.
+
+**Done:** Both rows share a label column and divide the remaining width equally among the three controls. Auto Fill spans all four columns.
+
+**Why:** Keep the axis name beside its controls while retaining full-width alignment.
+
+**Result:** Code checks and portable verification passed at the launch and minimum window sizes. Screenshot: `.runtime/grid-preview-1795943606117-portable/setting.png`.
