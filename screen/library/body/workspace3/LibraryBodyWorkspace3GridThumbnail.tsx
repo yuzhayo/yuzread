@@ -1,4 +1,5 @@
-import { useSyncExternalStore } from 'react';
+import { useId, useSyncExternalStore } from 'react';
+import type { CSSProperties } from 'react';
 import Box from '@mui/material/Box';
 import ActionButton from '@ui/ActionButton.tsx';
 import { configuredSx } from '@logic/Appearance.ts';
@@ -15,8 +16,16 @@ const labelKeys = [
   'increase',
   'decrease',
   'autoFill',
+  'on',
+  'off',
   'preview',
 ] as const;
+const labelStyle: CSSProperties = {
+  alignSelf: 'center',
+  minWidth: 0,
+  whiteSpace: 'normal',
+  overflowWrap: 'anywhere',
+};
 export interface GridControlsConfig {
   labels: Record<(typeof labelKeys)[number], string>;
   buttonSizePx: number;
@@ -49,6 +58,7 @@ export default function LibraryBodyWorkspace3GridThumbnail({
   input: GridControlsInput;
 }) {
   const grid = useSyncExternalStore(input.gridState.subscribe, input.gridState.getSnapshot);
+  const autoLabelId = useId();
   const { labels, buttonSizePx, gapPx } = config;
   const locked = !grid || grid.autoFill;
   function stepper(
@@ -67,11 +77,11 @@ export default function LibraryBodyWorkspace3GridThumbnail({
           display: 'grid',
           gridColumn: '1 / -1',
           gridTemplateColumns: 'subgrid',
-          height: buttonSizePx,
+          minHeight: buttonSizePx,
           opacity: locked ? parts.gridButton.visual.states?.disabled?.geometry?.opacity : 1,
         }}
       >
-        <span style={{ alignSelf: 'center' }}>{label}</span>
+        <span style={labelStyle}>{label}</span>
         <div style={{ containerType: 'size' }}>
           <ActionButton
             icon="remove"
@@ -113,18 +123,23 @@ export default function LibraryBodyWorkspace3GridThumbnail({
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: 'max-content repeat(3, minmax(0, 1fr))',
+          gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
+          gridAutoRows: '1fr',
           minWidth: 0,
-          alignContent: 'center',
+          alignSelf: 'center',
           gap: gapPx,
         }}
       >
         {stepper(labels.horizontal, grid?.columns, grid?.maxColumns, 'removeColumn', 'addColumn')}
         {stepper(labels.vertical, grid?.rows, grid?.maxRows, 'removeRow', 'addRow')}
-        <div style={{ display: 'grid', gridColumn: '1 / -1', minHeight: buttonSizePx }}>
+        <span id={autoLabelId} style={labelStyle}>
+          {labels.autoFill}
+        </span>
+        <div style={{ display: 'grid', gridColumn: '2 / -1', minHeight: buttonSizePx }}>
           <LibraryButton
             part={parts.gridButton}
-            label={labels.autoFill}
+            label={grid?.autoFill ? labels.on : labels.off}
+            labelledBy={autoLabelId}
             pressed={grid?.autoFill ?? false}
             disabled={!grid}
             onClick={() => void input.send('toggleAuto')}

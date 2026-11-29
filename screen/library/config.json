@@ -360,7 +360,7 @@
           "cardArea": { "x": 1.5, "y": 12, "width": 97, "height": 88 },
           "settingSection": { "id": "section1", "label": "Grid Thumbnail", "expanded": false },
           "gridControls": {
-            "buttonSizePx": 32,
+            "buttonSizePx": 38,
             "gapPx": 8,
             "labels": {
               "horizontal": "Horizontal",
@@ -368,6 +368,8 @@
               "increase": "Increase",
               "decrease": "Decrease",
               "autoFill": "Auto Fill",
+              "on": "On",
+              "off": "Off",
               "preview": "Browse grid preview"
             }
           },

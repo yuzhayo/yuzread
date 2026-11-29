@@ -20,8 +20,11 @@ const near = (value, expected) =>
 
 async function verifyStepperWidths(page, auto) {
   const bounds = await auto.boundingBox();
-  assert.ok(bounds);
-  let controlsStart;
+  const autoLabel = await page.getByText('Auto Fill', { exact: true }).boundingBox();
+  assert.ok(bounds && autoLabel);
+  near(autoLabel.y + autoLabel.height / 2, bounds.y + bounds.height / 2);
+  assert.ok(bounds.height >= 38);
+  let previousBottom;
   for (const name of ['Horizontal', 'Vertical']) {
     const group = page.getByRole('group', { name, exact: true });
     const label = await group.getByText(name, { exact: true }).boundingBox();
@@ -29,18 +32,24 @@ async function verifyStepperWidths(page, auto) {
     const [minus, value, plus] = await group
       .locator('button, output')
       .evaluateAll((cells) => cells.map((cell) => cell.getBoundingClientRect().toJSON()));
-    near(label.x, bounds.x);
+    near(label.x, autoLabel.x);
+    near(label.width, autoLabel.width);
+    near(label.width, value.width);
     near(label.y + label.height / 2, value.top + value.height / 2);
-    assert.ok(label.x + label.width <= minus.left);
-    if (controlsStart === undefined) controlsStart = minus.left;
-    near(minus.left, controlsStart);
+    near(minus.left - label.x - label.width, 8);
+    near(minus.left, bounds.x);
     near(plus.right, bounds.x + bounds.width);
     near(minus.width, value.width);
     near(plus.width, value.width);
     near(minus.top, value.top);
     near(plus.top, value.top);
-    near(value.left - minus.right, plus.left - value.right);
+    near(value.left - minus.right, 8);
+    near(plus.left - value.right, 8);
+    near(value.height, bounds.height);
+    if (previousBottom !== undefined) near(value.top - previousBottom, 8);
+    previousBottom = value.bottom;
   }
+  near(bounds.y - previousBottom, 8);
 }
 
 // Measure covers in browse coordinates, even when the same plane is miniaturized in Settings.
@@ -104,6 +113,9 @@ try {
   const image = page.getByRole('img', { name: 'Browse grid preview', exact: true }),
     preview = image.locator('[data-thumbnail-grid]');
   await preview.waitFor();
+  await page.getByText('Auto Fill', { exact: true }).click();
+  assert.equal(await auto.innerText(), 'Off');
+  assert.equal(await auto.getAttribute('aria-pressed'), 'false');
   const initial = await measure(preview);
   verifyGeometry(initial);
   await button('Increase Horizontal').click();
@@ -142,6 +154,7 @@ try {
   await browse.waitFor();
   await button('Setting').click();
   await auto.press('Space');
+  assert.equal(await auto.innerText(), 'On');
   assert.equal(await auto.getAttribute('aria-pressed'), 'true');
   for (const name of [
     'Increase Horizontal',
@@ -204,6 +217,7 @@ try {
   assert.deepEqual([autoBrowse.columns, autoBrowse.rows], [resized.columns, resized.rows]);
   await button('Setting').click();
   await auto.click();
+  assert.equal(await auto.innerText(), 'Off');
   assert.equal(await auto.getAttribute('aria-pressed'), 'false');
   await resize(720, 500);
   await divider.press('End');
