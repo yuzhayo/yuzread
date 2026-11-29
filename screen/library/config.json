@@ -240,9 +240,8 @@
                   "remainder": { "id": "section2", "background": "#314c59" }
                 },
                 "columnSplit": {
-                  "preferredWidthPx": 358,
-                  "maxWidthPercent": 75,
-                  "minRemainderPercent": 10,
+                  "maxWidthPercent": 50,
+                  "minRemainderPercent": 25,
                   "fill": { "id": "section3", "background": "#594c32" }
                 }
               }

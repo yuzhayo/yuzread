@@ -376,7 +376,7 @@ test('title sections match the three local children with valid, nonoverlapping c
     maxWidthPercent,
     minRemainderPercent,
   } = layout.columnSplit;
-  assert.deepEqual([preferredWidthPx, maxWidthPercent, minRemainderPercent], [358, 75, 10]);
+  assert.deepEqual([preferredWidthPx, maxWidthPercent, minRemainderPercent], [undefined, 50, 25]);
   assert.equal(top.aspectRatio, 3 / 4);
   assert.deepEqual([top.id, remainder.id, right.id], ['section1', 'section2', 'section3']);
   assert.equal(new Set([top.background, remainder.background, right.background]).size, 3);

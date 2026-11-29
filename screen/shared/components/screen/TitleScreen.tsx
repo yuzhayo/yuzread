@@ -13,7 +13,7 @@ interface TitleStack {
   remainder: TitleSection;
 }
 interface ColumnSplit {
-  preferredWidthPx: number;
+  preferredWidthPx?: number;
   maxWidthPercent: number;
   minRemainderPercent: number;
   fill: TitleSection;
@@ -77,7 +77,8 @@ export function isTitleScreenConfig(
         const split = item.columnSplit;
         if (
           !isObject(split) ||
-          !finite(split.preferredWidthPx, 1, Number.MAX_SAFE_INTEGER) ||
+          (split.preferredWidthPx !== undefined &&
+            !finite(split.preferredWidthPx, 1, Number.MAX_SAFE_INTEGER)) ||
           !finite(split.maxWidthPercent, 0.01, 99.99) ||
           !finite(split.minRemainderPercent, 0.01, 99.99)
         )
@@ -158,10 +159,10 @@ export default function TitleScreen({ config }: { config: TitleScreenConfig }) {
         if (!columnSplit) return renderStack(stack, position);
         // Leave room below the cover even when the window is wide and short.
         const heightLimit = `calc(${100 - columnSplit.minRemainderPercent}cqh * ${stack.top.aspectRatio})`;
-        const width = `min(${columnSplit.preferredWidthPx}px, ${columnSplit.maxWidthPercent}%, ${heightLimit})`;
+        const width = `min(${columnSplit.maxWidthPercent}%, ${heightLimit})`;
         return (
           <div key={stack.top.id} style={{ ...position, display: 'flex', containerType: 'size' }}>
-            {renderStack(stack, { width, flex: 'none' })}
+            {renderStack(stack, { width, maxWidth: columnSplit.preferredWidthPx, flex: 'none' })}
             {renderSection(columnSplit.fill, { flex: 1, minWidth: 0 })}
           </div>
         );

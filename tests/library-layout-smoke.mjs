@@ -299,7 +299,6 @@ const measureTitle = async (name) => {
   const [{ stack, columnSplit }] = titleConfig.sections;
   const reservedHeight = (frame.height * columnSplit.minRemainderPercent) / 100;
   const stackWidth = Math.min(
-    columnSplit.preferredWidthPx,
     (frame.width * columnSplit.maxWidthPercent) / 100,
     (frame.height - reservedHeight) * stack.top.aspectRatio,
   );
