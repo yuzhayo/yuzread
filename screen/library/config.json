@@ -358,20 +358,20 @@
           "parentId": "libraryBody",
           "label": "Workspace 3",
           "cardArea": { "x": 1.5, "y": 12, "width": 97, "height": 88 },
-          "settingSection": { "id": "section1", "label": "Grid Thumbnail", "expanded": false },
+          "settingSection": { "id": "section1", "label": "GRID THUMBNAIL", "expanded": false },
           "gridControls": {
-            "buttonSizePx": 38,
+            "buttonSizePx": 46,
             "gapPx": 8,
             "labelOutline": { "color": "#536b82", "widthPx": 2 },
             "labels": {
-              "horizontal": "Horizontal",
-              "vertical": "Vertical",
-              "increase": "Increase",
-              "decrease": "Decrease",
-              "autoFill": "Auto Fill",
-              "on": "On",
-              "off": "Off",
-              "preview": "Browse grid preview"
+              "horizontal": "HORIZONTAL",
+              "vertical": "VERTICAL",
+              "increase": "INCREASE",
+              "decrease": "DECREASE",
+              "autoFill": "AUTO FILL",
+              "on": "ON",
+              "off": "OFF",
+              "preview": "BROWSE GRID PREVIEW"
             }
           },
           "enabled": true,

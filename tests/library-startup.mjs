@@ -6,7 +6,7 @@ export async function verifyLibraryStartup(application, page) {
   await setting.waitFor();
   const workspace = page.getByRole('region', { name: 'Workspace 3', exact: true });
   await workspace
-    .getByRole('button', { name: 'Grid Thumbnail', expanded: false, exact: true })
+    .getByRole('button', { name: 'GRID THUMBNAIL', expanded: false, exact: true })
     .waitFor();
   assert.equal(await workspace.locator('[data-setting-section-body]').isVisible(), false);
   await page.locator('[data-sidebar-mode="expanded"]').waitFor();

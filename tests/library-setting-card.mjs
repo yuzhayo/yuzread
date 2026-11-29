@@ -6,7 +6,7 @@ export async function verifyLibrarySettingCard(page) {
   await setting.click();
   const workspace = page.getByRole('region', { name: 'Workspace 3', exact: true });
   const card = workspace.locator('[data-setting-section]');
-  const header = workspace.getByRole('button', { name: 'Grid Thumbnail', exact: true });
+  const header = workspace.getByRole('button', { name: 'GRID THUMBNAIL', exact: true });
   const body = workspace.locator('[data-setting-section-body]');
   await header.waitFor();
   assert.equal(await header.getAttribute('aria-expanded'), 'false');
@@ -26,8 +26,8 @@ export async function verifyLibrarySettingCard(page) {
   assert.equal(await card.count(), 1);
   assert.equal(await header.getAttribute('aria-controls'), await body.getAttribute('id'));
   assert.equal(await header.getAttribute('aria-expanded'), 'true');
-  await body.getByRole('img', { name: 'Browse grid preview' }).waitFor();
-  await body.getByRole('button', { name: 'Auto Fill', exact: true }).waitFor();
+  await body.getByRole('img', { name: 'BROWSE GRID PREVIEW' }).waitFor();
+  await body.getByRole('button', { name: 'AUTO FILL', exact: true }).waitFor();
   const open = await card.boundingBox();
   assert.ok(open && open.height > closed.height);
   assert.deepEqual([open.x, open.y, open.width], [closed.x, closed.y, closed.width]);

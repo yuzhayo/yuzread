@@ -337,7 +337,7 @@ test('real Library declarations discover three unique pairs with valid layout an
     assert.deepEqual(settings.cardArea, { x: 1.5, y: 12, width: 97, height: 88 });
     assert.deepEqual(settings.settingSection, {
       id: 'section1',
-      label: 'Grid Thumbnail',
+      label: 'GRID THUMBNAIL',
       expanded: false,
     });
   } finally {

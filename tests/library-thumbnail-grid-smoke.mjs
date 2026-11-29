@@ -20,12 +20,12 @@ const near = (value, expected) =>
 
 async function verifyStepperWidths(page, auto) {
   const bounds = await auto.boundingBox();
-  const autoLabel = await page.getByText('Auto Fill', { exact: true }).boundingBox();
+  const autoLabel = await page.getByText('AUTO FILL', { exact: true }).boundingBox();
   assert.ok(bounds && autoLabel);
   near(autoLabel.y + autoLabel.height / 2, bounds.y + bounds.height / 2);
-  assert.ok(bounds.height >= 38);
+  assert.ok(bounds.height >= 46);
   let previousBottom;
-  for (const name of ['Horizontal', 'Vertical']) {
+  for (const name of ['HORIZONTAL', 'VERTICAL']) {
     const group = page.getByRole('group', { name, exact: true });
     const label = await group.getByText(name, { exact: true }).boundingBox();
     assert.ok(label);
@@ -107,27 +107,27 @@ try {
   page.setDefaultTimeout(10000);
   await verifyLibraryStartup(app, page);
   const button = (name) => page.getByRole('button', { name, exact: true });
-  const card = button('Grid Thumbnail'),
-    auto = button('Auto Fill');
+  const card = button('GRID THUMBNAIL'),
+    auto = button('AUTO FILL');
   await card.click();
-  const image = page.getByRole('img', { name: 'Browse grid preview', exact: true }),
+  const image = page.getByRole('img', { name: 'BROWSE GRID PREVIEW', exact: true }),
     preview = image.locator('[data-thumbnail-grid]');
   await preview.waitFor();
-  await page.getByText('Auto Fill', { exact: true }).click();
-  assert.equal(await auto.innerText(), 'Off');
+  await page.getByText('AUTO FILL', { exact: true }).click();
+  assert.equal(await auto.innerText(), 'OFF');
   assert.equal(await auto.getAttribute('aria-pressed'), 'false');
   const initial = await measure(preview);
   verifyGeometry(initial);
-  await button('Increase Horizontal').click();
-  await button('Increase Vertical').press('Enter');
+  await button('INCREASE HORIZONTAL').click();
+  await button('INCREASE VERTICAL').press('Enter');
   const manual = await measure(preview);
   verifyGeometry(manual);
   assert.equal(manual.columns, initial.columns + 1);
   assert.equal(manual.rows, initial.rows + 1);
-  await button('Decrease Horizontal').click();
-  await button('Increase Horizontal').click();
-  await button('Decrease Vertical').click();
-  await button('Increase Vertical').click();
+  await button('DECREASE HORIZONTAL').click();
+  await button('INCREASE HORIZONTAL').click();
+  await button('DECREASE VERTICAL').click();
+  await button('INCREASE VERTICAL').click();
   const controls = await page
     .locator('[data-grid-settings] > div')
     .evaluateAll((nodes) => nodes.map((el) => el.getBoundingClientRect().toJSON()));
@@ -154,13 +154,13 @@ try {
   await browse.waitFor();
   await button('Setting').click();
   await auto.press('Space');
-  assert.equal(await auto.innerText(), 'On');
+  assert.equal(await auto.innerText(), 'ON');
   assert.equal(await auto.getAttribute('aria-pressed'), 'true');
   for (const name of [
-    'Increase Horizontal',
-    'Decrease Horizontal',
-    'Increase Vertical',
-    'Decrease Vertical',
+    'INCREASE HORIZONTAL',
+    'DECREASE HORIZONTAL',
+    'INCREASE VERTICAL',
+    'DECREASE VERTICAL',
   ])
     assert.ok(await button(name).isDisabled());
   await card.click();
@@ -204,11 +204,11 @@ try {
     Math.max(1, Math.floor((resized.height - 12) / (12 + manual.covers[0][3]) + 1e-6)),
   );
   assert.equal(
-    Number(await page.locator('output[aria-label="Horizontal"]').innerText()),
+    Number(await page.locator('output[aria-label="HORIZONTAL"]').innerText()),
     resized.columns,
   );
   assert.equal(
-    Number(await page.locator('output[aria-label="Vertical"]').innerText()),
+    Number(await page.locator('output[aria-label="VERTICAL"]').innerText()),
     resized.rows,
   );
   await button('Library').click();
@@ -217,7 +217,7 @@ try {
   assert.deepEqual([autoBrowse.columns, autoBrowse.rows], [resized.columns, resized.rows]);
   await button('Setting').click();
   await auto.click();
-  assert.equal(await auto.innerText(), 'Off');
+  assert.equal(await auto.innerText(), 'OFF');
   assert.equal(await auto.getAttribute('aria-pressed'), 'false');
   await resize(720, 500);
   await divider.press('End');
@@ -225,7 +225,7 @@ try {
   const small = await measure(preview);
   verifyGeometry(small);
   assert.deepEqual([small.columns, small.rows], [manual.columns, manual.rows]);
-  assert.ok(await button('Increase Horizontal').isEnabled());
+  assert.ok(await button('INCREASE HORIZONTAL').isEnabled());
   const inside = await page.locator('[data-grid-settings]').evaluate((el) => {
     const left = el.firstElementChild.getBoundingClientRect();
     return [...el.querySelectorAll('button, output')].every((n) => {
