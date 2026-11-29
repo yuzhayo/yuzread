@@ -407,3 +407,13 @@ Workspaces contain only their labels; catalog behavior remains unimplemented.
 **Why:** The fixed cap stopped the cover growing before the lower section had reached its intended 25% floor.
 
 **Result:** Code checks passed. In the portable app at 916 × 760, Section 1 measured 427.5 × 570 and Section 2 measured 190 px high. Widening by another 100 px gave all 100 px to Section 3. All seven persistent files kept their hashes.
+
+## 2026-11-29 11:23 +07:00 - Sidebar entries return to their workspace home
+
+**Summary:** Clicking the highlighted `Library` entry from TitleScreen immediately brings back the action bar and thumbnail. Clicking a different entry opens its workspace directly.
+
+**Done:** Connected sidebar reselection to the visible workspace frame. The frame manages the nested screen name; each workspace supplies its own screen content.
+
+**Why:** The selected workspace ID stays the same while viewing a title. Setting that ID again did not express the user's intent to go home.
+
+**Result:** Code checks and a focused portable navigation check passed, including keeping the thumbnail mounted when already home. All seven persistent files retained their hashes.

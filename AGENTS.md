@@ -6,14 +6,14 @@ must not have to retell the project history to each agent.
 
 ## Workspace checkpoint
 
-- **Last documentation update:** 2026-11-29 11:13 +07:00
-- **Documented implementation HEAD:** `fb3db1229f02b41bbf8256707d66d2da16f69170`
-- **Commit time:** 2026-11-29T11:13:18+07:00
-- **Commit subject:** `fix: grow the Library cover until the lower section reaches 25 percent`
+- **Last documentation update:** 2026-11-29 11:23 +07:00
+- **Documented implementation HEAD:** `66a96b31d297730de58c29d0f56b4e24c6f69d7e`
+- **Commit time:** 2026-11-29T11:23:36+07:00
+- **Commit subject:** `feat: return to workspace home on sidebar reselection`
 - **Branch/upstream:** `main` → `origin/main`
-- **Previous baseline:** `62b065a` (docs) / `03182fb` (previous implementation)
-- **Relationship:** Section 2's minimum height determines when only Section 3
-  takes additional width in TitleScreen.
+- **Previous baseline:** `4519569` (docs) / `fb3db12` (previous implementation)
+- **Relationship:** clicking a Library sidebar entry opens that workspace's home,
+  including when the entry is already selected and a nested screen is showing.
 
 Required preflight:
 
@@ -306,10 +306,14 @@ the **Current unfinished work** section below.
   `WorkspacePorts` codecs; `WorkspaceSurface` adds only the heading that Workspaces 2
   and 3 still use. Shared code has no Library route list or application controller.
 - `LibraryBodyWorkspace1` discovers its bands and `LibraryBodyWorkspace1View` in
-  `body/workspace1/`. The view owns the browse/title choice for the current visit.
-  Click, Enter or Space on the thumbnail opens the shared `TitleScreen` in place
-  of both bands and transfers focus to it. The sidebar and caption stay available;
-  switching to another workspace and returning to Library starts a fresh browse view.
+  `body/workspace1/`. Click, Enter or Space on the thumbnail opens `TitleScreen`
+  in place of both bands. Clicking the highlighted `Library` entry returns to the
+  thumbnail in one click. Other entries open their own main views directly.
+- `WorkspaceFrame` tracks the active nested screen name for its workspace. Views
+  open screens through `navigation.openScreen` and render their own `screenId`.
+  Only the visible frame handles `openWorkspaceHome` from the sidebar. It clears
+  the nested screen on reselection or departure. Reselecting an already-open main
+  view keeps it mounted; the saved workspace ID and sidebar geometry are unchanged.
 - `screen/shared/components/screen/TitleScreen.tsx` discovers its local section
   children. `screen/library/config.json` declares their IDs, colors and placement.
   Section 1 grows at 3:4 using 50% of the workspace width until it reaches 75%
@@ -325,6 +329,10 @@ the **Current unfinished work** section below.
   not the window.
 - No folder picker, catalog scan, covers, search, groups or Reader handoff has
   been added. Reader and Downloader remain separate applications.
+- Sidebar home navigation: `check:code` and a focused packaged Library check passed.
+  It covered reselection from TitleScreen, preserving the already-open browse view,
+  and direct navigation to Workspace 2 and back. Evidence and the seven matching
+  portable state hashes: `.runtime/library-workspace-home-20261129-112139/`.
 - For the 25% floor, `check:code` passed. At 760 px workspace height, Section 1
   grew from 400 × 533.33 at 800 px wide to 427.5 × 570 at 916 px wide. Section 2
   then stayed 190 px high; widening to 1016 px gave Section 3 the full extra 100 px.
@@ -398,8 +406,8 @@ still uses `portable/Yuzread/data/reader/`.
 - A physical outside-window wheel gesture in the portable product is still the
   operator's confirmation step; the automated check covers the helper-to-reader
   direction contract, not the physical mouse.
-- Library title-section content, a dedicated return control and catalog/business
-  behavior have not been defined. Workspaces 2 and 3 remain empty apart from their headings.
+- Library title-section content and catalog/business behavior have not been defined.
+  The sidebar provides the return to the workspace. Workspaces 2 and 3 remain empty apart from their headings.
 - Downloader acquisition/business behavior is not implemented.
 - Downloader-to-Library completed-file layout and Library-to-Reader handoff require
   explicit design before implementation.
@@ -507,7 +515,7 @@ C:\Apps\yuzread\
 │   │   │   │       └── TitleScreenSection3.tsx Full-height right placeholder child.
 │   │   │   ├── Thumbnail.tsx              Fixed-shape cover, optionally an accessible button.
 │   │   │   ├── WindowControlButtons.tsx   Render caption buttons using the owner's state/actions.
-│   │   │   ├── WorkspaceFrame.tsx         Reused workspace identity lifetime and visible shell.
+│   │   │   ├── WorkspaceFrame.tsx         Workspace identity, visibility and nested-screen navigation.
 │   │   │   └── WorkspaceSurface.tsx       WorkspaceFrame plus the configured heading.
 │   │   └── logic\
 │   │       ├── Appearance.ts              Converts validated appearance into styles.
@@ -520,7 +528,7 @@ C:\Apps\yuzread\
 │   │       ├── SidebarSizePorts.ts        Width clamping and validated layout snapshot codecs.
 │   │       ├── VisualConfig.ts            Visual/preset codecs and shared types.
 │   │       ├── WindowControlPorts.ts      Shared native-window command codecs.
-│   │       └── WorkspacePorts.ts          Identity registration, active selection and toggle codecs.
+│   │       └── WorkspacePorts.ts          Registration, selection, workspace home and sidebar toggle codecs.
 │   ├── reader\                            [screen/source complete Reader app]
 │   │   ├── action-bar\
 │   │   │   └── ActionBar.tsx              Retained disabled Reader area parent.
@@ -565,7 +573,7 @@ C:\Apps\yuzread\
 │   │   │       ├── LibraryBodyWorkspace1Regions.ts Local region discovery registry.
 │   │   │       ├── LibraryBodyWorkspace1Action.tsx Configured top action band.
 │   │   │       ├── LibraryBodyWorkspace1Body.tsx  Place the thumbnail and forward activation.
-│   │   │       └── LibraryBodyWorkspace1View.tsx  Own the current visit's browse/title choice.
+│   │   │       └── LibraryBodyWorkspace1View.tsx  Map workspace navigation to browse/title content.
 │   │   ├── sidebar\
 │   │   │   ├── LibrarySidebar.tsx         Sidebar parent: discovery and one layout writer.
 │   │   │   ├── LibrarySidebarContract.ts  Narrow navigation and layout relay ports.
