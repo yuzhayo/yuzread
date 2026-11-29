@@ -121,7 +121,8 @@ export type LibraryAppearanceChange =
   | { id: string; value: string | number | null }
   | { id: string; step: 1 | -1 }
   | { id: string; rgb: string }
-  | { id: string; alpha: number };
+  | { id: string; alpha: number }
+  | { values: Record<string, string | number | null> };
 export type LibraryAppearanceResult = { ok: true; snapshot: LibraryAppearanceSnapshot } | Failure;
 export type WindowOperation = 'minimize' | 'restoreDefault' | 'toggleMaximize' | 'close';
 export type WindowActionResult = { ok: true; state: WindowState } | Failure;

@@ -287,12 +287,12 @@ else {
         'library:appearance': async (change: unknown) => {
           if (!appearance) return { ok: false, error: 'Appearance is available only in Library' };
           const reply = await appearance.change(change);
-          if (
-            reply.ok &&
+          const touchesWindowFill =
             isRecord(change) &&
-            change.id === 'window.fill' &&
-            !currentWindow.isDestroyed()
-          ) {
+            ('values' in change
+              ? isRecord(change.values) && Object.hasOwn(change.values, 'window.fill')
+              : change.id === 'window.fill');
+          if (reply.ok && touchesWindowFill && !currentWindow.isDestroyed()) {
             const background = reply.snapshot.values['window.fill'];
             currentWindow.setBackgroundColor(
               typeof background === 'string' ? background : config.window.background,

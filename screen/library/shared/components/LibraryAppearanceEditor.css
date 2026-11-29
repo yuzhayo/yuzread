@@ -73,6 +73,10 @@
 .appearance-example > button {
   min-height: 36px;
 }
+[data-appearance-pending] {
+  font-size: 0.85em;
+  opacity: 0.8;
+}
 [data-appearance-preview] {
   padding: 12px;
   border: 1px solid;

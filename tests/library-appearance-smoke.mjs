@@ -146,10 +146,33 @@ try {
       .first()
       .waitFor();
   }
+  const saveColors = colors.getByRole('button', { name: 'Save', exact: true });
+  assert.equal(await saveColors.isDisabled(), true);
   await color('Sidebar surface · Background', '#ecf1f6');
+  await css('#librarySidebar', 'background-color', 'rgb(54, 26, 38)');
+  await css(
+    '[data-appearance-preview] [data-sample=sidebar]',
+    'background-color',
+    'rgb(236, 241, 246)',
+  );
+  assert.equal(await saveColors.isDisabled(), false);
+  await colors.getByText('Unsaved changes').waitFor();
+  await button('COLORS').click();
+  await button('COLORS').click();
+  await css('#librarySidebar', 'background-color', 'rgb(54, 26, 38)');
+  await css(
+    '[data-appearance-preview] [data-sample=sidebar]',
+    'background-color',
+    'rgb(236, 241, 246)',
+  );
+  assert.equal(await saveColors.isDisabled(), false);
+  await saveColors.click();
   await css('#librarySidebar', 'background-color', 'rgb(236, 241, 246)');
+  assert.equal(await saveColors.isDisabled(), true);
   await capture('badges-light');
   await colors.getByRole('button', { name: 'Use default' }).click();
+  await css('#librarySidebar', 'background-color', 'rgb(236, 241, 246)');
+  await saveColors.click();
   await css('#librarySidebar', 'background-color', 'rgb(54, 26, 38)');
   await color('Thumbnail · Selection outline', '#b545e1');
   await color('Alternate rows · Background', '#654321');
@@ -168,6 +191,7 @@ try {
     return v > 0 && v < 255;
   });
   await capture('colors');
+  await saveColors.click();
   const saved = (await page.evaluate(() => window.shellHost.bootstrap())).libraryAppearance.snapshot
     .values;
   await button('LIBRARY').click();

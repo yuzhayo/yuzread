@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import type { ReactNode } from 'react';
 import type { LibraryAppearanceRole } from '../../../../ShellHost.js';
 import { appearanceFields, sampleState } from './LibraryAppearanceSheet.tsx';
@@ -8,11 +9,14 @@ import LibrarySidebarBadge from './LibrarySidebarBadge.tsx';
 export default function LibraryAppearancePreview({
   role,
   field,
+  variables,
 }: {
   role: LibraryAppearanceRole;
   field: string;
+  variables?: Record<string, string>;
 }) {
-  const state = sampleState(field);
+  const scopeId = useId(),
+    state = sampleState(field);
   const part = (id: string, content: ReactNode, style = 'sample-control') => (
     <span className={style} data-sample={id} data-state={role.id === id ? state : undefined}>
       {content}
@@ -175,16 +179,24 @@ export default function LibraryAppearancePreview({
       }
     }
   }
+  const scoped = variables
+    ? `[data-preview-scope="${scopeId}"]{${Object.entries(variables)
+        .map(([name, value]) => `${name}:${value}`)
+        .join(';')}}`
+    : '';
   return (
-    <div data-appearance-preview>
-      <strong>LIVE PREVIEW</strong>
-      <p>
-        {role.label}
-        {field === 'size' ? '' : ` · ${appearanceFields[field]}`}
-      </p>
-      <div className="sample-stage" data-preview-for={`${role.id}.${field}`} inert>
-        {scene()}
+    <>
+      {scoped && <style>{scoped}</style>}
+      <div data-appearance-preview data-preview-scope={scopeId}>
+        <strong>LIVE PREVIEW</strong>
+        <p>
+          {role.label}
+          {field === 'size' ? '' : ` · ${appearanceFields[field]}`}
+        </p>
+        <div className="sample-stage" data-preview-for={`${role.id}.${field}`} inert>
+          {scene()}
+        </div>
       </div>
-    </div>
+    </>
   );
 }

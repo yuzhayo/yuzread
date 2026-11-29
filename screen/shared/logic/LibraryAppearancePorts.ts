@@ -12,6 +12,25 @@ const scalar = (v: unknown): v is number | string =>
   (typeof v === 'string' && /^#[\da-f]{6}(?:[\da-f]{2})?$/i.test(v)) ||
   (Number.isInteger(v) && finite(v, 10, 96));
 const values = (v: unknown): boolean => isObject(v) && Object.values(v).every(scalar);
+const appearanceChange = (v: unknown): v is LibraryAppearanceChange => {
+  if (!isObject(v)) return false;
+  if ('values' in v)
+    return (
+      Object.keys(v).length === 1 &&
+      isObject(v.values) &&
+      Object.values(v.values).every((value) => value === null || scalar(value))
+    );
+  return (
+    typeof v.id === 'string' &&
+    Object.keys(v).length === 2 &&
+    (v.step === 1 ||
+      v.step === -1 ||
+      v.value === null ||
+      scalar(v.value) ||
+      (typeof v.rgb === 'string' && /^#[\da-f]{6}$/i.test(v.rgb)) ||
+      (Number.isInteger(v.alpha) && finite(v.alpha, 0, 255)))
+  );
+};
 export function createAppearancePorts(initial: LibraryAppearanceData | null = null) {
   return {
     appearance: createState(
@@ -40,19 +59,7 @@ export function createAppearancePorts(initial: LibraryAppearanceData | null = nu
       initial,
     ),
     changeAppearance: createRequest(
-      contract(
-        'library.appearance.change',
-        (v: unknown): v is LibraryAppearanceChange =>
-          isObject(v) &&
-          typeof v.id === 'string' &&
-          Object.keys(v).length === 2 &&
-          (v.step === 1 ||
-            v.step === -1 ||
-            v.value === null ||
-            scalar(v.value) ||
-            (typeof v.rgb === 'string' && /^#[\da-f]{6}$/i.test(v.rgb)) ||
-            (Number.isInteger(v.alpha) && finite(v.alpha, 0, 255))),
-      ),
+      contract('library.appearance.change', appearanceChange),
       contract(
         'ui.result',
         (v: unknown): v is Result =>

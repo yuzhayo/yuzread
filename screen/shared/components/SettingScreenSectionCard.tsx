@@ -29,6 +29,7 @@ export function isSettingScreenSectionCardConfig(
 }
 
 // UI AND LOCAL EVENTS — collapse hides the mounted body without discarding feature state.
+// Lazy bodies mount on first expansion and stay mounted so staged edits survive collapse.
 export default function SettingScreenSectionCard({
   config,
   parts,
@@ -39,8 +40,15 @@ export default function SettingScreenSectionCard({
   children?: ReactNode | (() => ReactNode);
 }) {
   const bodyId = useId();
-  const [expanded, setExpanded] = useState(config.expanded);
-  useEffect(() => setExpanded(config.expanded), [config.id, config.expanded]);
+  const [expanded, setExpanded] = useState(config.expanded),
+    [opened, setOpened] = useState(config.expanded);
+  useEffect(() => {
+    setExpanded(config.expanded);
+    if (config.expanded) setOpened(true);
+  }, [config.id, config.expanded]);
+  useEffect(() => {
+    if (expanded) setOpened(true);
+  }, [expanded]);
   return (
     <Box
       data-setting-section={config.id}
@@ -89,7 +97,7 @@ export default function SettingScreenSectionCard({
           minHeight: 0,
         }}
       >
-        {typeof children === 'function' ? expanded && children() : children}
+        {typeof children === 'function' ? (opened || expanded) && children() : children}
       </Box>
     </Box>
   );

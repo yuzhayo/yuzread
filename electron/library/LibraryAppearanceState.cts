@@ -42,10 +42,47 @@ export async function createLibraryAppearanceState(
   }
   let pending = Promise.resolve(),
     closed = false;
+  const sameValues = (a: Record<string, string | number>, b: Record<string, string | number>) =>
+    Object.keys(a).length === Object.keys(b).length &&
+    Object.entries(a).every(([id, value]) => b[id] === value);
+  async function commit(next: Record<string, string | number>): Promise<LibraryAppearanceResult> {
+    if (sameValues(next, state.values)) return { ok: true, snapshot: state };
+    await fs.mkdir(directory, { recursive: true });
+    const tmp = `${file}.${randomUUID()}.tmp`;
+    try {
+      await fs.writeFile(tmp, JSON.stringify({ version: 1, values: next }, null, 2) + '\n', {
+        flag: 'wx',
+      });
+      await fs.rename(tmp, file);
+    } finally {
+      await fs.rm(tmp, { force: true });
+    }
+    state = { revision: state.revision + 1, values: next, error: '' };
+    return { ok: true, snapshot: state };
+  }
   async function apply(edit: unknown): Promise<LibraryAppearanceResult> {
     try {
       if (state.error) throw new Error(state.error);
-      if (!isRecord(edit) || typeof edit.id !== 'string' || Object.keys(edit).length !== 2)
+      if (!isRecord(edit)) throw new Error('Invalid appearance change');
+      if ('values' in edit) {
+        if (Object.keys(edit).length !== 1 || !isRecord(edit.values))
+          throw new Error('Invalid appearance batch');
+        const next = { ...state.values };
+        for (const [id, raw] of Object.entries(edit.values)) {
+          const field = fields.get(id);
+          if (!field) throw new Error('Unknown appearance setting');
+          if (raw === null) {
+            delete next[id];
+            continue;
+          }
+          if (!valid(id, raw)) throw new Error('Invalid appearance value');
+          const normalized = typeof raw === 'string' ? raw.toLowerCase() : raw;
+          if (normalized === field.initial) delete next[id];
+          else next[id] = normalized;
+        }
+        return await commit(next);
+      }
+      if (typeof edit.id !== 'string' || Object.keys(edit).length !== 2)
         throw new Error('Invalid appearance change');
       const id = edit.id,
         field = fields.get(id);
@@ -84,19 +121,7 @@ export async function createLibraryAppearanceState(
       const normalized = typeof value === 'string' ? value.toLowerCase() : value;
       if (normalized === null || normalized === field.initial) delete next[id];
       else next[id] = normalized;
-      if (next[id] === state.values[id]) return { ok: true, snapshot: state };
-      await fs.mkdir(directory, { recursive: true });
-      const tmp = `${file}.${randomUUID()}.tmp`;
-      try {
-        await fs.writeFile(tmp, JSON.stringify({ version: 1, values: next }, null, 2) + '\n', {
-          flag: 'wx',
-        });
-        await fs.rename(tmp, file);
-      } finally {
-        await fs.rm(tmp, { force: true });
-      }
-      state = { revision: state.revision + 1, values: next, error: '' };
-      return { ok: true, snapshot: state };
+      return await commit(next);
     } catch (e) {
       return { ok: false, error: errorText(e) };
     }

@@ -30,17 +30,22 @@ export default function LibraryBodyWorkspace3Appearance({
   gap,
 }: Props) {
   const [picked, setPicked] = useState(''),
-    [error, setError] = useState('');
+    [error, setError] = useState(''),
+    [draft, setDraft] = useState<Record<string, string | number | null>>({}),
+    [busy, setBusy] = useState(false);
   const rows = data.roles.flatMap((role) =>
     Object.entries(role.defaults)
       .filter(([, initial]) => (kind === 'font') === (typeof initial === 'number'))
-      .map(([field, initial]) => {
-        const id = `${role.id}.${field}`;
+      .map(([field, fallback]) => {
+        const id = `${role.id}.${field}`,
+          initial = data.snapshot.values[id] ?? fallback;
         return {
           id,
           role,
           field,
-          value: data.snapshot.values[id] ?? initial,
+          fallback,
+          initial,
+          value: Object.hasOwn(draft, id) ? (draft[id] ?? fallback) : initial,
           label: field === 'size' ? role.label : `${role.label} · ${appearanceFields[field]}`,
         };
       }),
@@ -48,10 +53,39 @@ export default function LibraryBodyWorkspace3Appearance({
   const selected = rows.find((row) => row.id === picked) ?? rows[0];
   if (!selected) return null;
   const blocked = Boolean(data.snapshot.error);
-  const update = async (edit: LibraryAppearanceChange) => {
+  const commit = async (edit: LibraryAppearanceChange) => {
     const result = await change(edit);
     setError(result.ok ? '' : result.error);
   };
+  const stage = (id: string, value: string | number | null) => {
+    const row = rows.find((entry) => entry.id === id);
+    if (!row) return;
+    const target = value === null ? row.fallback : value;
+    setDraft((current) => {
+      const next = { ...current };
+      if (target === row.initial) delete next[id];
+      else next[id] = value;
+      return next;
+    });
+  };
+  const save = async () => {
+    if (busy || blocked || !Object.keys(draft).length) return;
+    setBusy(true);
+    setError('');
+    try {
+      const result = await change({ values: draft });
+      if (result.ok) setDraft({});
+      else setError(result.error);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const previewVariables = Object.fromEntries(
+    rows.map((row) => [
+      `--yr-${row.role.id}-${row.field}`,
+      typeof row.value === 'number' ? `${row.value}px` : row.value,
+    ]),
+  );
   const labelStyle = {
     display: 'grid',
     placeItems: 'center',
@@ -64,64 +98,80 @@ export default function LibraryBodyWorkspace3Appearance({
     typeof selected.value === 'string' && selected.value.length === 9
       ? parseInt(selected.value.slice(7), 16)
       : 255;
+  const stageAlpha = (next: number) => {
+    if (typeof selected.value !== 'string') return;
+    stage(
+      selected.id,
+      selected.value.slice(0, 7) + (next === 255 ? '' : next.toString(16).padStart(2, '0')),
+    );
+  };
+  const canDefault =
+    Object.hasOwn(draft, selected.id) || Object.hasOwn(data.snapshot.values, selected.id);
   return (
     <div className="library-appearance-editor" data-editor={kind} style={{ gap }}>
       <div className="appearance-controls" style={{ gap }}>
-        {rows.map((row, i) => (
-          <Fragment key={row.id}>
-            {rows[i - 1]?.role.area !== row.role.area && (
-              <strong data-appearance-heading>{row.role.area.toUpperCase()}</strong>
-            )}
-            {typeof row.value === 'number' ? (
-              <LibraryNumberRow
-                label={row.label}
-                value={`${row.value} px`}
-                minHeight={height}
-                labelStyle={labelStyle}
-                parts={parts}
-                decrease="Decrease"
-                increase="Increase"
-                atMin={row.value <= 10}
-                atMax={row.value >= row.role.maxSize}
-                disabled={blocked}
-                valueFirst
-                current={row.id === selected.id}
-                onPreview={() => setPicked(row.id)}
-                onStep={(step) => void update({ id: row.id, step })}
-              />
-            ) : (
-              <div
-                className="appearance-color-row"
-                data-edit-key={row.id}
-                data-edit-row
-                data-current={row.id === selected.id}
-                onClick={() => setPicked(row.id)}
-                onFocus={() => setPicked(row.id)}
-                style={{ minHeight: height }}
-              >
-                <span data-step-label style={labelStyle}>
-                  {row.label}
-                </span>
-                <output aria-label={row.label} tabIndex={0}>
-                  {row.value.toUpperCase()}
-                </output>
-                <label data-swatch title={`${row.label} color`}>
-                  <span style={{ backgroundColor: row.value }} />
-                  <input
-                    type="color"
-                    aria-label={`${row.label} color`}
-                    value={row.value.slice(0, 7)}
-                    disabled={blocked}
-                    onChange={(e) => void update({ id: row.id, rgb: e.target.value })}
-                  />
-                </label>
-              </div>
-            )}
-          </Fragment>
-        ))}
+        {rows.map((row, i) => {
+          const color = typeof row.value === 'string' ? row.value : '';
+          return (
+            <Fragment key={row.id}>
+              {rows[i - 1]?.role.area !== row.role.area && (
+                <strong data-appearance-heading>{row.role.area.toUpperCase()}</strong>
+              )}
+              {typeof row.value === 'number' ? (
+                <LibraryNumberRow
+                  label={row.label}
+                  value={`${row.value} px`}
+                  minHeight={height}
+                  labelStyle={labelStyle}
+                  parts={parts}
+                  decrease="Decrease"
+                  increase="Increase"
+                  atMin={row.value <= 10}
+                  atMax={row.value >= row.role.maxSize}
+                  disabled={blocked || busy}
+                  valueFirst
+                  current={row.id === selected.id}
+                  onPreview={() => setPicked(row.id)}
+                  onStep={(step) => void commit({ id: row.id, step })}
+                />
+              ) : (
+                <div
+                  className="appearance-color-row"
+                  data-edit-key={row.id}
+                  data-edit-row
+                  data-current={row.id === selected.id}
+                  onClick={() => setPicked(row.id)}
+                  onFocus={() => setPicked(row.id)}
+                  style={{ minHeight: height }}
+                >
+                  <span data-step-label style={labelStyle}>
+                    {row.label}
+                  </span>
+                  <output aria-label={row.label} tabIndex={0}>
+                    {color.toUpperCase()}
+                  </output>
+                  <label data-swatch title={`${row.label} color`}>
+                    <span style={{ backgroundColor: color }} />
+                    <input
+                      type="color"
+                      aria-label={`${row.label} color`}
+                      value={color.slice(0, 7)}
+                      disabled={blocked || busy}
+                      onChange={(e) => stage(row.id, e.target.value + color.slice(7))}
+                    />
+                  </label>
+                </div>
+              )}
+            </Fragment>
+          );
+        })}
       </div>
       <div className="appearance-example">
-        <LibraryAppearancePreview role={selected.role} field={selected.field} />
+        <LibraryAppearancePreview
+          role={selected.role}
+          field={selected.field}
+          variables={previewVariables}
+        />
         {typeof selected.value === 'string' && selected.id !== 'window.fill' && (
           <label className="appearance-opacity">
             Opacity{' '}
@@ -130,17 +180,32 @@ export default function LibraryBodyWorkspace3Appearance({
               min={0}
               max={255}
               value={alpha}
-              disabled={blocked}
-              onChange={(e) => void update({ id: selected.id, alpha: e.target.valueAsNumber })}
+              disabled={blocked || busy}
+              onChange={(e) => stageAlpha(e.target.valueAsNumber)}
             />{' '}
             <output>{Math.round((alpha * 100) / 255)}%</output>
           </label>
         )}
+        {kind === 'color' && (
+          <>
+            {Object.keys(draft).length > 0 && <span data-appearance-pending>Unsaved changes</span>}
+            <LibraryButton
+              label="Save"
+              part={parts.gridButton}
+              disabled={blocked || busy || !Object.keys(draft).length}
+              onClick={() => void save()}
+            />
+          </>
+        )}
         <LibraryButton
           label="Use default"
           part={parts.gridButton}
-          disabled={blocked || !Object.hasOwn(data.snapshot.values, selected.id)}
-          onClick={() => void update({ id: selected.id, value: null })}
+          disabled={blocked || busy || !canDefault}
+          onClick={() =>
+            kind === 'color'
+              ? stage(selected.id, null)
+              : void commit({ id: selected.id, value: null })
+          }
         />
         {(data.snapshot.error || error) && <div role="alert">{data.snapshot.error || error}</div>}
       </div>
