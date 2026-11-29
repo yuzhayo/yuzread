@@ -1,10 +1,11 @@
 {
   "title": "yuzread-library",
-  "width": 1000,
-  "height": 760,
+  "width": 1550,
+  "height": 1103,
   "minWidth": 720,
   "minHeight": 500,
   "startup": "normal",
+  "position": { "x": 499, "y": 53 },
   "background": "#240f18",
   "icon": "electron/assets/yuzread-library.ico"
 }

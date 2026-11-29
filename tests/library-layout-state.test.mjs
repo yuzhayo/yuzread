@@ -15,7 +15,7 @@ const config = JSON.parse(fs.readFileSync(path.join(root, 'screen/library/config
 const limits = libraryLayoutLimits(config);
 
 test('Library limits come only from the declared sidebar handle', () => {
-  assert.deepEqual(limits, { initial: 284, min: 200, max: 420 });
+  assert.deepEqual(limits, { initial: 200, min: 200, max: 420 });
   assert.throws(() => libraryLayoutLimits({}), /one sidebar size declaration/);
   assert.throws(
     () =>

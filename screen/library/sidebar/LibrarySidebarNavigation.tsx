@@ -23,6 +23,7 @@ export interface LibrarySidebarEntry {
 }
 export interface LibrarySidebarNavigationConfig extends ResolvedConfig {
   entries: LibrarySidebarEntry[];
+  startupWorkspaceId?: string;
   markerWidth: number;
   parts: Record<'entry', ResolvedPart>;
 }
@@ -40,18 +41,27 @@ export function validateNavigation(
   config: ResolvedConfig,
   report: ConfigReport,
 ): config is LibrarySidebarNavigationConfig {
-  let valid = hasParts(config, ['entry']) && finite(config.markerWidth, 1, 100);
   const entries = config.entries;
   if (
+    !hasParts(config, ['entry']) ||
+    !finite(config.markerWidth, 1, 100) ||
     !Array.isArray(entries) ||
     !entries.length ||
     !entries.every(entry) ||
     new Set(entries.map((item) => item.id)).size !== entries.length ||
     new Set(entries.map((item) => item.workspaceId)).size !== entries.length
-  )
-    valid = false;
-  if (!valid) report('entries', 'unique navigation/workspace pairs and entry visuals', entries);
-  return valid;
+  ) {
+    report('entries', 'unique navigation/workspace pairs and entry visuals', entries);
+    return false;
+  }
+  if (
+    config.startupWorkspaceId !== undefined &&
+    !entries.some((item) => item.workspaceId === config.startupWorkspaceId)
+  ) {
+    report('startupWorkspaceId', 'a declared workspace ID', config.startupWorkspaceId);
+    return false;
+  }
+  return true;
 }
 
 // LOGIC AND CALCULATIONS — availability registry; selection and collapse live in parent ports.
@@ -117,7 +127,7 @@ export const child = defineChild(
   validateNavigation,
   {
     componentId: 'library.navigation',
-    configKeys: ['entries', 'markerWidth'],
+    configKeys: ['entries', 'markerWidth', 'startupWorkspaceId'],
     partKeys: ['entry'],
   },
   accepts,
@@ -143,7 +153,7 @@ export default function LibrarySidebarNavigation({
   const [navigation] = useState(() =>
     createNavigationState(config.entries.map((item) => item.workspaceId)),
   );
-  const pendingSelection = useRef<string | null>(null);
+  const pendingSelection = useRef<string | null>(config.startupWorkspaceId ?? null);
   const availableIds = useSyncExternalStore(navigation.subscribe, navigation.getSnapshot);
   const mode = useSyncExternalStore(input.subscribeMode, input.mode);
   const active = useSyncExternalStore(input.subscribeActive, input.active);
@@ -157,13 +167,12 @@ export default function LibrarySidebarNavigation({
       if (result.ok) {
         const current = input.active();
         const next = availableIdsFrom(navigation);
-        const remembered = pendingSelection.current;
-        if (remembered !== null && next.includes(remembered)) {
+        const preferred = pendingSelection.current;
+        if (preferred !== null && next.includes(preferred)) {
           pendingSelection.current = null;
-          input.setActive(remembered);
+          input.setActive(preferred);
         } else if (current === null || (current !== null && !next.includes(current))) {
-          if (remembered !== null) pendingSelection.current = remembered;
-          else input.setActive(next[0] ?? null);
+          input.setActive(next[0] ?? null);
         }
       }
       return result;
@@ -201,6 +210,7 @@ export default function LibrarySidebarNavigation({
     try {
       const available = navigation.select(workspaceId);
       if (!available.ok) throw new Error(available.error);
+      pendingSelection.current = null;
       if (input.active() !== workspaceId) {
         input.setActive(workspaceId);
         return;

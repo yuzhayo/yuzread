@@ -16,7 +16,11 @@ const launchArguments = (root: string, identity: WindowIdentity) =>
 function applyLaunchBounds(
   window: BrowserWindow,
   config: WindowConfig,
-  workArea = screen.getDisplayMatching(window.getBounds()).workArea,
+  workArea = screen.getDisplayMatching(
+    config.position
+      ? { ...config.position, width: config.width, height: config.height }
+      : window.getBounds(),
+  ).workArea,
 ) {
   if (config.startup === 'square') {
     const side = Math.min(workArea.width, workArea.height);
@@ -39,9 +43,13 @@ function applyLaunchBounds(
   else {
     const width = Math.min(config.width, workArea.width),
       height = Math.min(config.height, workArea.height);
-    window.setBounds({
+    const position = config.position ?? {
       x: workArea.x + Math.round((workArea.width - width) / 2),
       y: workArea.y + Math.round((workArea.height - height) / 2),
+    };
+    window.setBounds({
+      x: Math.max(workArea.x, Math.min(position.x, workArea.x + workArea.width - width)),
+      y: Math.max(workArea.y, Math.min(position.y, workArea.y + workArea.height - height)),
       width,
       height,
     });

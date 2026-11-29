@@ -148,7 +148,7 @@
         "mode": "layoutMode"
       },
       "handles": {
-        "sidebar": { "port": "sidebarWidth", "initial": 284, "min": 200, "max": 420 }
+        "sidebar": { "port": "sidebarWidth", "initial": 200, "min": 200, "max": 420 }
       },
       "preset": "sidebar",
       "children": [
@@ -161,6 +161,7 @@
           "bounds": { "x": 0, "y": 2, "width": 100, "height": 98 },
           "preset": "base",
           "markerWidth": 27.272727,
+          "startupWorkspaceId": "workspace3",
           "entries": [
             {
               "id": "item1",
@@ -197,7 +198,7 @@
           "bounds": { "x": 98.4, "y": 0, "width": 1.6, "height": 100 },
           "preset": "sidebarHandle",
           "interaction": { "pointerEvents": "auto", "dragRegion": "no-drag" },
-          "sidebar": { "port": "sidebarWidth", "initial": 284, "min": 200, "max": 420 },
+          "sidebar": { "port": "sidebarWidth", "initial": 200, "min": 200, "max": 420 },
           "parts": {
             "separator": { "preset": "sidebarHandleGrip", "size": { "width": 20, "height": 34 } }
           }
@@ -284,7 +285,7 @@
           "workspaceId": "workspace3",
           "parentId": "libraryBody",
           "label": "Workspace 3",
-          "settingSection": { "id": "section1", "label": "Section 1", "expanded": true },
+          "settingSection": { "id": "section1", "label": "Section 1", "expanded": false },
           "enabled": true,
           "bounds": { "x": 0, "y": 0, "width": 100, "height": 100 },
           "preset": "workspace",
@@ -333,10 +334,6 @@
     {
       "from": { "area": "libraryBody", "port": "registerWorkspace" },
       "to": { "area": "librarySidebar", "port": "registerWorkspace" }
-    },
-    {
-      "from": { "area": "native", "port": "libraryLayout" },
-      "to": { "area": "librarySidebar", "port": "libraryLayout" }
     },
     {
       "from": { "area": "librarySidebar", "port": "saveLayout" },

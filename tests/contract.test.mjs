@@ -469,6 +469,11 @@ test('discovery loads root metadata, ignores leaves, and retains invalid identit
 test('native settings, bounds and circular presets still reject invalid inputs', () => {
   assert.deepEqual(validateWindowConfig(source.window), source.window);
   assert.throws(() => validateWindowConfig({ ...source.window, width: 0 }));
+  const placed = { ...source.window, startup: 'normal', position: { x: -1500, y: 53 } };
+  assert.deepEqual(validateWindowConfig(placed), placed);
+  for (const position of [{ x: 499 }, { x: 1.5, y: 53 }, { x: 499, y: '53' }])
+    assert.throws(() => validateWindowConfig({ ...placed, position }));
+  assert.throws(() => validateWindowConfig({ ...placed, startup: 'maximized' }));
   assert.equal(validBounds({ x: 0, y: 0, width: 101, height: 100 }), false);
   assert.throws(
     () => resolveVisuals({ preset: 'a' }, { a: { preset: 'b' }, b: { preset: 'a' } }),

@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { _electron } from 'playwright-core';
 import { verifyLibrarySettingCard } from './library-setting-card.mjs';
+import { verifyLibraryStartup } from './library-startup.mjs';
 
 // CONFIG AND CONTRACT — real Library layout, divider drag and remembered state proof.
 const root = path.resolve(fileURLToPath(new URL('../', import.meta.url)));
@@ -379,6 +380,7 @@ try {
     if (message.type() === 'error') errors.push(message.text());
   });
   await page.waitForFunction(() => Boolean(window.shellDev));
+  const startupBounds = await verifyLibraryStartup(application, page);
   const identity = await application.evaluate(async ({ app, BrowserWindow }) => {
     const window = BrowserWindow.getAllWindows()[0];
     if (!window.isVisible()) await new Promise((resolve) => window.once('show', resolve));
@@ -397,8 +399,9 @@ try {
   assert.equal(identity.name, 'yuzread-library');
   assert.equal(identity.windowCount, 1);
   assert.equal(identity.packaged, portable);
-  await selectedWorkspace(entries[0]);
   await hoverHeader(false);
+  await page.getByRole('button', { name: entries[0].label, exact: true }).click();
+  await selectedWorkspace(entries[0]);
   assert.equal(await page.getByRole('button', { name: 'Close window', exact: true }).count(), 0);
   assert.equal(
     await page.getByRole('button', { name: 'Collapse sidebar', exact: true }).isVisible(),
@@ -525,11 +528,11 @@ try {
   await maximize.waitFor();
   await application.evaluate(
     ({ BrowserWindow }, size) => BrowserWindow.getAllWindows()[0].setSize(size.width, size.height),
-    nativeConfig,
+    startupBounds,
   );
   await page.waitForFunction(
     (size) => innerWidth === size.width && innerHeight === size.height,
-    nativeConfig,
+    startupBounds,
   );
   await setMode('expanded', width);
   await page.getByRole('button', { name: entries[0].label, exact: true }).click();
@@ -574,7 +577,8 @@ try {
   assert.ok(expectedDiagnostics.every((item) => item.code === 'WORKSPACE_PAIR_UNAVAILABLE'));
   assert.deepEqual(errors, []);
 
-  // Restart with the same isolated profile: chosen width, collapse and selection survive.
+  // The last selection is saved, but a fresh launch uses the fixed layout.
+  await setMode('collapsed', width);
   await application.close();
   application = await launch();
   page = await application.firstWindow();
@@ -584,18 +588,8 @@ try {
     if (message.type() === 'error') errors.push(message.text());
   });
   await page.waitForFunction(() => Boolean(window.shellDev));
-  const remembered = await page.evaluate(async () => {
-    const bootstrap = await window.shellHost.bootstrap();
-    return bootstrap.libraryLayout;
-  });
-  assert.equal(remembered.sidebarWidth, width);
-  assert.equal(remembered.collapsed, false);
-  assert.equal(remembered.workspaceId, entries[1].workspaceId);
-  await geometry('expanded', width);
-  await selectedWorkspace(entries[1]);
-  await setMode('collapsed', width);
-  await setMode('expanded', width);
-  await page.screenshot({ path: path.join(evidence, 'restart-restored.png') });
+  assert.deepEqual(await verifyLibraryStartup(application, page), startupBounds);
+  await page.screenshot({ path: path.join(evidence, 'restart-default.png') });
   assert.deepEqual(errors, []);
   assert.ok(new Set(shapes.map((item) => item.viewport.width)).size >= 3);
   assert.ok(
@@ -607,7 +601,7 @@ try {
     kind,
     identity,
     drag,
-    remembered,
+    startupBounds,
     states,
     shapes,
     titleMeasurements,
@@ -623,7 +617,7 @@ try {
       'top edge reveals caption without moving panes or blocking idle navigation',
       'mouse, Enter and Space open the title screen with a passive inset cover in section 1',
       'real native drag, minimize, maximize/restore previous bounds and native state updates',
-      'close and relaunch restores selected workspace, collapse and chosen width',
+      'close and relaunch opens Setting with the fixed window, expanded 200 px pane and collapsed card',
       'one isolated Library window with no renderer/configuration errors',
       'missing workspace pair is diagnosed and disabled without breaking valid pairs',
     ],

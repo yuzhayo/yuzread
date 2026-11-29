@@ -308,13 +308,14 @@ test('real Library declarations discover three unique pairs with valid layout an
     const settingEntry = sidebar.children[0].entries[2];
     assert.equal(settingEntry.label, 'Setting');
     assert.equal(settingEntry.workspaceId, 'workspace3');
+    assert.equal(sidebar.children[0].startupWorkspaceId, settingEntry.workspaceId);
     const settings = workspaces.find((item) => item.workspaceId === settingEntry.workspaceId);
     assert.equal(settings.label, 'Workspace 3');
     assert.deepEqual(Object.keys(settings.parts).sort(), ['body', 'card', 'header', 'heading']);
     assert.deepEqual(settings.settingSection, {
       id: 'section1',
       label: 'Section 1',
-      expanded: true,
+      expanded: false,
     });
   } finally {
     fixture.close();
@@ -478,6 +479,10 @@ test('navigation config rejects duplicate pair identities and invalid entry boun
     true,
   );
   const duplicate = structuredClone(config);
+  assert.equal(
+    validateNavigation({ ...config, startupWorkspaceId: 'missing' }, () => {}),
+    false,
+  );
   duplicate.entries[1].workspaceId = duplicate.entries[0].workspaceId;
   assert.equal(
     validateNavigation(duplicate, () => {}),
@@ -573,7 +578,7 @@ test('real Library flow declares one gauge pane, one filling pane and a matching
   assert.deepEqual(body.flow, { row: 'libraryDashboard', order: 1, grow: 1 });
   assert.deepEqual(sidebar.handles.sidebar, {
     port: 'sidebarWidth',
-    initial: 284,
+    initial: 200,
     min: 200,
     max: 420,
   });

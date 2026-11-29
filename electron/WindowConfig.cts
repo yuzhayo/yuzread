@@ -6,6 +6,7 @@ export interface WindowConfig {
   minWidth: number;
   minHeight: number;
   startup?: 'normal' | 'maximized' | 'vertical' | 'square';
+  position?: { x: number; y: number };
   background: string;
   icon?: string;
 }
@@ -22,6 +23,7 @@ function assertWindowConfig(config: unknown): asserts config is WindowConfig {
     'minWidth',
     'minHeight',
     'startup',
+    'position',
     'background',
     'icon',
   ];
@@ -49,6 +51,19 @@ function assertWindowConfig(config: unknown): asserts config is WindowConfig {
       !['normal', 'maximized', 'vertical', 'square'].includes(config.startup))
   )
     throw new Error('config.window.startup must be normal, maximized, vertical or square');
+  if (config.position !== undefined) {
+    const position = config.position;
+    if (
+      (config.startup !== undefined && config.startup !== 'normal') ||
+      !isRecord(position) ||
+      Object.keys(position).length !== 2 ||
+      !Number.isSafeInteger(position.x) ||
+      !Number.isSafeInteger(position.y)
+    )
+      throw new Error(
+        'config.window.position requires normal startup and integer x/y screen coordinates in DIP',
+      );
+  }
   if (typeof config.background !== 'string' || !/^#[\da-f]{6}$/i.test(config.background))
     throw new Error('config.window.background must be a six-digit hex color');
   if (
