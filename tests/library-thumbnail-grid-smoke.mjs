@@ -150,7 +150,7 @@ try {
   assert.ok(await image.isVisible(), 'the miniature stays in Settings');
   const body = page.locator('[data-workspace-region="body"]'),
     browse = body.locator('[data-thumbnail-grid]');
-  await button('Library').click();
+  await button('LIBRARY').click();
   await browse.waitFor();
   const initialIds = await browseTitleIds(browse, initial.covers.length);
   const firstCover = browse.getByRole('button').first(),
@@ -169,7 +169,7 @@ try {
   assert.equal(await firstCover.getAttribute('aria-pressed'), 'false');
   assert.equal(await lastCover.getAttribute('aria-pressed'), 'true');
   await page.screenshot({ path: path.join(evidence, 'browse-selection.png') });
-  await button('Setting').click();
+  await button('SETTING').click();
   assert.match(
     await preview
       .locator('[data-thumbnail]')
@@ -217,7 +217,7 @@ try {
   assert.ok(controls[0].right <= controls[1].left);
   await verifyStepperWidths(page, auto);
   await page.screenshot({ path: path.join(evidence, 'setting.png') });
-  await button('Library').click();
+  await button('LIBRARY').click();
   const actual = await measure(browse);
   verifyGeometry(actual);
   near(actual.scale, 1);
@@ -234,11 +234,11 @@ try {
     await openCover(page, browse, i, titleId, ['click', 'Enter', 'Space'][i % 3]);
     if (i === manualIds.length - 1) {
       await page.screenshot({ path: path.join(evidence, 'selected-title.png') });
-      await button('Library').click();
+      await button('LIBRARY').click();
     } else await button('Return to Library').click();
     await browse.waitFor();
   }
-  await button('Setting').click();
+  await button('SETTING').click();
   await auto.press('Space');
   assert.equal(await auto.innerText(), 'ON');
   assert.equal(await auto.getAttribute('aria-pressed'), 'true');
@@ -297,7 +297,7 @@ try {
     Number(await page.locator('output[aria-label="VERTICAL"]').innerText()),
     resized.rows,
   );
-  await button('Library').click();
+  await button('LIBRARY').click();
   const autoBrowse = await measure(browse);
   verifyGeometry(autoBrowse);
   assert.deepEqual([autoBrowse.columns, autoBrowse.rows], [resized.columns, resized.rows]);
@@ -306,7 +306,7 @@ try {
   const moved = autoIds.length - 1;
   assert.notEqual(Math.floor(moved / actual.columns), Math.floor(moved / autoBrowse.columns));
   await openCover(page, browse, moved, autoIds[moved], 'Enter');
-  await button('Setting').click();
+  await button('SETTING').click();
   await auto.click();
   assert.equal(await auto.innerText(), 'OFF');
   assert.equal(await auto.getAttribute('aria-pressed'), 'false');
@@ -327,7 +327,7 @@ try {
   assert.ok(inside, 'controls fit at minimum size');
   await verifyStepperWidths(page, auto);
   await page.screenshot({ path: path.join(evidence, 'minimum.png') });
-  await button('Library').click();
+  await button('LIBRARY').click();
   await browse.waitFor();
   assert.deepEqual(await browseTitleIds(browse, small.covers.length), manualIds);
   const toolbar = page.locator('[data-workspace-region="action"]');

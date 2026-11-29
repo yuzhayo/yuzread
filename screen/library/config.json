@@ -27,6 +27,7 @@
     },
     "navigationEntry": {
       "preset": "captionButton",
+      "geometry": { "fontSize": 18, "lineHeight": 1 },
       "content": { "horizontalAlign": "flex-start" }
     },
     "workspaceHeading": {
@@ -167,21 +168,21 @@
             {
               "id": "item1",
               "workspaceId": "workspace1",
-              "label": "Library",
+              "label": "LIBRARY",
               "marker": "1",
               "bounds": { "x": 2, "y": 0, "width": 96, "height": 4 }
             },
             {
               "id": "item2",
               "workspaceId": "workspace2",
-              "label": "Item 2",
+              "label": "HISTORY",
               "marker": "2",
               "bounds": { "x": 2, "y": 5, "width": 96, "height": 4 }
             },
             {
               "id": "item3",
               "workspaceId": "workspace3",
-              "label": "Setting",
+              "label": "SETTING",
               "marker": "3",
               "bounds": { "x": 2, "y": 10, "width": 96, "height": 4 }
             }

@@ -138,7 +138,7 @@ async function verifyCollection() {
   assert.equal(await draft.inputValue(), 'reading');
   await draft.press('Escape');
   await capture('settings');
-  await btn('Library').click();
+  await btn('LIBRARY').click();
   const sort = page.getByRole('combobox', { name: 'SORT' });
   await sort.press('Alt+ArrowDown');
   await page.waitForFunction(() =>
@@ -170,7 +170,7 @@ async function verifyCollection() {
   dialog = await openGroup('cedar');
   await check(dialog, 'Reading', true);
   await dialog.press('Escape');
-  await btn('Library').click();
+  await btn('LIBRARY').click();
   await filter('Favorites');
   assert.deepEqual(await ids(), ['lake']);
   assert.equal(await page.locator('output[aria-label="Selected title"]').innerText(), '');
@@ -185,7 +185,7 @@ async function verifyCollection() {
   await btn('Return to Library').click();
   assert.deepEqual(await ids(), ['cedar']);
   await filter('Favorites');
-  await btn('Setting').click();
+  await btn('SETTING').click();
   await btn('GRID THUMBNAIL').click();
   assert.equal(await page.locator('[data-grid-settings] [data-thumbnail]').count(), 1);
   await btn('Remove').click();
@@ -193,14 +193,14 @@ async function verifyCollection() {
   await btn('Remove Favorites').click();
   await groupTable().getByRole('cell', { name: 'Favorites' }).waitFor({ state: 'detached' });
   await btn('Remove').click();
-  await btn('Library').click();
+  await btn('LIBRARY').click();
   assert.deepEqual(await ids(), ['cedar', 'pine', 'lake']);
   await app.close();
   app = undefined;
   await launch();
   await btn('PATH').click();
   assert.equal(await page.getByRole('textbox', { name: 'Library folder' }).inputValue(), scratch);
-  await btn('Library').click();
+  await btn('LIBRARY').click();
   await filter('Reading');
   assert.deepEqual(await ids(), ['cedar']);
   console.log({

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 
 // Check the launch surface before any click, move or resize; both clean and existing profiles use it.
 export async function verifyLibraryStartup(application, page) {
-  const setting = page.getByRole('button', { name: 'Setting', pressed: true, exact: true });
+  const setting = page.getByRole('button', { name: 'SETTING', pressed: true, exact: true });
   await setting.waitFor();
   const workspace = page.getByRole('region', { name: 'Workspace 3', exact: true });
   await workspace

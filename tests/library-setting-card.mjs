@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 
 // The workspace keeps its accessible name and both halves stay inside the inset card.
 export async function verifyLibrarySettingCard(page) {
-  const setting = page.getByRole('button', { name: 'Setting', exact: true });
+  const setting = page.getByRole('button', { name: 'SETTING', exact: true });
   await setting.click();
   const workspace = page.getByRole('region', { name: 'Workspace 3', exact: true });
   const card = workspace.locator('[data-setting-section="section1"]');

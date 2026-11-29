@@ -280,7 +280,7 @@ const runNativeDrag = async (handle) => {
 const titleSurface = () => page.getByRole('region', { name: 'Title screen', exact: true });
 const measureTitle = async (name) => {
   const surface = titleSurface();
-  const entryTop = (await page.getByRole('button', { name: 'Library', exact: true }).boundingBox())
+  const entryTop = (await page.getByRole('button', { name: 'LIBRARY', exact: true }).boundingBox())
     .y;
   const coverTop = (await surface.locator('[data-thumbnail]').boundingBox()).y;
   assert.ok(Math.abs(entryTop - coverTop) < 0.1 && Math.abs(entryTop - 12) < 0.1);
