@@ -33,6 +33,7 @@ export interface LibraryBodyWorkspace1RegionContext {
 export interface LibraryBodyWorkspace1ViewProps {
   navigation: WorkspaceScreenNavigation;
   titleScreen: TitleScreenConfig;
+  thumbnail: ResolvedPart;
   renderBrowse(openTitle: () => void): ReactNode;
 }
 export interface LibraryBodyWorkspace1RegionDefinition {

@@ -72,6 +72,7 @@ export default function LibraryBodyWorkspace1({
           <View
             navigation={navigation}
             titleScreen={config.titleScreen}
+            thumbnail={config.parts.thumbnail}
             renderBrowse={(openTitle) => {
               const context = { config, openTitle };
               return (

@@ -5,10 +5,11 @@ import type { LibraryBodyWorkspace1ViewProps } from '../LibraryBodyContract.ts';
 function LibraryBodyWorkspace1View({
   navigation,
   titleScreen,
+  thumbnail,
   renderBrowse,
 }: LibraryBodyWorkspace1ViewProps) {
   return navigation.screenId === 'title' ? (
-    <TitleScreen config={titleScreen} />
+    <TitleScreen config={titleScreen} thumbnail={thumbnail} />
   ) : (
     renderBrowse(() => navigation.openScreen('title'))
   );

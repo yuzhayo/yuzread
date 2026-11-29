@@ -236,7 +236,12 @@
               {
                 "bounds": { "x": 0, "y": 0, "width": 100, "height": 100 },
                 "stack": {
-                  "top": { "id": "section1", "background": "#634454", "aspectRatio": 0.75 },
+                  "top": {
+                    "id": "section1",
+                    "background": "#634454",
+                    "aspectRatio": 0.75,
+                    "insetPercent": 1.5
+                  },
                   "remainder": { "id": "section2", "background": "#314c59" }
                 },
                 "columnSplit": {

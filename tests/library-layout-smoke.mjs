@@ -321,7 +321,7 @@ const measureTitle = async (name) => {
   const palette = [stack.top, stack.remainder, columnSplit.fill];
   for (const { id, rect, color, empty } of sections) {
     const { background } = palette.find((section) => section.id === id);
-    assert.equal(empty, true);
+    assert.equal(empty, id !== 'section1');
     const rgb = background
       .slice(1)
       .match(/../g)
@@ -334,7 +334,18 @@ const measureTitle = async (name) => {
       );
     }
   }
-  assert.equal(await workspace.locator('[data-workspace-region], [data-thumbnail]').count(), 0);
+  const cover = surface.locator('[data-title-section="section1"] [data-thumbnail]');
+  assert.equal(await cover.getAttribute('aria-hidden'), 'true');
+  assert.equal(await surface.getByRole('button', { includeHidden: true }).count(), 0);
+  const box = await cover.boundingBox();
+  assert.ok(box);
+  const section = expected.section1;
+  const inset = stack.top.insetPercent / 100;
+  assert.ok(Math.abs(box.x - section.x - section.width * inset) < 0.1);
+  assert.ok(Math.abs(box.y - section.y - section.height * inset) < 0.1);
+  assert.ok(Math.abs(box.width - section.width * (1 - 2 * inset)) < 0.1);
+  assert.ok(Math.abs(box.height - section.height * (1 - 2 * inset)) < 0.1);
+  assert.equal(await workspace.locator('[data-workspace-region]').count(), 0);
   titleMeasurements.push({ name, frame, sections });
   await page.screenshot({ path: path.join(evidence, `title-${name}.png`) });
 };
@@ -608,7 +619,7 @@ try {
       'workspace 1 thumbnail keeps a 3:4 box at default, minimum and maximized window sizes',
       '9/91 adjacent colored bands, no divider, 1.5 insets on all sides',
       'top edge reveals caption without moving panes or blocking idle navigation',
-      'mouse, Enter and Space open three empty colored title sections with correct focus and bounds',
+      'mouse, Enter and Space open the title screen with a passive inset cover in section 1',
       'real native drag, minimize, maximize/restore previous bounds and native state updates',
       'close and relaunch restores selected workspace, collapse and chosen width',
       'one isolated Library window with no renderer/configuration errors',
