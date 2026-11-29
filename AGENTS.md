@@ -6,14 +6,14 @@ must not have to retell the project history to each agent.
 
 ## Workspace checkpoint
 
-- **Last documentation update:** 2026-11-29 09:53 +07:00
-- **Documented implementation HEAD:** `755b18329f0dffd92c54ff6344c24d5417acb330`
-- **Commit time:** 2026-11-29T09:53:11+07:00
-- **Commit subject:** `feat: open Library thumbnails in a three-section title screen and reclaim caption space`
+- **Last documentation update:** 2026-11-29 10:29 +07:00
+- **Documented implementation HEAD:** `91929cda07f57857cb5fc60a6a2bc76c306dd54f`
+- **Commit time:** 2026-11-29T10:29:01+07:00
+- **Commit subject:** `fix: size the first title section from its half-width column`
 - **Branch/upstream:** `main` → `origin/main`
-- **Previous baseline:** `aad0e5a` (docs) / `7a17d6b` (previous implementation)
-- **Relationship:** the checkpoint contains the full-height Library dashboard,
-  edge-revealed caption, native maximize/restore and thumbnail-activated TitleScreen.
+- **Previous baseline:** `f888a90` (docs) / `755b183` (previous implementation)
+- **Relationship:** the thumbnail-activated TitleScreen now sizes its upper-left
+  section from its width; the lower-left section fills the remaining height.
 
 Required preflight:
 
@@ -311,9 +311,11 @@ the **Current unfinished work** section below.
   of both bands and transfers focus to it. The sidebar and caption stay available;
   switching to another workspace and returning to Library starts a fresh browse view.
 - `screen/shared/components/screen/TitleScreen.tsx` discovers its local section
-  children. `screen/library/config.json` declares each ID, rectangle and opaque fill.
-  The two equal-width columns fill the workspace: section 1 is upper left (65% high),
-  section 2 lower left (35%), and section 3 spans the right column (100%). All are empty.
+  children. `screen/library/config.json` declares their IDs, colors and placement.
+  The left column is 50% of the available width. Section 1 fills that width and
+  has a 3:4 aspect ratio (height = width × 4/3). Section 2 starts directly below
+  it and fills the remaining height. If none remains, Section 2 shrinks to zero
+  and the left column can scroll. Section 3 fills the full-height right half.
 - The thumbnail keeps one fixed 3:4 shape at every window size. The `thumbnail` part
   declares `{ "width": 30, "height": 40 }`, and that pair is both the size cap and
   the shape: the component renders `width: min(30cqw, 30cqh)` with
@@ -323,7 +325,11 @@ the **Current unfinished work** section below.
   not the window.
 - No folder picker, catalog scan, covers, search, groups or Reader handoff has
   been added. Reader and Downloader remain separate applications.
-- Current validation: `check:code` passed (94 production files), 93/93 unit tests,
+- For the width-driven ratio, `check:code` passed. One rebuilt portable window
+  measured Section 1 at 358 × 477.33, Section 2 at 358 × 282.67 and Section 3 at
+  358 × 760. Geometry, screenshot and seven matching persistent-file hashes:
+  `.runtime/library-title-ratio-preservation-20261129-102616/`.
+- Previous dashboard baseline (`755b183`): `check:code` passed (94 production files), 93/93 unit tests,
   three-window isolation proof and 4/4 post-build portable-package checks passed.
   Development and portable Library proofs cover the caption and restored bounds,
   first-row clicks, sidebar memory/resize, browse padding/ratio, and title activation,

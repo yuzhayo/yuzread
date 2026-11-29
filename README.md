@@ -377,3 +377,13 @@ Workspaces contain only their labels; catalog behavior remains unimplemented.
 **Why:** The permanent title-bar gap and horizontal divider took space from browsing. The separate section children give future title content a place of its own without coupling the thumbnail to Library navigation.
 
 **Result:** Code checks passed for 94 production files, 93/93 unit tests passed, and development, portable and three-app window proofs passed. Four post-build package checks passed. All seven persistent files retained their names and SHA-256 hashes. Portable screenshots and measured rectangles are under `.runtime/library-layout-1795920764331-portable/`.
+
+## 2026-11-29 10:29 +07:00 - Title Section 1 scales from its width
+
+**Summary:** Section 1 stays half the title screen's width and keeps a 3:4 portrait shape.
+
+**Done:** Replaced the fixed 65%/35% heights with a left column that gives Section 1 its calculated height and Section 2 the remainder. Section 3 retains the full right half.
+
+**Why:** The cover's width should determine its height when the workspace changes size.
+
+**Result:** Code checks passed. In one 716 × 760 portable workspace, the left sections measured 358 × 477.33 and 358 × 282.67. All seven persistent files kept their hashes. Evidence: `.runtime/library-title-ratio-preservation-20261129-102616/`.
