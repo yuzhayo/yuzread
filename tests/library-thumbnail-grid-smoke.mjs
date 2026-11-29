@@ -21,12 +21,19 @@ const near = (value, expected) =>
 async function verifyStepperWidths(page, auto) {
   const bounds = await auto.boundingBox();
   assert.ok(bounds);
+  let controlsStart;
   for (const name of ['Horizontal', 'Vertical']) {
     const group = page.getByRole('group', { name, exact: true });
-    const [minus, value, plus] = await group.locator('button, output').evaluateAll((cells) =>
-      cells.map((cell) => cell.getBoundingClientRect().toJSON()),
-    );
-    near(minus.left, bounds.x);
+    const label = await group.getByText(name, { exact: true }).boundingBox();
+    assert.ok(label);
+    const [minus, value, plus] = await group
+      .locator('button, output')
+      .evaluateAll((cells) => cells.map((cell) => cell.getBoundingClientRect().toJSON()));
+    near(label.x, bounds.x);
+    near(label.y + label.height / 2, value.top + value.height / 2);
+    assert.ok(label.x + label.width <= minus.left);
+    if (controlsStart === undefined) controlsStart = minus.left;
+    near(minus.left, controlsStart);
     near(plus.right, bounds.x + bounds.width);
     near(minus.width, value.width);
     near(plus.width, value.width);

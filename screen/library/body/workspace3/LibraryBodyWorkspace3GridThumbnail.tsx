@@ -64,46 +64,38 @@ export default function LibraryBodyWorkspace3GridThumbnail({
         aria-label={label}
         aria-disabled={locked}
         style={{
-          display: 'flex',
-          flexDirection: 'column',
-          gap: gapPx,
+          display: 'grid',
+          gridColumn: '1 / -1',
+          gridTemplateColumns: 'subgrid',
+          height: buttonSizePx,
           opacity: locked ? parts.gridButton.visual.states?.disabled?.geometry?.opacity : 1,
         }}
       >
-        <span>{label}</span>
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(3,minmax(0,1fr))',
-            height: buttonSizePx,
-            gap: gapPx,
-          }}
+        <span style={{ alignSelf: 'center' }}>{label}</span>
+        <div style={{ containerType: 'size' }}>
+          <ActionButton
+            icon="remove"
+            config={parts.gridButton}
+            label={`${labels.decrease} ${label}`}
+            disabled={locked || value === 1}
+            onClick={() => void input.send(down)}
+          />
+        </div>
+        <Box
+          component="output"
+          aria-label={label}
+          sx={{ ...configuredSx(parts.gridValue), minWidth: 0 }}
         >
-          <div style={{ containerType: 'size' }}>
-            <ActionButton
-              icon="remove"
-              config={parts.gridButton}
-              label={`${labels.decrease} ${label}`}
-              disabled={locked || value === 1}
-              onClick={() => void input.send(down)}
-            />
-          </div>
-          <Box
-            component="output"
-            aria-label={label}
-            sx={{ ...configuredSx(parts.gridValue), minWidth: 0 }}
-          >
-            {value ?? '–'}
-          </Box>
-          <div style={{ containerType: 'size' }}>
-            <ActionButton
-              icon="add"
-              config={parts.gridButton}
-              label={`${labels.increase} ${label}`}
-              disabled={locked || value === maximum}
-              onClick={() => void input.send(up)}
-            />
-          </div>
+          {value ?? '–'}
+        </Box>
+        <div style={{ containerType: 'size' }}>
+          <ActionButton
+            icon="add"
+            config={parts.gridButton}
+            label={`${labels.increase} ${label}`}
+            disabled={locked || value === maximum}
+            onClick={() => void input.send(up)}
+          />
         </div>
       </div>
     );
@@ -118,10 +110,18 @@ export default function LibraryBodyWorkspace3GridThumbnail({
         gap: gapPx,
       }}
     >
-      <div style={{ display: 'grid', minWidth: 0, alignContent: 'center', gap: gapPx }}>
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'max-content repeat(3, minmax(0, 1fr))',
+          minWidth: 0,
+          alignContent: 'center',
+          gap: gapPx,
+        }}
+      >
         {stepper(labels.horizontal, grid?.columns, grid?.maxColumns, 'removeColumn', 'addColumn')}
         {stepper(labels.vertical, grid?.rows, grid?.maxRows, 'removeRow', 'addRow')}
-        <div style={{ display: 'grid', minHeight: buttonSizePx }}>
+        <div style={{ display: 'grid', gridColumn: '1 / -1', minHeight: buttonSizePx }}>
           <LibraryButton
             part={parts.gridButton}
             label={labels.autoFill}
