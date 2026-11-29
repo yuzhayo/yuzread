@@ -617,3 +617,13 @@ Workspaces contain only their labels; catalog behavior remains unimplemented.
 **Why:** Leave a little more space around the artwork within each navigation row.
 
 **Result:** Code checks passed. The portable sidebar measured 32 px at launch, with smaller centered icons in the minimum-size rail and a matching live preview. Screenshot: `.runtime/badge-size-1795961457916/sidebar.png`.
+
+## 2026-11-29 21:57 +07:00 - Repair Library appearance and settings ownership
+
+**Summary:** Library can start and apply its saved theme without the Settings workspace. Settings sections register themselves, Reader and Library use one collapsible card, and the title screen owns its responsive row layout.
+
+**Done:** Moved appearance declarations to `screen/library/appearance.json`, replaced private workspace default paths with app-level presets, and bound Settings sections from ordered JSON and their own local modules. Consolidated card accessibility and body lifetime in the suite-shared component. Moved title-grid sizing, toolbar rules and sidebar hover treatment to their respective owners.
+
+**Why:** Removing an editor or adding a compatible card should not break startup or require repeated changes to its parent. Fixes to common card behavior and title layout now have one place to go.
+
+**Result:** All 48 appearance roles and their 156 settings matched the pre-change baseline. An isolated Library launched with Settings removed and honored saved larger fonts at minimum window size. Section discovery, rejection and order checks passed, as did code checks and packaged checks of all five Library cards and the Reader card. The eight existing portable data/log/crash files retained their SHA-256 hashes. Screenshot: `.runtime/ownership-1795963962037/title-without-settings.png`.

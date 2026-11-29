@@ -6,13 +6,13 @@ must not have to retell the project history to each agent.
 
 ## Workspace checkpoint
 
-- **Last documentation update:** 2026-11-29 21:11 +07:00
-- **Documented implementation HEAD:** `c2dc581538532370b8252d433809522be8e7eded`
-- **Commit time:** 2026-11-29T21:11:09+07:00
-- **Commit subject:** `style: make Library sidebar badges slightly smaller`
+- **Last documentation update:** 2026-11-29 21:57 +07:00
+- **Documented implementation HEAD:** `3920fdfdf26ea7461e40c7f33a871eaef215b0fd`
+- **Commit time:** 2026-11-29T21:57:43+07:00
+- **Commit subject:** `refactor: give Library appearance, settings sections and card layout clear owners`
 - **Branch/upstream:** `main` → `origin/main`
-- **Previous baseline:** `935b4cf` (docs) / `07605b5` (previous implementation)
-- **Relationship:** Sidebar badges and their live preview use the same smaller rendering size.
+- **Previous baseline:** `b272446` (docs) / `c2dc581` (previous implementation)
+- **Relationship:** Library owns its appearance catalog, Settings discovers its sections, and Library and Reader share one collapsible card.
 
 Required preflight:
 
@@ -324,13 +324,19 @@ the **Current unfinished work** section below.
   toggle. Manual rows use four equal columns: plain label, minus, value, plus. The gaps
   are 8 px, without divider lines. `HORIZONTAL`, `VERTICAL` and `AUTO FILL` are plain text
   centered inside transparent, non-interactive cells with a 1 px border and rounded corners.
-  `gridControls.labelOutline` configures the cell border. Only the separate `ON`/`OFF` button
+  The grid section's `options.labelOutline` configures the cell border. Only the separate `ON`/`OFF` button
   toggles Auto Fill; it spans the last three columns. Rows are at least 46 px tall and
   allow labels to wrap when space is tight. The right
   half scales the whole browse body, including padding and unused space,
   from the same layout snapshot, with the current filtered cover count and selection outline. The preview is available before first visiting Library.
   `screen/library/config.json` owns the labels, limits and visual parts.
-- FONT SIZE and COLORS follow GROUP; all five cards start collapsed. The `appearanceRoles` inventory
+- `workspace3.sections` declares ordered card instances. Each local `workspace3/LibraryBodyWorkspace3*.tsx`
+  section exports `settingSection` with a component ID, visual part keys and an options binder. The registry
+  rejects malformed, duplicate or unknown registrations/declarations and missing required parts. FONT SIZE
+  and COLORS are separate instances of the same appearance editor. Add a compatible section through its
+  module and JSON without changing the workspace parent. The shared card keeps normal bodies mounted and
+  creates lazy editor bodies only while expanded.
+- FONT SIZE and COLORS follow GROUP; all five cards start collapsed. `screen/library/appearance.json`
   declares 24 text sizes and 132 color settings, including interaction states. A focused row previews
   that part at actual size, beside the list or below it at narrow widths. RGB and opacity edits
   preserve one another; **Use default** clears only the selected override. The opaque native
@@ -338,7 +344,9 @@ the **Current unfinished work** section below.
 - `LibraryAppearanceState.cts` stores versioned overrides in Library userData's `library-appearance.json`,
   separately from layout and collection state. `LibraryAppearanceSheet.tsx` binds validated values to
   Library's real controls and passive preview scenes without reconfiguring or remounting the screen.
-  Reader and Downloader receive no appearance snapshot and reject appearance writes.
+  Its defaults come from app-level presets and window settings; removing the Settings workspace does not
+  prevent Library startup or application of saved overrides. Reader and Downloader receive no appearance
+  snapshot and reject appearance writes.
 - The Library card header uses `paddingY: 1` (1% of workspace height above and below
   the label). At 760 px high, the header measured 33.375 px. Screenshot and measurements:
   `.runtime/library-setting-header-20261129-131116/`.
@@ -353,7 +361,7 @@ the **Current unfinished work** section below.
   Refresh/Scan is a visible disabled placeholder. Selection, filter and sort are session state.
 - Below GRID THUMBNAIL, the initially collapsed PATH and GROUP cards share the scrollable settings
   area. PATH chooses a directory through the Windows picker. GROUP adds named rows and toggles
-  row trash buttons. Save and Cancel are 88 px each (`groupEditorButtonWidthPx`) and wrap as a pair
+  row trash buttons. Save and Cancel are 88 px each (`options.buttonWidthPx` on the groups section) and wrap as a pair
   below the input when narrow. Deleting a group removes only its memberships and definition.
 - `electron/library/LibraryCollectionState.cts` owns `library-collection.json` in Library userData.
   It seeds demo title IDs and addition order once, saves the folder and group memberships atomically,
@@ -375,7 +383,8 @@ the **Current unfinished work** section below.
   uses `fit="contain"`. A transparent, keyboard-accessible button covers only its top half;
   activation closes the nested screen and focuses the Library workspace. The bottom half has no action.
 - Section 2 displays the selected record's name, falling back to `Manga title` for unnamed
-  demo records, above two rows of equal-sized `LibraryButton` controls. `Open folder` and `Check updates`
+  titles. `TitleScreenSection2.tsx` owns the two-column grid, content-sized minimum rows and scrolling for enlarged fonts.
+  The heading sits above two rows of equal-sized `LibraryButton` controls. `Open folder` and `Check updates`
   are UI-only. The lower Group button edits any number of memberships for the open title; Resume is disabled. Action IDs, placeholder text,
   labels, visuals and the 6 px gap are declared in `screen/library/config.json`.
   Default- and minimum-size portable checks and screenshot: `.runtime/library-title-actions-20261129-151733/`.
@@ -552,6 +561,7 @@ C:\Apps\yuzread\
 │   │   ├── config.json                    Library native window configuration.
 │   │   ├── LibraryAppearanceCatalog.cts   Resolve the Library appearance inventory against configured defaults.
 │   │   ├── LibraryAppearanceState.cts     Validate changes and atomically save per-part overrides.
+│   │   ├── LibraryPresentation.cts        Load the app-level catalog and resolve named palette references in Library layouts.
 │   │   ├── LibraryCollectionState.cts     Durable folder, title identities, groups and memberships.
 │   │   ├── LibraryFolderPicker.cts        Parented Windows directory chooser.
 │   │   └── LibraryLayoutState.cts         Validated atomic Library layout persistence.
@@ -576,7 +586,7 @@ C:\Apps\yuzread\
 │   │   │   ├── ConfiguredRow.tsx          Config-driven row order and sizing.
 │   │   │   ├── ConfiguredValueSlider.tsx  Shared accessible controlled slider.
 │   │   │   ├── LayoutInspector.tsx        Development-only layout inspection UI.
-│   │   │   ├── SettingScreenSectionCard.tsx Shared collapsible settings card chrome.
+│   │   │   ├── SettingScreenSectionCard.tsx Reader/Library collapsible card, accessible linkage and eager/lazy body lifetime.
 │   │   │   ├── SortableTable.tsx          Sticky sortable headers and striped rows for supplied display data.
 │   │   │   ├── SortableTableScrollbar.tsx Auto-hiding vertical overlay below the table header.
 │   │   │   ├── screen\
@@ -637,6 +647,7 @@ C:\Apps\yuzread\
 │   ├── library\                           [screen/source Library dashboard app]
 │   │   ├── .gitkeep                       Repository marker; no runtime behavior.
 │   │   ├── config.json                    Library local screen plan.
+│   │   ├── appearance.json                App-owned appearance role declarations, independent of installed workspaces.
 │   │   ├── shared/components/
 │   │   │   ├── LibraryButton.tsx          Configured Library text button with optional pressed state.
 │   │   │   ├── LibrarySidebarBadge.tsx    Load the three local transparent badges for sidebar and preview.
@@ -646,14 +657,13 @@ C:\Apps\yuzread\
 │   │   │   ├── LibraryNumberRow.tsx       Shared numeric row for thumbnail counts and font sizes.
 │   │   │   ├── LibraryGroupPicker.tsx     In-window group filter or multi-membership picker.
 │   │   │   ├── ThumbnailGrid.tsx          Render the same browse plane at real or preview scale.
-│   │   │   ├── ThumbnailGridContract.ts   Grid state, count commands and bounded configuration contracts.
-│   │   │   └── SettingScreenSectionCard.tsx Library-owned collapsible card with an optional body.
+│   │   │   └── ThumbnailGridContract.ts   Grid state, count commands and bounded configuration contracts.
 │   │   ├── body\
 │   │   │   ├── LibraryBody.tsx            Workspace parent: discovery, subscriptions and relay.
 │   │   │   ├── LibraryBodyContract.ts     Workspace identity/layout ports and local region contract.
 │   │   │   ├── LibraryBodyWorkspace1.tsx  Local parent: connect the view and browse bands.
 │   │   │   ├── LibraryBodyWorkspace2.tsx  Independently registered empty Workspace 2.
-│   │   │   ├── LibraryBodyWorkspace3.tsx  Setting workspace: place and connect the five settings cards.
+│   │   │   ├── LibraryBodyWorkspace3.tsx  Discover, place and connect configured Settings sections.
 │   │   │   ├── workspace1\                [screen/source Workspace 1 local features]
 │   │   │   │   ├── LibraryBodyWorkspace1Regions.ts Local region discovery registry.
 │   │   │   │   ├── LibraryBodyWorkspace1Action.tsx Configured top action band.
@@ -662,6 +672,7 @@ C:\Apps\yuzread\
 │   │   │   │   ├── LibraryBodyWorkspace1Browse.ts Select, filter and sort durable records into the visible grid.
 │   │   │   │   └── LibraryBodyWorkspace1View.tsx Resolve the selected title ID and switch between browse and title.
 │   │   │   └── workspace3\
+│   │   │       ├── LibraryBodyWorkspace3Sections.ts Validate and bind parent-local registrations in declaration order.
 │   │   │       ├── LibraryBodyWorkspace3Appearance.tsx FONT SIZE and COLORS controls, current row and reset.
 │   │   │       ├── LibraryBodyWorkspace3GridThumbnail.tsx Grid controls and live preview.
 │   │   │       ├── LibraryBodyWorkspace3Path.tsx Show the saved folder and request the native picker.
@@ -697,6 +708,7 @@ C:\Apps\yuzread\
 │   ├── library-layout-state.test.mjs      Native Library layout store round-trip and validation.
 │   ├── library-collection-state.test.mjs  Durable group changes, restart, failure/retry and pending picker checks.
 │   ├── library-appearance-state.test.mjs   Appearance defaults, concurrent edits, reset and storage failure preservation.
+│   ├── library-ownership-smoke.mjs        Isolated startup without Settings and packaged Library/Reader card behavior.
 │   ├── library-appearance-smoke.mjs        Sidebar icons, editors, preview/live styles, restart, narrow layout and sibling isolation.
 │   ├── library-collection-smoke.mjs       Library collection workflow; --editor-only checks Save/Cancel sizing and actions.
 │   ├── library-folder-picker.ps1         Drive the native directory dialog of the identified QA Library process.
