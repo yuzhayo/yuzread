@@ -477,3 +477,13 @@ Workspaces contain only their labels; catalog behavior remains unimplemented.
 **Why:** Keep the card at its existing vertical position, give it space at both edges and bring the sidebar labels closer together.
 
 **Result:** Code and configuration checks passed. At the saved launch size the packaged card had 20.25 px on each side and the sidebar rows measured 43.23 px. The portable Library was reopened. Evidence: `.runtime/library-setting-spacing-20261129-135333/`.
+
+## 2026-11-29 14:46 +07:00 - Fixed spacing and chapter preview on the Library title screen
+
+**Summary:** Workspace 1's title screen uses 12 px on the perimeter and 6 px on each side of an internal join, horizontally and vertically.
+
+**Done:** Kept the visible cover at 3:4 and reserved the lower section's 20% minimum. Added the sticky-header chapter table with alternating row fills, local sorting and sample data, plus an unplaced reusable Library text button.
+
+**Why:** The gaps between child edges should stay the same when the window changes size; the preview demonstrates table interaction before catalog work.
+
+**Result:** Code checks and two focused configuration tests passed. The portable check measured the fixed gaps at two workspace sizes and verified scrolling, sticky headers and mouse/keyboard sorting. Screenshot and measurements: `.runtime/library-title-child-gaps-20261129-144255/`.

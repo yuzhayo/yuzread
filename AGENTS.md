@@ -6,13 +6,13 @@ must not have to retell the project history to each agent.
 
 ## Workspace checkpoint
 
-- **Last documentation update:** 2026-11-29 13:55 +07:00
-- **Documented implementation HEAD:** `4c74134f2c923dfe6293dcb01b45a8f044a5370d`
-- **Commit time:** 2026-11-29T13:55:42+07:00
-- **Commit subject:** `feat: inset the Library Setting card and compact sidebar items`
+- **Last documentation update:** 2026-11-29 14:46 +07:00
+- **Documented implementation HEAD:** `0af9058469382791ed703165cca98efbc66a69f7`
+- **Commit time:** 2026-11-29T14:46:07+07:00
+- **Commit subject:** `feat: use fixed child-edge gaps and a sortable title preview table`
 - **Branch/upstream:** `main` → `origin/main`
-- **Previous baseline:** `8eb2da4` (docs) / `a5630e1` (previous implementation)
-- **Relationship:** Library Setting has a heading-free, inset card and shorter sidebar items.
+- **Previous baseline:** `b719012` (docs) / `4c74134` (previous implementation)
+- **Relationship:** Library's title screen uses fixed spacing between children and a UI-only chapter table.
 
 Required preflight:
 
@@ -334,13 +334,16 @@ the **Current unfinished work** section below.
   view keeps it mounted; the saved workspace ID and sidebar geometry are unchanged.
 - `screen/shared/components/screen/TitleScreen.tsx` discovers its local section
   children. `screen/library/config.json` declares their IDs, colors and placement.
-  Section 1 grows at 3:4 using 50% of the workspace width until it reaches 80%
-  of the workspace height. Section 2 fills the rest, with a 20% minimum. At a
+  The left column uses up to 50% of workspace width; the 3:4 visible cover plus its
+  padding can use up to 80% of workspace height. Section 2 fills the rest, with a 20% minimum. At a
   fixed height, further widening grows only Section 3. Library declares these
   percentages in `columnSplit` and has no fixed pixel cap.
-- Section 1 places a display-only `Thumbnail` in a centered box inset by 1.5% of
-  the section on each side (`insetPercent`). It reuses the browse cover's appearance
-  and 3:4 ratio with `fit="contain"`. The inset does not affect section boundaries.
+- Title `spacingPx: 12` applies to the child edges on both axes: 12 px at each outside
+  edge, 6 px per side at the horizontal and vertical joins. The visible Section 1 cover
+  uses `fit="contain"`. Section 2 reserves the aligned content area and remains empty.
+- Section 3 has a UI-only table of sample chapters from Library JSON. Its headers toggle
+  local natural sort with text direction labels, and stay pinned while striped rows scroll.
+  `LibraryButton.tsx` is a separate Library text button; its placement has not been defined.
 - The browse thumbnail keeps one fixed 3:4 shape at every window size. The `thumbnail` part
   declares `{ "width": 30, "height": 40 }`, and that pair is both the size cap and
   the shape: the component renders `width: min(30cqw, 30cqh)` with
@@ -350,14 +353,13 @@ the **Current unfinished work** section below.
   not the window.
 - No folder picker, catalog scan, cover artwork loading, search, groups or Reader handoff has
   been added. Reader and Downloader remain separate applications.
-- Section 1 cover: `check:code` passed. At 358 × 477.33 the packaged section contained a
-  passive 347.25 × 463 thumbnail, with 1.5% gaps on all four sides. Screenshot, geometry
-  and matching persistent-file hashes: `.runtime/library-title-cover-20261129-114943/`.
+- Fixed-spacing portable check: child bounds at 1350 × 1103 and 650 × 760, table sorting,
+  sticky scroll and seven matching persistent-file hashes: `.runtime/library-title-child-gaps-20261129-144255/`.
 - Sidebar home navigation: `check:code` and a focused packaged Library check passed.
   It covered reselection from TitleScreen, preserving the already-open browse view,
   and direct navigation to Workspace 2 and back. Evidence and the seven matching
   portable state hashes: `.runtime/library-workspace-home-20261129-112139/`.
-- For the 20% floor, `check:code` passed. At 916 × 760 in the rebuilt portable
+- Before the fixed child spacing, the 20% floor passed its check. At 916 × 760 in that portable
   Library, Section 1 measured 456 × 608 and Section 2 was 152 px high. All seven
   persistent portable files kept their SHA-256 hashes.
 - Previous dashboard baseline (`755b183`): `check:code` passed (94 production files), 93/93 unit tests,
@@ -429,7 +431,7 @@ still uses `portable/Yuzread/data/reader/`.
 - A physical outside-window wheel gesture in the portable product is still the
   operator's confirmation step; the automated check covers the helper-to-reader
   direction contract, not the physical mouse.
-- Sections 2 and 3 remain empty. Cover artwork and catalog/business behavior have not been defined.
+- Title Section 2 remains empty; Section 3's preview rows have no catalog connection. Cover artwork and catalog/business behavior have not been defined.
   The sidebar provides the return to the workspace. Workspace 2 is heading-only;
   the contents of Workspace 3's Setting card have not been defined.
 - Downloader acquisition/business behavior is not implemented.
@@ -531,12 +533,13 @@ C:\Apps\yuzread\
 │   │   │   ├── ConfiguredValueSlider.tsx  Shared accessible controlled slider.
 │   │   │   ├── LayoutInspector.tsx        Development-only layout inspection UI.
 │   │   │   ├── SettingScreenSectionCard.tsx Shared collapsible settings card chrome.
+│   │   │   ├── SortableTable.tsx          Sticky sortable headers and striped rows for supplied display data.
 │   │   │   ├── screen\
 │   │   │   │   ├── TitleScreen.tsx        Discover, validate and place the configured sections.
 │   │   │   │   └── title-screen\
 │   │   │   │       ├── TitleScreenSection1.tsx Center the display-only cover inside its inset.
 │   │   │   │       ├── TitleScreenSection2.tsx Lower-left placeholder child.
-│   │   │   │       └── TitleScreenSection3.tsx Full-height right placeholder child.
+│   │   │   │       └── TitleScreenSection3.tsx Host the table inside the right section's insets.
 │   │   │   ├── Thumbnail.tsx              Fixed-shape cover, optionally an accessible button.
 │   │   │   ├── WindowControlButtons.tsx   Render caption buttons using the owner's state/actions.
 │   │   │   ├── WorkspaceFrame.tsx         Workspace identity, visibility and nested-screen navigation.
@@ -588,6 +591,7 @@ C:\Apps\yuzread\
 │   │   ├── .gitkeep                       Repository marker; no runtime behavior.
 │   │   ├── config.json                    Library local screen plan.
 │   │   ├── shared/components/
+│   │   │   ├── LibraryButton.tsx          Reusable text button; no assigned location or action.
 │   │   │   └── SettingScreenSectionCard.tsx Library-owned collapsible card with an optional body.
 │   │   ├── body\
 │   │   │   ├── LibraryBody.tsx            Workspace parent: discovery, subscriptions and relay.
@@ -631,6 +635,7 @@ C:\Apps\yuzread\
 │   ├── library-layout-smoke.mjs           Real development/portable Library layout, drag and restart proof.
 │   ├── library-setting-card.mjs           Focused Setting selection, placement and card toggle assertions.
 │   ├── library-startup.mjs                Checks the native launch bounds and initial Library view.
+│   ├── library-title-children.mjs         Fixed child-edge spacing, header sort and scroll assertions.
 │   ├── modular-area-proof.mjs             Runtime proof of automatic area/child discovery.
 │   ├── shell-proof.mjs                    Main Reader shell UI integration proof.
 │   ├── chapter-navigation-smoke.mjs       Bottom chapter navigation integration proof.
