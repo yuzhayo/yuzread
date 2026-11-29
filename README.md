@@ -587,3 +587,13 @@ Workspaces contain only their labels; catalog behavior remains unimplemented.
 **Why:** Keep navigation tied to the selected manga as the grid changes, and let the operator organize titles before a scanner or reading history is connected.
 
 **Result:** Code checks, 24 focused Library tests and four package checks passed. Packaged UI checks verified selection, sorts, folder confirmation/cancellation, group assignment, deletion and restart (`.runtime/collection-1795954489533-portable/`). The final width adjustment used the editor-only check at normal and minimum sizes; eight existing portable files kept their hashes. Screenshot: `.runtime/collection-1795954721564-portable/group-editor.png`.
+
+## 2026-11-29 19:38 +07:00 - Larger uppercase Library sidebar labels
+
+**Summary:** The sidebar reads `LIBRARY`, `HISTORY` and `SETTING`.
+
+**Done:** Renamed the second entry and increased the navigation labels and number markers from 13 px to 18 px.
+
+**Why:** Make the workspace names easier to read and give Workspace 2 its intended sidebar name.
+
+**Result:** Code checks passed. The portable sidebar check verified the rendered font, fit at normal and minimum sizes, collapsed markers and navigation to Workspace 2. Screenshot: `.runtime/sidebar-history-1795955892682/sidebar.png`.

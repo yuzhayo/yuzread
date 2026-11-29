@@ -6,13 +6,13 @@ must not have to retell the project history to each agent.
 
 ## Workspace checkpoint
 
-- **Last documentation update:** 2026-11-29 19:18 +07:00
-- **Documented implementation HEAD:** `67fa90162bf0e7ce6491d2fef69850a886d6f3d0`
-- **Commit time:** 2026-11-29T19:18:56+07:00
-- **Commit subject:** `feat: add Library browse selection, folder settings and title groups`
+- **Last documentation update:** 2026-11-29 19:38 +07:00
+- **Documented implementation HEAD:** `10935f14e1a99158e9953d1f35a499aa4977d124`
+- **Commit time:** 2026-11-29T19:38:23+07:00
+- **Commit subject:** `feat: enlarge Library sidebar text and rename Item 2 to HISTORY`
 - **Branch/upstream:** `main` → `origin/main`
-- **Previous baseline:** `a753438` (docs) / `9f8cbcf` (previous implementation)
-- **Relationship:** Browse uses single selection and double-click opening; Library saves its folder, titles, groups and memberships.
+- **Previous baseline:** `2d16f9f` (docs) / `67fa901` (previous implementation)
+- **Relationship:** Library sidebar entries use larger uppercase text; HISTORY opens Workspace 2.
 
 Required preflight:
 
@@ -278,7 +278,8 @@ the **Current unfinished work** section below.
 
 ### Current Library layout
 
-- `Library`, `Item 2` and `Setting` open the three workspaces in the same window.
+- `LIBRARY`, `HISTORY` and `SETTING` open the three workspaces in the same window.
+  `navigationEntry` sets an 18 px font for labels and number markers, including in the collapsed rail.
   In Workspace 1 the 9% action band meets the 91% body directly: different fills,
   no horizontal divider. The body fits a grid of 3:4 covers with 12 px perimeter padding
   and 12 px gaps. Extra space stays on the right or bottom. Every browse cover opens the title
@@ -295,7 +296,7 @@ the **Current unfinished work** section below.
   width, so native window resizing never stretches the sidebar. Each navigation entry occupies
   4% of navigation height. Navigation starts 12 px below the top, level with the title cover.
   Rows start at 0%, 5% and 10% within navigation, leaving 1% between them.
-- Each Library launch selects `Setting` (`startupWorkspaceId: workspace3`) with the sidebar
+- Each Library launch selects `SETTING` (`startupWorkspaceId: workspace3`) with the sidebar
   expanded at 200 px. Interactive changes are still written to Library's `library-layout.json`,
   but the shipped screen does not connect that saved snapshot to the startup layout.
 - `electron/library/config.json` sets the normal Electron window to 1550 × 1103 at (499, 53).
@@ -334,7 +335,7 @@ the **Current unfinished work** section below.
   high. Screenshots and preservation evidence: `.runtime/library-setting-spacing-20261129-135333/`.
 - A single click or Space selects one cover and fills the action-row title. Double-click or Enter
   opens that title by its ID. Hover/focus alone does not select. Returning to browse keeps a visible
-  selection; removing it from the visible results clears it. Clicking `Library` returns home.
+  selection; removing it from the visible results clears it. Clicking `LIBRARY` returns home.
 - `LibraryBodyWorkspace1Browse.ts` filters and sorts the full collection before fitting visible
   covers. Filter shows All titles or one group. Sort offers newest/oldest added and A–Z/Z–A.
   Refresh/Scan is a visible disabled placeholder. Selection, filter and sort are session state.
