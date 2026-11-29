@@ -24,9 +24,9 @@ export interface WorkspaceFrameInput {
   registerWorkspace(request: WorkspaceRegistration): Promise<WorkspaceResult>;
   report: IssueReport;
 }
-export interface WorkspaceScreenNavigation {
-  screenId: string | null;
-  openScreen(id: string): void;
+export interface WorkspaceScreenNavigation<Route extends { screenId: string }> {
+  screen: Route | null;
+  openScreen(screen: Route): void;
   closeScreen(): void;
 }
 export function validateWorkspaceFrame(
@@ -52,15 +52,15 @@ export const workspaceFrameInput = (
 });
 
 // LIFECYCLE AND CLEANUP — inactive surfaces retain identity without capturing input.
-export default function WorkspaceFrame({
+export default function WorkspaceFrame<Route extends { screenId: string }>({
   config,
   input,
   children,
 }: ChildProps<WorkspaceFrameConfig, WorkspaceFrameInput> & {
-  children?: ReactNode | ((navigation: WorkspaceScreenNavigation) => ReactNode);
+  children?: ReactNode | ((navigation: WorkspaceScreenNavigation<Route>) => ReactNode);
 }) {
   const [registered, setRegistered] = useState(false);
-  const [screenId, openScreen] = useState<string | null>(null);
+  const [screen, openScreen] = useState<Route | null>(null);
   const frame = useRef<HTMLElement>(null);
   const closeScreen = () => {
     frame.current?.focus({ preventScroll: true });
@@ -123,7 +123,7 @@ export default function WorkspaceFrame({
       }}
     >
       {typeof children === 'function'
-        ? visible && children({ screenId, openScreen, closeScreen })
+        ? visible && children({ screen, openScreen, closeScreen })
         : children}
     </Box>
   );

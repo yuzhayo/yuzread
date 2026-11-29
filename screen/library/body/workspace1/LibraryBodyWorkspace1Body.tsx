@@ -3,10 +3,10 @@ import ThumbnailGrid from '../../shared/components/ThumbnailGrid.tsx';
 import { configuredSx } from '@logic/Appearance.ts';
 import type { LibraryBodyWorkspace1RegionDefinition } from '../LibraryBodyContract.ts';
 
-// UI — only the first demo cover opens the title screen.
+// UI — browse supplies the title records and handles the selected cover's identity.
 const body: LibraryBodyWorkspace1RegionDefinition = {
   region: 'body',
-  render: ({ config, openTitle, grid }) => (
+  render: ({ config, openTitle, grid, titles }) => (
     <Box
       data-workspace-region="body"
       sx={{
@@ -25,7 +25,7 @@ const body: LibraryBodyWorkspace1RegionDefinition = {
           grid={grid}
           background={config.parts.body.visual.colors.background}
           part={config.parts.thumbnail}
-          action={{ label: config.openTitleLabel, activate: openTitle }}
+          browse={{ titles, label: config.openTitleLabel, openTitle }}
         />
       )}
     </Box>

@@ -5,12 +5,17 @@ import type { LibraryBodyWorkspace1ViewProps } from '../LibraryBodyContract.ts';
 // UI — this workspace maps its screen names to content; the frame handles returning home.
 function LibraryBodyWorkspace1View({
   navigation,
+  titles,
   titleScreen,
   parts,
   renderBrowse,
 }: LibraryBodyWorkspace1ViewProps) {
-  return navigation.screenId === 'title' ? (
+  const screen = navigation.screen;
+  const title = screen && titles.find((item) => item.id === screen.titleId);
+  return title ? (
     <TitleScreen
+      key={title.id}
+      title={title}
       config={titleScreen}
       thumbnail={parts.thumbnail}
       onClose={navigation.closeScreen}
@@ -20,7 +25,7 @@ function LibraryBodyWorkspace1View({
       )}
     />
   ) : (
-    renderBrowse(() => navigation.openScreen('title'))
+    renderBrowse((titleId) => navigation.openScreen({ screenId: 'title', titleId }))
   );
 }
 export { LibraryBodyWorkspace1View as workspaceView };

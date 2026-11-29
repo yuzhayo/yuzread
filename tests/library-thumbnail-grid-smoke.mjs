@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { _electron } from 'playwright-core';
 import { verifyLibraryStartup } from './library-startup.mjs';
 
-const root = fileURLToPath(new URL('../', import.meta.url)),
+const root = path.resolve(fileURLToPath(new URL('../', import.meta.url))),
   portable = process.argv.includes('--portable');
 const profile = `grid-preview-${Date.now()}`,
   product = path.join(root, 'portable', 'Yuzread');
@@ -94,6 +94,28 @@ function verifyGeometry(g) {
     assert.ok(box[0] + w <= g.width - 12 + 0.12 && box[1] + h <= g.height - 12 + 0.12);
   }
 }
+
+async function browseTitleIds(browse, expectedCount) {
+  const covers = browse.getByRole('button');
+  assert.equal(await covers.count(), expectedCount, 'every generated cover opens a title');
+  const ids = await covers.evaluateAll((buttons) =>
+    buttons.map((button) => button.closest('[data-title-id]')?.dataset.titleId),
+  );
+  assert.ok(ids.every(Boolean));
+  assert.equal(new Set(ids).size, expectedCount);
+  return ids;
+}
+
+async function openCover(page, browse, index, expectedId, gesture) {
+  const cover = browse.getByRole('button').nth(index);
+  if (gesture === 'click') await cover.click();
+  else await cover.press(gesture);
+  const title = page.getByRole('region', { name: 'Title screen', exact: true });
+  await title.waitFor();
+  assert.equal(await title.getAttribute('data-title-id'), expectedId);
+  await title.getByRole('heading', { name: 'Manga title', exact: true }).waitFor();
+}
+
 let app;
 try {
   app = await _electron.launch({
@@ -116,6 +138,15 @@ try {
     preview = image.locator('[data-thumbnail-grid]');
   await preview.waitFor();
   const initial = await measure(preview);
+  assert.equal(await preview.locator('button, a[href], [tabindex="0"]').count(), 0);
+  await preview.locator('[data-thumbnail]').last().click();
+  assert.ok(await image.isVisible(), 'the miniature stays in Settings');
+  const body = page.locator('[data-workspace-region="body"]'),
+    browse = body.locator('[data-thumbnail-grid]');
+  await button('Library').click();
+  await browse.waitFor();
+  const initialIds = await browseTitleIds(browse, initial.covers.length);
+  await button('Setting').click();
   for (const name of ['HORIZONTAL', 'VERTICAL', 'AUTO FILL']) {
     const label = page.getByText(name, { exact: true });
     const appearance = await label.evaluate((el) => {
@@ -157,8 +188,6 @@ try {
   await verifyStepperWidths(page, auto);
   await page.screenshot({ path: path.join(evidence, 'setting.png') });
   await button('Library').click();
-  const body = page.locator('[data-workspace-region="body"]'),
-    browse = body.locator('[data-thumbnail-grid]');
   const actual = await measure(browse);
   verifyGeometry(actual);
   near(actual.scale, 1);
@@ -169,10 +198,16 @@ try {
   for (const [i, box] of actual.covers.entries())
     box.forEach((v, j) => near(v, manual.covers[i][j]));
   await page.screenshot({ path: path.join(evidence, 'browse.png') });
-  assert.equal(await body.getByRole('button').count(), 1);
-  await button('Open title screen').click();
-  await button('Return to Library').click();
-  await browse.waitFor();
+  const manualIds = await browseTitleIds(browse, actual.covers.length);
+  assert.deepEqual(manualIds.slice(0, initialIds.length), initialIds);
+  for (const [i, titleId] of manualIds.entries()) {
+    await openCover(page, browse, i, titleId, ['click', 'Enter', 'Space'][i % 3]);
+    if (i === manualIds.length - 1) {
+      await page.screenshot({ path: path.join(evidence, 'selected-title.png') });
+      await button('Library').click();
+    } else await button('Return to Library').click();
+    await browse.waitFor();
+  }
   await button('Setting').click();
   await auto.press('Space');
   assert.equal(await auto.innerText(), 'ON');
@@ -236,6 +271,11 @@ try {
   const autoBrowse = await measure(browse);
   verifyGeometry(autoBrowse);
   assert.deepEqual([autoBrowse.columns, autoBrowse.rows], [resized.columns, resized.rows]);
+  const autoIds = await browseTitleIds(browse, autoBrowse.covers.length);
+  assert.deepEqual(autoIds, manualIds.slice(0, autoIds.length));
+  const moved = autoIds.length - 1;
+  assert.notEqual(Math.floor(moved / actual.columns), Math.floor(moved / autoBrowse.columns));
+  await openCover(page, browse, moved, autoIds[moved], 'Enter');
   await button('Setting').click();
   await auto.click();
   assert.equal(await auto.innerText(), 'OFF');
@@ -257,12 +297,17 @@ try {
   assert.ok(inside, 'controls fit at minimum size');
   await verifyStepperWidths(page, auto);
   await page.screenshot({ path: path.join(evidence, 'minimum.png') });
+  await button('Library').click();
+  await browse.waitFor();
+  assert.deepEqual(await browseTitleIds(browse, small.covers.length), manualIds);
   assert.deepEqual(await page.evaluate(() => window.shellDev.records()), []);
   console.log({
     verdict: 'PASS',
     initial: [initial.columns, initial.rows],
     manual: [manual.columns, manual.rows],
     autoAfterResize: [resized.columns, resized.rows],
+    distinctTitlesOpened: manualIds.length,
+    reflowedTitle: autoIds[moved],
     evidence,
   });
 } finally {

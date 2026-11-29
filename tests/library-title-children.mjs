@@ -85,7 +85,7 @@ export async function verifyTitleActions(surface, gesture) {
   assert.ok(await surface.isVisible(), 'preview actions leave the title screen open');
   if (gesture === 'click') await page.mouse.click(x, cover.y + cover.height / 2 - 2);
   else await back.press(gesture);
-  await page.getByRole('button', { name: 'Open title screen', exact: true }).waitFor();
+  await page.getByRole('button', { name: 'Open title screen: 1', exact: true }).waitFor();
   assert.equal(await surface.count(), 0);
   assert.ok(
     await page

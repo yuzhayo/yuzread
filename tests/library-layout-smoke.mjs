@@ -138,7 +138,7 @@ const setMode = async (mode, width) => {
 };
 const thumbnailShape = async () => {
   const cover = await page
-    .getByRole('button', { name: 'Open title screen', exact: true })
+    .getByRole('button', { name: 'Open title screen: 1', exact: true })
     .boundingBox();
   assert.ok(cover && cover.width > 0 && cover.height > 0, 'thumbnail must be laid out');
   assert.ok(
@@ -165,10 +165,6 @@ const selectedWorkspace = async (entry) => {
           .count(),
         1,
       );
-    assert.equal(
-      await page.locator('[data-workspace="workspace1"] button[data-thumbnail]').count(),
-      1,
-    );
     const bands = await page.locator('[data-workspace="workspace1"]').evaluate((workspace) => {
       const action = workspace.querySelector('[data-workspace-region="action"]');
       const body = workspace.querySelector('[data-workspace-region="body"]');
@@ -187,6 +183,7 @@ const selectedWorkspace = async (entry) => {
         ],
         insets: [thumbnail.x - bodyRect.x, thumbnail.y - bodyRect.y],
         slots: plane.querySelectorAll('[data-thumbnail]').length,
+        actions: plane.querySelectorAll('button[data-thumbnail]').length,
         capacity: Number(plane.dataset.columns) * Number(plane.dataset.rows),
       };
     });
@@ -198,6 +195,7 @@ const selectedWorkspace = async (entry) => {
     assert.notEqual(...bands.colors);
     assert.deepEqual(bands.borders, ['0px', '0px']);
     assert.equal(bands.slots, bands.capacity);
+    assert.equal(bands.actions, bands.capacity);
     bands.insets.forEach((value) => assert.ok(Math.abs(value - 12) < 0.1, 'fixed browse inset'));
     await thumbnailShape();
   } else if (entry.workspaceId === 'workspace3') {
@@ -347,7 +345,7 @@ const measureTitle = async (name) => {
   await page.screenshot({ path: path.join(evidence, `title-${name}.png`) });
 };
 const openTitle = async (name, gesture) => {
-  const thumbnail = page.getByRole('button', { name: 'Open title screen', exact: true });
+  const thumbnail = page.getByRole('button', { name: 'Open title screen: 1', exact: true });
   if (gesture === 'click') await thumbnail.click();
   else {
     await thumbnail.focus();

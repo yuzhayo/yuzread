@@ -7,6 +7,7 @@ export const sectionId = 'section2';
 
 export default function TitleScreenSection2({
   section,
+  title,
   headingPart,
   renderButton,
 }: TitleSectionProps) {
@@ -32,7 +33,7 @@ export default function TitleScreenSection2({
           minHeight: 0,
         }}
       >
-        {details.title}
+        {title.name ?? details.title}
       </Box>
       {details.buttons.map((label, slot) => (
         <Fragment key={slot}>{renderButton(label)}</Fragment>

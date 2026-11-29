@@ -15,7 +15,12 @@ interface TitleSection {
   backLabel?: string;
   details?: { title: string; buttons: (string | null)[]; gapPx: number };
 }
+export interface TitleScreenItem {
+  readonly id: string;
+  readonly name?: string;
+}
 interface TitleScreenContent {
+  title: TitleScreenItem;
   thumbnail?: ResolvedPart;
   onClose?: () => void;
   headingPart?: ResolvedPart;
@@ -226,6 +231,7 @@ export default function TitleScreen({
       ref={surface}
       tabIndex={-1}
       aria-label={config.label}
+      data-title-id={content.title.id}
       className="fill"
       style={{ position: 'relative' }}
     >

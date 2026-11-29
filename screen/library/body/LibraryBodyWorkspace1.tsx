@@ -15,9 +15,11 @@ import type { GridPorts } from '../shared/components/ThumbnailGridContract.ts';
 import { useThumbnailGrid } from './workspace1/LibraryBodyWorkspace1Grid.ts';
 import type { GridOwnerInput } from './workspace1/LibraryBodyWorkspace1Grid.ts';
 import { discoverWorkspaceRegions } from './workspace1/LibraryBodyWorkspace1Regions.ts';
+import { useWorkspaceTitles } from './workspace1/LibraryBodyWorkspace1Titles.ts';
 import type {
   LibraryBodyWorkspace1Region,
   LibraryBodyWorkspace1RegionConfig,
+  LibraryBodyWorkspace1Screen,
   LibraryBodyWorkspace1ViewProps,
 } from './LibraryBodyContract.ts';
 
@@ -77,6 +79,7 @@ export default function LibraryBodyWorkspace1({
   input,
 }: ChildProps<LibraryBodyWorkspace1RegionConfig, WorkspaceFrameInput & GridOwnerInput>) {
   const { probe, grid } = useThumbnailGrid(config, input);
+  const titles = useWorkspaceTitles(config.gridSizing);
   const { size } = config.parts.body;
   return (
     <>
@@ -92,15 +95,16 @@ export default function LibraryBodyWorkspace1({
           pointerEvents: 'none',
         }}
       />
-      <WorkspaceFrame config={config} input={input}>
+      <WorkspaceFrame<LibraryBodyWorkspace1Screen> config={config} input={input}>
         {(navigation) =>
           View && (
             <View
               navigation={navigation}
+              titles={titles}
               titleScreen={config.titleScreen}
               parts={config.parts}
               renderBrowse={(openTitle) => {
-                const context = { config, openTitle, grid };
+                const context = { config, openTitle, grid, titles };
                 return (
                   <>
                     {regions.get('action')?.render(context)}

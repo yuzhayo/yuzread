@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { TitleScreenConfig } from '@ui/screen/TitleScreen.tsx';
+import type { TitleScreenConfig, TitleScreenItem } from '@ui/screen/TitleScreen.tsx';
 import type { WorkspaceScreenNavigation } from '@ui/WorkspaceFrame.tsx';
 import { createLayoutModePort } from '@logic/AreaLayoutState.ts';
 import { createRequest, createState } from '@logic/ParentConnections.ts';
@@ -39,16 +39,22 @@ export interface LibraryBodyWorkspace1RegionConfig extends ResolvedConfig {
 export interface LibraryBodyWorkspace1RegionContext {
   config: LibraryBodyWorkspace1RegionConfig;
   grid: GridSnapshot | null;
-  openTitle(): void;
+  titles: readonly TitleScreenItem[];
+  openTitle(titleId: string): void;
+}
+export interface LibraryBodyWorkspace1Screen {
+  screenId: 'title';
+  titleId: string;
 }
 export interface LibraryBodyWorkspace1ViewProps {
-  navigation: WorkspaceScreenNavigation;
+  navigation: WorkspaceScreenNavigation<LibraryBodyWorkspace1Screen>;
+  titles: readonly TitleScreenItem[];
   titleScreen: TitleScreenConfig;
   parts: Pick<
     LibraryBodyWorkspace1RegionConfig['parts'],
     'thumbnail' | 'titleHeading' | 'titleButton'
   >;
-  renderBrowse(openTitle: () => void): ReactNode;
+  renderBrowse(openTitle: (titleId: string) => void): ReactNode;
 }
 export interface LibraryBodyWorkspace1RegionDefinition {
   region: LibraryBodyWorkspace1Region;
