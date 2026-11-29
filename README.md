@@ -457,3 +457,13 @@ Workspaces contain only their labels; catalog behavior remains unimplemented.
 **Why:** The header needed less space around its label.
 
 **Result:** Code checks passed. At a 760 px window height the packaged header measured 33.375 px, with mouse collapse and keyboard expansion verified. The portable Library was reopened. Screenshot: `.runtime/library-setting-header-20261129-131116/setting.png`.
+
+## 2026-11-29 13:22 +07:00 - Fixed Library launch layout
+
+**Summary:** Library opens on `Setting` with a 200 px expanded sidebar and `Section 1` collapsed on every launch.
+
+**Done:** Set the captured normal window geometry in the Library native config and the starting workspace, width and card state in its screen config. Last-session layout no longer overrides these values.
+
+**Why:** The operator wants the same starting view after moving the window, opening the card or navigating elsewhere during a session.
+
+**Result:** Code checks and six focused tests passed. Two packaged launches on the same QA profile matched, even after closing on Item 2 with a collapsed 420 px sidebar. Windows reported 1566 × 1111 at (491, 53) on the captured monitor. Seven persistent files kept their hashes during rebuilding and QA. Screenshot: `.runtime/library-fixed-start-20261129-131813/launch.png`.

@@ -6,13 +6,13 @@ must not have to retell the project history to each agent.
 
 ## Workspace checkpoint
 
-- **Last documentation update:** 2026-11-29 13:12 +07:00
-- **Documented implementation HEAD:** `725e98b33257be703fe6ba234fb5645885e4e618`
-- **Commit time:** 2026-11-29T13:12:39+07:00
-- **Commit subject:** `fix: reduce the Library setting card header height`
+- **Last documentation update:** 2026-11-29 13:22 +07:00
+- **Documented implementation HEAD:** `a5630e16f64d3784e39d6504f8112f842d2f0777`
+- **Commit time:** 2026-11-29T13:22:00+07:00
+- **Commit subject:** `feat: open Library in the captured Setting layout on every launch`
 - **Branch/upstream:** `main` → `origin/main`
-- **Previous baseline:** `6144875` (docs) / `60dc8c5` (previous implementation)
-- **Relationship:** the section card in Library's `Setting` workspace uses a shorter header.
+- **Previous baseline:** `145daa7` (docs) / `725e98b` (previous implementation)
+- **Relationship:** Library uses its captured window and dashboard layout on each launch.
 
 Required preflight:
 
@@ -289,14 +289,18 @@ the **Current unfinished work** section below.
   tooltip and accessible name follow native window state.
 - `screen/library/config.json` owns entries, labels, pair IDs, visuals, connections,
   the row declaration and sidebar width limits. The sidebar is a fixed-pixel pane
-  in one flex row (`flow`): it starts at 284px, can be dragged between 200px and
+  in one flex row (`flow`): it starts at 200px, can be dragged between 200px and
   420px, and collapses to a 56px rail. The workspace pane fills the remaining
   width, so native window resizing never stretches the sidebar.
-- Startup restores the last selected workspace, collapsed state and chosen width
-  from Library-only native storage, then selects the first declared pair when no
-  memory exists. Selection/collapse/width changes are saved through a validated
-  `library:layout` capability to `library-layout.json` in Library's userData;
-  Reader and Downloader do not read or write this file.
+- Each Library launch selects `Setting` (`startupWorkspaceId: workspace3`) with the sidebar
+  expanded at 200 px. Interactive changes are still written to Library's `library-layout.json`,
+  but the shipped screen does not connect that saved snapshot to the startup layout.
+- `electron/library/config.json` sets the normal Electron window to 1550 × 1103 at (499, 53).
+  On the captured 96-DPI monitor this yields a Windows outer frame of 1566 × 1111 at (491, 53).
+  The normal window fits the matching display's work area if the captured placement no longer fits.
+- Fresh and repeat portable launches showed the same geometry, workspace, sidebar and card,
+  including after closing on Item 2 with a 420 px collapsed sidebar and a resized window.
+  Screenshot, measurements and preservation checks: `.runtime/library-fixed-start-20261129-131813/`.
 - `LibrarySidebarNavigation` owns mode, selection and available workspace IDs.
   `LibrarySidebarResizeHandle` owns the draggable separator, pointer capture and
   keyboard width steps. `LibrarySidebar` merges the three values into one atomic
@@ -308,7 +312,7 @@ the **Current unfinished work** section below.
   `WorkspacePorts` codecs; `WorkspaceSurface` adds a heading and accepts workspace content
   below it. Workspaces 2 and 3 use this surface. Shared code has no Library route list.
 - `Setting` keeps the `workspace3` identity and `Workspace 3` heading. Below the heading
-  is one initially expanded `Section 1` card. Its body is empty. Its appearance, label
+  is one initially collapsed `Section 1` card. Its body is empty. Its appearance, label
   and initial state are declared in `screen/library/config.json`; the collapsible frame
   is Library's own `shared/components/SettingScreenSectionCard.tsx`.
 - The Library card header uses `paddingY: 1` (1% of workspace height above and below
@@ -624,6 +628,7 @@ C:\Apps\yuzread\
 │   ├── library-layout-state.test.mjs      Native Library layout store round-trip and validation.
 │   ├── library-layout-smoke.mjs           Real development/portable Library layout, drag and restart proof.
 │   ├── library-setting-card.mjs           Focused Setting selection, placement and card toggle assertions.
+│   ├── library-startup.mjs                Checks the native launch bounds and initial Library view.
 │   ├── modular-area-proof.mjs             Runtime proof of automatic area/child discovery.
 │   ├── shell-proof.mjs                    Main Reader shell UI integration proof.
 │   ├── chapter-navigation-smoke.mjs       Bottom chapter navigation integration proof.
