@@ -6,13 +6,13 @@ must not have to retell the project history to each agent.
 
 ## Workspace checkpoint
 
-- **Last documentation update:** 2026-11-29 11:53 +07:00
-- **Documented implementation HEAD:** `deb2fb5bd5198ecf270875af7b51b906c4e01762`
-- **Commit time:** 2026-11-29T11:53:11+07:00
-- **Commit subject:** `feat: show the inset cover thumbnail in title section one`
+- **Last documentation update:** 2026-11-29 13:04 +07:00
+- **Documented implementation HEAD:** `60dc8c5dbe5ee9363cc1e3ce043f10449f901d91`
+- **Commit time:** 2026-11-29T13:04:13+07:00
+- **Commit subject:** `feat: add an empty section card to the Library Setting workspace`
 - **Branch/upstream:** `main` → `origin/main`
-- **Previous baseline:** `fee0ea0` (docs) / `3124fae` (previous implementation)
-- **Relationship:** the Library title screen shows the shared cover inside Section 1.
+- **Previous baseline:** `e0388a4` (docs) / `deb2fb5` (previous implementation)
+- **Relationship:** the Library sidebar's `Setting` entry opens Workspace 3 with one empty section card.
 
 Required preflight:
 
@@ -155,6 +155,9 @@ real owning file. Split only for a distinct responsibility or runtime boundary.
 `screen/shared/logic/` contains reused non-UI mechanics. Shared modules must not
 import app features, inspect app internals or become a global controller/event bus.
 Reuse must be real; do not move one-use feature behavior into `shared/` preemptively.
+`screen/library/shared/components/` holds Library-owned visual components. Library features
+can import them; sibling apps cannot, and these components cannot import feature internals.
+They are outside area discovery.
 
 ### Configuration and discovery
 
@@ -275,7 +278,7 @@ the **Current unfinished work** section below.
 
 ### Current Library layout
 
-- `Library`, `Item 2` and `Item 3` open the three workspaces in the same window.
+- `Library`, `Item 2` and `Setting` open the three workspaces in the same window.
   In Workspace 1 the 9% action band meets the 91% body directly: different fills,
   no horizontal divider. The body positions one 3:4 cover with `paddingX: 1.5`
   and `paddingY: 1.5` (both sides of each axis). Workspaces 2 and 3 retain their headings.
@@ -302,8 +305,15 @@ the **Current unfinished work** section below.
   selection is rejected. Inactive surfaces neither paint nor intercept input.
 - Area parents only discover, connect and place. All three workspace registrations
   share `WorkspaceFrame` (identity lifetime plus visible/hidden shell) and the
-  `WorkspacePorts` codecs; `WorkspaceSurface` adds only the heading that Workspaces 2
-  and 3 still use. Shared code has no Library route list or application controller.
+  `WorkspacePorts` codecs; `WorkspaceSurface` adds a heading and accepts workspace content
+  below it. Workspaces 2 and 3 use this surface. Shared code has no Library route list.
+- `Setting` keeps the `workspace3` identity and `Workspace 3` heading. Below the heading
+  is one initially expanded `Section 1` card. Its body is empty. Its appearance, label
+  and initial state are declared in `screen/library/config.json`; the collapsible frame
+  is Library's own `shared/components/SettingScreenSectionCard.tsx`.
+- The focused portable check confirmed selection, heading placement, an empty mounted body,
+  mouse collapse and keyboard expansion. Screenshot and matching hashes of seven portable
+  persistent files: `.runtime/library-setting-card-20261129-130253/`.
 - `LibraryBodyWorkspace1` discovers its bands and `LibraryBodyWorkspace1View` in
   `body/workspace1/`. Click, Enter or Space on the thumbnail opens `TitleScreen`
   in place of both bands. Clicking the highlighted `Library` entry returns to the
@@ -411,7 +421,8 @@ still uses `portable/Yuzread/data/reader/`.
   operator's confirmation step; the automated check covers the helper-to-reader
   direction contract, not the physical mouse.
 - Sections 2 and 3 remain empty. Cover artwork and catalog/business behavior have not been defined.
-  The sidebar provides the return to the workspace. Workspaces 2 and 3 remain empty apart from their headings.
+  The sidebar provides the return to the workspace. Workspace 2 is heading-only;
+  the contents of Workspace 3's Setting card have not been defined.
 - Downloader acquisition/business behavior is not implemented.
 - Downloader-to-Library completed-file layout and Library-to-Reader handoff require
   explicit design before implementation.
@@ -520,7 +531,7 @@ C:\Apps\yuzread\
 │   │   │   ├── Thumbnail.tsx              Fixed-shape cover, optionally an accessible button.
 │   │   │   ├── WindowControlButtons.tsx   Render caption buttons using the owner's state/actions.
 │   │   │   ├── WorkspaceFrame.tsx         Workspace identity, visibility and nested-screen navigation.
-│   │   │   └── WorkspaceSurface.tsx       WorkspaceFrame plus the configured heading.
+│   │   │   └── WorkspaceSurface.tsx       WorkspaceFrame plus the heading and optional content.
 │   │   └── logic\
 │   │       ├── Appearance.ts              Converts validated appearance into styles.
 │   │       ├── AreaDiscovery.ts           Discovers area roots and parent-local children.
@@ -567,12 +578,14 @@ C:\Apps\yuzread\
 │   ├── library\                           [screen/source Library dashboard app]
 │   │   ├── .gitkeep                       Repository marker; no runtime behavior.
 │   │   ├── config.json                    Library local screen plan.
+│   │   ├── shared/components/
+│   │   │   └── SettingScreenSectionCard.tsx Library-owned collapsible card with an optional body.
 │   │   ├── body\
 │   │   │   ├── LibraryBody.tsx            Workspace parent: discovery, subscriptions and relay.
 │   │   │   ├── LibraryBodyContract.ts     Workspace identity/layout ports and local region contract.
 │   │   │   ├── LibraryBodyWorkspace1.tsx  Local parent: connect the view and browse bands.
 │   │   │   ├── LibraryBodyWorkspace2.tsx  Independently registered empty Workspace 2.
-│   │   │   ├── LibraryBodyWorkspace3.tsx  Independently registered empty Workspace 3.
+│   │   │   ├── LibraryBodyWorkspace3.tsx  Setting workspace: heading and configured section card.
 │   │   │   └── workspace1\                [screen/source Workspace 1 local features]
 │   │   │       ├── LibraryBodyWorkspace1Regions.ts Local region discovery registry.
 │   │   │       ├── LibraryBodyWorkspace1Action.tsx Configured top action band.
@@ -607,6 +620,7 @@ C:\Apps\yuzread\
 │   ├── library-layout.test.mjs            Layout profiles, flow, pairing and navigation checks.
 │   ├── library-layout-state.test.mjs      Native Library layout store round-trip and validation.
 │   ├── library-layout-smoke.mjs           Real development/portable Library layout, drag and restart proof.
+│   ├── library-setting-card.mjs           Focused Setting selection, placement and card toggle assertions.
 │   ├── modular-area-proof.mjs             Runtime proof of automatic area/child discovery.
 │   ├── shell-proof.mjs                    Main Reader shell UI integration proof.
 │   ├── chapter-navigation-smoke.mjs       Bottom chapter navigation integration proof.

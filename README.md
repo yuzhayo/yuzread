@@ -437,3 +437,13 @@ Workspaces contain only their labels; catalog behavior remains unimplemented.
 **Why:** The cover should occupy the marked area without changing the outer section layout.
 
 **Result:** Code checks passed. A focused portable check measured a 347.25 × 463 cover in a 358 × 477.33 section and confirmed all four gaps. Screenshot: `.runtime/library-title-cover-20261129-114943/title.png`.
+
+## 2026-11-29 13:04 +07:00 - Library Setting workspace
+
+**Summary:** The third sidebar entry is now `Setting`. It opens Workspace 3 with one empty, collapsible `Section 1` below the existing heading.
+
+**Done:** Copied the section card into `screen/library/shared/components/` and configured it in `screen/library/config.json`. The saved workspace ID is still `workspace3`.
+
+**Why:** Library has its own card to fill when its settings are defined. Reader keeps its separate controls.
+
+**Result:** Code and configuration checks passed. The portable window check verified selection, placement, an empty body, click-to-collapse and Enter-to-expand. All seven persistent files kept their hashes. Screenshot: `.runtime/library-setting-card-20261129-130253/setting.png`.
