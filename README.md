@@ -557,3 +557,13 @@ Workspaces contain only their labels; catalog behavior remains unimplemented.
 **Why:** Make the labels stand out and give the controls more height while keeping the 8 px gaps and divider-free layout.
 
 **Result:** Code and configuration checks passed. The portable grid check confirmed the taller equal-height rows and uppercase toggle states at launch and minimum window sizes. Screenshot: `.runtime/grid-preview-1795944853889-portable/setting.png`.
+
+## 2026-11-29 17:03 +07:00 - Borders around the Grid Thumbnail labels
+
+**Summary:** Each of the three row labels has a thin border around its full cell.
+
+**Done:** Removed the letter stroke and centered the plain text inside a transparent, rounded 1 px border. The labels remain non-clickable spans.
+
+**Why:** The requested outline encloses the whole label without styling the letters or turning the label into a button.
+
+**Result:** Code checks and portable verification passed. All three label clicks left the grid unchanged, and the cells aligned with their controls at normal and minimum sizes. Screenshot: `.runtime/grid-preview-1795946604506-portable/setting.png`.

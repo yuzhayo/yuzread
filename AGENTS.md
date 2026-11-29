@@ -6,13 +6,13 @@ must not have to retell the project history to each agent.
 
 ## Workspace checkpoint
 
-- **Last documentation update:** 2026-11-29 16:34 +07:00
-- **Documented implementation HEAD:** `a1e7bb6b6d63690d4537ce4de8c740b2766e5302`
-- **Commit time:** 2026-11-29T16:34:29+07:00
-- **Commit subject:** `fix: enlarge the grid setting rows and capitalize their text`
+- **Last documentation update:** 2026-11-29 17:03 +07:00
+- **Documented implementation HEAD:** `0ffcacd6aaec417fba68f558714040a5f4e33fea`
+- **Commit time:** 2026-11-29T17:03:46+07:00
+- **Commit subject:** `fix: border the grid labels instead of outlining the letters`
 - **Branch/upstream:** `main` → `origin/main`
-- **Previous baseline:** `3c3fccd` (docs) / `50fe738` (previous implementation)
-- **Relationship:** The outlined Grid Thumbnail controls use uppercase text and taller rows.
+- **Previous baseline:** `4efe33e` (docs) / `a1e7bb6` (previous implementation)
+- **Relationship:** Each Grid Thumbnail row label has a thin border around its cell and plain lettering.
 
 Required preflight:
 
@@ -317,8 +317,9 @@ the **Current unfinished work** section below.
   Its initially collapsed `GRID THUMBNAIL` card begins 12% down the workspace with 1.5% insets
   on each side. The left half contains horizontal/vertical count controls and the Auto Fill
   toggle. Manual rows use four equal columns: plain label, minus, value, plus. The gaps
-  are 8 px, without divider lines. `HORIZONTAL`, `VERTICAL` and `AUTO FILL` use an optional
-  configured text stroke behind the letter fill. Only the separate `ON`/`OFF` button
+  are 8 px, without divider lines. `HORIZONTAL`, `VERTICAL` and `AUTO FILL` are plain text
+  centered inside transparent, non-interactive cells with a 1 px border and rounded corners.
+  `gridControls.labelOutline` configures the cell border. Only the separate `ON`/`OFF` button
   toggles Auto Fill; it spans the last three columns. Rows are at least 46 px tall and
   allow labels to wrap when space is tight. The right
   half scales the whole browse body, including padding and unused space,
