@@ -487,3 +487,13 @@ Workspaces contain only their labels; catalog behavior remains unimplemented.
 **Why:** The gaps between child edges should stay the same when the window changes size; the preview demonstrates table interaction before catalog work.
 
 **Result:** Code checks and two focused configuration tests passed. The portable check measured the fixed gaps at two workspace sizes and verified scrolling, sticky headers and mouse/keyboard sorting. Screenshot and measurements: `.runtime/library-title-child-gaps-20261129-144255/`.
+
+## 2026-11-29 15:03 +07:00 - One-column chapter preview
+
+**Summary:** The Library title table shows only `Chapter name`.
+
+**Done:** Removed the chapter-number cells and visible sort-direction text. Sorting keeps the header the same width. A thin draggable scrollbar overlays the rows below the header and fades when idle.
+
+**Why:** Keep the preview simple and give the rows the full table width.
+
+**Result:** Code and configuration checks passed. Portable verification confirmed the single column, mouse and keyboard sorting, pinned header, idle fade and dragging without a gutter. Screenshot: `.runtime/library-one-column-20261129-150033/title.png`.

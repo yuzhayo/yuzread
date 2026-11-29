@@ -6,13 +6,13 @@ must not have to retell the project history to each agent.
 
 ## Workspace checkpoint
 
-- **Last documentation update:** 2026-11-29 14:46 +07:00
-- **Documented implementation HEAD:** `0af9058469382791ed703165cca98efbc66a69f7`
-- **Commit time:** 2026-11-29T14:46:07+07:00
-- **Commit subject:** `feat: use fixed child-edge gaps and a sortable title preview table`
+- **Last documentation update:** 2026-11-29 15:03 +07:00
+- **Documented implementation HEAD:** `4de3ee1ddfcf411ea38a7d8c591ec8f8f916b4db`
+- **Commit time:** 2026-11-29T15:03:05+07:00
+- **Commit subject:** `feat: simplify the chapter table to one column with overlay scrolling`
 - **Branch/upstream:** `main` → `origin/main`
-- **Previous baseline:** `b719012` (docs) / `4c74134` (previous implementation)
-- **Relationship:** Library's title screen uses fixed spacing between children and a UI-only chapter table.
+- **Previous baseline:** `d8bee43` (docs) / `0af9058` (previous implementation)
+- **Relationship:** Library's title screen now has a single chapter-name column and an auto-hiding scrollbar.
 
 Required preflight:
 
@@ -341,8 +341,10 @@ the **Current unfinished work** section below.
 - Title `spacingPx: 12` applies to the child edges on both axes: 12 px at each outside
   edge, 6 px per side at the horizontal and vertical joins. The visible Section 1 cover
   uses `fit="contain"`. Section 2 reserves the aligned content area and remains empty.
-- Section 3 has a UI-only table of sample chapters from Library JSON. Its headers toggle
-  local natural sort with text direction labels, and stay pinned while striped rows scroll.
+- Section 3 has a UI-only table of sample chapters with one `Chapter name` column. Its
+  plain, pinned header toggles alphabetical order; only `aria-sort` changes. A thin
+  draggable scrollbar overlays the rows and fades when idle, without reserving width.
+  Portable sorting, header bounds, idle fade and drag: `.runtime/library-one-column-20261129-150033/`.
   `LibraryButton.tsx` is a separate Library text button; its placement has not been defined.
 - The browse thumbnail keeps one fixed 3:4 shape at every window size. The `thumbnail` part
   declares `{ "width": 30, "height": 40 }`, and that pair is both the size cap and
@@ -534,6 +536,7 @@ C:\Apps\yuzread\
 │   │   │   ├── LayoutInspector.tsx        Development-only layout inspection UI.
 │   │   │   ├── SettingScreenSectionCard.tsx Shared collapsible settings card chrome.
 │   │   │   ├── SortableTable.tsx          Sticky sortable headers and striped rows for supplied display data.
+│   │   │   ├── SortableTableScrollbar.tsx Auto-hiding vertical overlay below the table header.
 │   │   │   ├── screen\
 │   │   │   │   ├── TitleScreen.tsx        Discover, validate and place the configured sections.
 │   │   │   │   └── title-screen\
