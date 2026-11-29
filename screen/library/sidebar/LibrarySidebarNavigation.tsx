@@ -10,7 +10,7 @@ import { hasRequestPort, hasStatePort } from '@logic/ParentConnections.ts';
 import type { RequestPort, StatePort } from '@logic/ParentConnections.ts';
 import type { LibrarySidebarNavigationInput } from './LibrarySidebarContract.ts';
 import type { WorkspaceRegistration, WorkspaceResult } from '@logic/WorkspacePorts.ts';
-import { finite, isId, isObject, validBounds } from '@logic/VisualConfig.ts';
+import { errorText, finite, isId, isObject, validBounds } from '@logic/VisualConfig.ts';
 import type { Bounds } from '@logic/VisualConfig.ts';
 
 // CONFIG AND CONTRACT — entries, markers and relative arrangement belong to JSON.
@@ -101,12 +101,14 @@ export function createNavigationState(workspaceIds: readonly string[]) {
 type Ports = {
   layoutMode: StatePort<string | null>;
   activeWorkspace: StatePort<string | null>;
+  openWorkspaceHome: RequestPort<string, WorkspaceResult>;
   toggleSidebar: RequestPort<null, WorkspaceResult>;
   registerWorkspace: RequestPort<WorkspaceRegistration, WorkspaceResult>;
 };
 const accepts = (value: unknown): value is Ports =>
   hasStatePort(value, 'layoutMode', 'ui.layout.mode') &&
   hasStatePort(value, 'activeWorkspace', 'ui.workspace.active') &&
+  hasRequestPort(value, 'openWorkspaceHome', 'ui.workspace.home', 'ui.workspace.result') &&
   hasRequestPort(value, 'toggleSidebar', 'ui.sidebar.toggle', 'ui.workspace.result') &&
   hasRequestPort(value, 'registerWorkspace', 'ui.workspace.registration', 'ui.workspace.result');
 export const child = defineChild(
@@ -125,6 +127,7 @@ export const child = defineChild(
     subscribeMode: ports.layoutMode.subscribe,
     active: () => ports.activeWorkspace.getSnapshot(),
     setActive: ports.activeWorkspace.publish,
+    openWorkspaceHome: ports.openWorkspaceHome.request,
     subscribeActive: ports.activeWorkspace.subscribe,
     registerToggle: ports.toggleSidebar.register,
     registerWorkspace: ports.registerWorkspace.register,
@@ -194,15 +197,23 @@ export default function LibrarySidebarNavigation({
     };
   }, [navigation, config.entries, input.report]);
   const collapsed = mode === 'collapsed';
-  const select = (workspaceId: string) => {
-    const result = navigation.select(workspaceId);
-    if (!result.ok)
+  const select = async (workspaceId: string) => {
+    try {
+      const available = navigation.select(workspaceId);
+      if (!available.ok) throw new Error(available.error);
+      if (input.active() !== workspaceId) {
+        input.setActive(workspaceId);
+        return;
+      }
+      const result = await input.openWorkspaceHome(workspaceId);
+      if (!result.ok) throw new Error(result.error);
+    } catch (error) {
       input.report({
         code: 'WORKSPACE_OPEN_FAILED',
-        expected: 'available paired workspace',
-        actual: result.error,
+        expected: 'available paired workspace home',
+        actual: errorText(error),
       });
-    else input.setActive(workspaceId);
+    }
   };
   return (
     <Box

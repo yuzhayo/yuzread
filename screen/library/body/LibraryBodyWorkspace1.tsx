@@ -67,20 +67,23 @@ export default function LibraryBodyWorkspace1({
 }: ChildProps<LibraryBodyWorkspace1RegionConfig, WorkspaceFrameInput>) {
   return (
     <WorkspaceFrame config={config} input={input}>
-      {View && input.activeWorkspace === config.workspaceId && (
-        <View
-          titleScreen={config.titleScreen}
-          renderBrowse={(openTitle) => {
-            const context = { config, openTitle };
-            return (
-              <>
-                {regions.get('action')?.render(context)}
-                {regions.get('body')?.render(context)}
-              </>
-            );
-          }}
-        />
-      )}
+      {(navigation) =>
+        View && (
+          <View
+            navigation={navigation}
+            titleScreen={config.titleScreen}
+            renderBrowse={(openTitle) => {
+              const context = { config, openTitle };
+              return (
+                <>
+                  {regions.get('action')?.render(context)}
+                  {regions.get('body')?.render(context)}
+                </>
+              );
+            }}
+          />
+        )
+      }
     </WorkspaceFrame>
   );
 }

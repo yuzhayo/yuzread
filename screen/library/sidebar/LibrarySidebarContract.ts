@@ -2,6 +2,7 @@ import { createLayoutModePort } from '@logic/AreaLayoutState.ts';
 import {
   createActiveWorkspacePort,
   createSidebarTogglePort,
+  createWorkspaceHomePort,
   createWorkspaceRegistrationPort,
 } from '@logic/WorkspacePorts.ts';
 import {
@@ -24,6 +25,7 @@ export const createLibrarySidebarPorts = (area: ResolvedArea) => {
     sidebarWidth: createSidebarWidthPort(clampSidebarWidth(handle.initial, handle)),
     layoutMode: createLayoutModePort(),
     activeWorkspace: createActiveWorkspacePort(),
+    openWorkspaceHome: createWorkspaceHomePort(),
     toggleSidebar: createSidebarTogglePort(),
     registerWorkspace: createWorkspaceRegistrationPort(),
     libraryLayout: createLibraryLayoutPort(emptyLibraryLayout),
@@ -38,6 +40,7 @@ export interface LibrarySidebarNavigationInput {
   subscribeMode(listener: () => void): Cleanup;
   active(): string | null;
   setActive(value: string | null): void;
+  openWorkspaceHome(workspaceId: string): Promise<WorkspaceResult>;
   subscribeActive(listener: () => void): Cleanup;
   registerToggle(handler: (value: null) => WorkspaceResult): Cleanup;
   registerWorkspace(handler: (value: WorkspaceRegistration) => WorkspaceResult): Cleanup;

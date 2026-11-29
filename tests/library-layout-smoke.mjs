@@ -531,6 +531,9 @@ try {
   await geometry('collapsed', rail);
   await hoverHeader(false);
   await measureTitle('collapsed-sidebar');
+  await page.getByRole('button', { name: entries[0].label, exact: true }).click();
+  await selectedWorkspace(entries[0]);
+  assert.equal(await titleSurface().count(), 0, 'reselecting Library returns straight to browse');
   await setMode('expanded', width);
   assert.equal(
     await application.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().length),

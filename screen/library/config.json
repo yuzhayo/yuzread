@@ -308,6 +308,10 @@
       "to": { "area": "libraryBody", "port": "activeWorkspace" }
     },
     {
+      "from": { "area": "librarySidebar", "port": "openWorkspaceHome" },
+      "to": { "area": "libraryBody", "port": "openWorkspaceHome" }
+    },
+    {
       "from": { "area": "libraryBody", "port": "registerWorkspace" },
       "to": { "area": "librarySidebar", "port": "registerWorkspace" }
     },

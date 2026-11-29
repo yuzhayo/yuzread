@@ -1,10 +1,16 @@
-import { useState } from 'react';
 import TitleScreen from '@ui/screen/TitleScreen.tsx';
 import type { LibraryBodyWorkspace1ViewProps } from '../LibraryBodyContract.ts';
 
-// STATE AND COORDINATION — each visit starts on the browse surface.
-function LibraryBodyWorkspace1View({ titleScreen, renderBrowse }: LibraryBodyWorkspace1ViewProps) {
-  const [titleOpen, setTitleOpen] = useState(false);
-  return titleOpen ? <TitleScreen config={titleScreen} /> : renderBrowse(() => setTitleOpen(true));
+// UI — this workspace maps its screen names to content; the frame handles returning home.
+function LibraryBodyWorkspace1View({
+  navigation,
+  titleScreen,
+  renderBrowse,
+}: LibraryBodyWorkspace1ViewProps) {
+  return navigation.screenId === 'title' ? (
+    <TitleScreen config={titleScreen} />
+  ) : (
+    renderBrowse(() => navigation.openScreen('title'))
+  );
 }
 export { LibraryBodyWorkspace1View as workspaceView };

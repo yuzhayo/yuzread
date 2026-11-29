@@ -37,6 +37,11 @@ export const createActiveWorkspacePort = () =>
     ),
     null,
   );
+export const createWorkspaceHomePort = () =>
+  createRequest(contract('ui.workspace.home', isId), resultContract, {
+    ok: false,
+    error: 'Workspace home is unavailable',
+  });
 export const createSidebarTogglePort = () =>
   createRequest(
     contract('ui.sidebar.toggle', (value: unknown): value is null => value === null),

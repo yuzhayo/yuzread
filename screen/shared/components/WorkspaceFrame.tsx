@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import Box from '@mui/material/Box';
 import { configuredSx } from '../logic/Appearance.ts';
@@ -15,12 +15,18 @@ export interface WorkspaceFrameConfig extends ResolvedConfig {
 }
 export interface WorkspaceFramePorts {
   activeWorkspace: StatePort<string | null>;
+  openWorkspaceHome: RequestPort<string, WorkspaceResult>;
   registerWorkspace: RequestPort<WorkspaceRegistration, WorkspaceResult>;
 }
 export interface WorkspaceFrameInput {
   activeWorkspace: string | null;
+  registerHome: RequestPort<string, WorkspaceResult>['register'];
   registerWorkspace(request: WorkspaceRegistration): Promise<WorkspaceResult>;
   report: IssueReport;
+}
+export interface WorkspaceScreenNavigation {
+  screenId: string | null;
+  openScreen(id: string): void;
 }
 export function validateWorkspaceFrame(
   config: ResolvedConfig,
@@ -32,12 +38,14 @@ export function validateWorkspaceFrame(
 }
 export const acceptsWorkspaceFrame = (value: unknown): value is WorkspaceFramePorts =>
   hasStatePort(value, 'activeWorkspace', 'ui.workspace.active') &&
+  hasRequestPort(value, 'openWorkspaceHome', 'ui.workspace.home', 'ui.workspace.result') &&
   hasRequestPort(value, 'registerWorkspace', 'ui.workspace.registration', 'ui.workspace.result');
 export const workspaceFrameInput = (
   ports: WorkspaceFramePorts,
   report: IssueReport,
 ): WorkspaceFrameInput => ({
   activeWorkspace: ports.activeWorkspace.getSnapshot(),
+  registerHome: ports.openWorkspaceHome.register,
   registerWorkspace: ports.registerWorkspace.request,
   report,
 });
@@ -47,8 +55,11 @@ export default function WorkspaceFrame({
   config,
   input,
   children,
-}: ChildProps<WorkspaceFrameConfig, WorkspaceFrameInput> & { children?: ReactNode }) {
+}: ChildProps<WorkspaceFrameConfig, WorkspaceFrameInput> & {
+  children?: ReactNode | ((navigation: WorkspaceScreenNavigation) => ReactNode);
+}) {
   const [registered, setRegistered] = useState(false);
+  const [screenId, openScreen] = useState<string | null>(null);
   useEffect(() => {
     let active = true;
     const notify = async (action: WorkspaceRegistration['action']) => {
@@ -76,6 +87,17 @@ export default function WorkspaceFrame({
     };
   }, [config.workspaceId, config.parentId, config.id, input.registerWorkspace, input.report]);
   const visible = registered && input.activeWorkspace === config.workspaceId;
+  useLayoutEffect(() => {
+    if (!visible) {
+      openScreen(null);
+      return;
+    }
+    return input.registerHome((id) => {
+      if (id !== config.workspaceId) return { ok: false, error: `Workspace is not active: ${id}` };
+      openScreen(null);
+      return { ok: true };
+    });
+  }, [visible, config.workspaceId, input.registerHome]);
   return (
     <Box
       component="section"
@@ -92,7 +114,7 @@ export default function WorkspaceFrame({
         pointerEvents: visible ? 'auto' : 'none',
       }}
     >
-      {children}
+      {typeof children === 'function' ? visible && children({ screenId, openScreen }) : children}
     </Box>
   );
 }

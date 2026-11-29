@@ -1,9 +1,11 @@
 import type { ReactNode } from 'react';
 import type { TitleScreenConfig } from '@ui/screen/TitleScreen.tsx';
+import type { WorkspaceScreenNavigation } from '@ui/WorkspaceFrame.tsx';
 import { createLayoutModePort } from '@logic/AreaLayoutState.ts';
 import type { ResolvedConfig, ResolvedPart } from '@logic/ConfigValidation.ts';
 import {
   createActiveWorkspacePort,
+  createWorkspaceHomePort,
   createWorkspaceRegistrationPort,
 } from '@logic/WorkspacePorts.ts';
 
@@ -11,6 +13,7 @@ import {
 export const createLibraryBodyPorts = () => ({
   layoutMode: createLayoutModePort(),
   activeWorkspace: createActiveWorkspacePort(),
+  openWorkspaceHome: createWorkspaceHomePort(),
   registerWorkspace: createWorkspaceRegistrationPort(),
 });
 export type LibraryBodyPorts = ReturnType<typeof createLibraryBodyPorts>;
@@ -28,6 +31,7 @@ export interface LibraryBodyWorkspace1RegionContext {
   openTitle(): void;
 }
 export interface LibraryBodyWorkspace1ViewProps {
+  navigation: WorkspaceScreenNavigation;
   titleScreen: TitleScreenConfig;
   renderBrowse(openTitle: () => void): ReactNode;
 }
