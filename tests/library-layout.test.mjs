@@ -304,8 +304,18 @@ test('real Library declarations discover three unique pairs with valid layout an
       3 / 4,
       'the thumbnail declaration must keep the fixed 3:4 shape',
     );
-    for (const item of workspaces.filter((entry) => entry.workspaceId !== 'workspace1'))
-      assert.deepEqual(Object.keys(item.parts), ['heading']);
+    assert.deepEqual(Object.keys(workspaces[1].parts), ['heading']);
+    const settingEntry = sidebar.children[0].entries[2];
+    assert.equal(settingEntry.label, 'Setting');
+    assert.equal(settingEntry.workspaceId, 'workspace3');
+    const settings = workspaces.find((item) => item.workspaceId === settingEntry.workspaceId);
+    assert.equal(settings.label, 'Workspace 3');
+    assert.deepEqual(Object.keys(settings.parts).sort(), ['body', 'card', 'header', 'heading']);
+    assert.deepEqual(settings.settingSection, {
+      id: 'section1',
+      label: 'Section 1',
+      expanded: true,
+    });
   } finally {
     fixture.close();
   }

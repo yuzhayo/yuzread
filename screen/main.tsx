@@ -518,7 +518,13 @@ async function start() {
   const catalog = await discoverAreas(
     Object.fromEntries(
       Object.entries(
-        import.meta.glob(['./**/*.tsx', '!./shared/**', '!./main.tsx', '!./Screen.tsx']),
+        import.meta.glob([
+          './**/*.tsx',
+          '!./shared/**',
+          '!./*/shared/components/**',
+          '!./main.tsx',
+          '!./Screen.tsx',
+        ]),
       ).filter(([file]) => file.startsWith(`./${bootstrap.application.id}/`)),
     ),
     diagnostics,

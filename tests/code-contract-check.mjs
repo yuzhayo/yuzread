@@ -105,6 +105,7 @@ for (const file of ['vite.config.mts', 'tests/code-contract-check.mjs'])
 // Declared area parents are discovered from source metadata, not a fixed folder list.
 /** @type {Map<string,{file:string,name:string}>} */
 const areaParents = new Map();
+const libraryComponents = 'screen/library/shared/components/';
 /** @param {ts.SourceFile} source @param {string} name */
 function exportedString(source, name) {
   for (const statement of source.statements)
@@ -195,7 +196,9 @@ function inspect(source, options, emission = false) {
         'CENTRAL_AREA_REGISTRY',
         'Area registration must not require a top assembler import',
       );
-    if (feature && targetFeature && target !== file) {
+    const localLibraryComponent =
+      file.startsWith('screen/library/') && target.startsWith(libraryComponents);
+    if (feature && targetFeature && target !== file && !localLibraryComponent) {
       const targetOwner = ownerOf(target),
         basename = path.posix.basename(target).replace(/\.[^.]+$/, '');
       const ownPrivate = basename.startsWith(baseName),
@@ -481,7 +484,7 @@ function inspect(source, options, emission = false) {
     ts.forEachChild(node, (child) => visit(child, node));
   }
   visit(source);
-  if (feature && !owner)
+  if (feature && !owner && !file.startsWith(libraryComponents))
     report(source, 'ORPHAN_FEATURE', 'Feature folder has no declared area parent');
   const featureId = source.statements.some(
     (statement) =>
@@ -747,6 +750,16 @@ assert.deepEqual(
   'Production/dependency errors during checker proof',
 );
 const boundaryExamples = [
+  {
+    file: 'screen/reader/windows-area/WindowsAreaBtnClose.tsx',
+    code: "import Card from '../../library/shared/components/SettingScreenSectionCard.tsx';",
+    rule: 'SIBLING_IMPORT',
+  },
+  {
+    file: 'screen/library/shared/components/Example.tsx',
+    code: "import * as Workspace from '../../body/LibraryBodyWorkspace3.tsx';",
+    rule: 'SIBLING_IMPORT',
+  },
   {
     file: 'screen/reader/body/reader/BodyReaderPixiWorker.ts',
     code: 'document.createElement("canvas");',

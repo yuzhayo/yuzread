@@ -1,4 +1,5 @@
 import Box from '@mui/material/Box';
+import type { ReactNode } from 'react';
 import { configuredSx } from '../logic/Appearance.ts';
 import { hasParts } from '../logic/ConfigValidation.ts';
 import type { ResolvedConfig, ResolvedPart } from '../logic/ConfigValidation.ts';
@@ -14,7 +15,7 @@ import type {
   WorkspaceFramePorts,
 } from './WorkspaceFrame.tsx';
 
-// CONFIG AND CONTRACT — reused empty surface mechanics; no route selection policy.
+// CONFIG AND CONTRACT — shared heading and optional workspace content.
 export interface WorkspaceSurfaceConfig extends WorkspaceFrameConfig {
   parts: Record<'heading', ResolvedPart>;
 }
@@ -32,11 +33,12 @@ export function validateWorkspaceSurface(
 export const acceptsWorkspaceSurface = acceptsWorkspaceFrame;
 export const workspaceSurfaceInput = workspaceFrameInput;
 
-// UI AND LOCAL EVENTS — the heading is the only surface content; the frame owns visibility.
+// UI AND LOCAL EVENTS — workspace content follows the heading; the frame owns visibility.
 export default function WorkspaceSurface({
   config,
   input,
-}: ChildProps<WorkspaceSurfaceConfig, WorkspaceSurfaceInput>) {
+  children,
+}: ChildProps<WorkspaceSurfaceConfig, WorkspaceSurfaceInput> & { children?: ReactNode }) {
   const heading = config.parts.heading;
   return (
     <WorkspaceFrame config={config} input={input}>
@@ -51,6 +53,7 @@ export default function WorkspaceSurface({
       >
         {config.label}
       </Box>
+      {children}
     </WorkspaceFrame>
   );
 }

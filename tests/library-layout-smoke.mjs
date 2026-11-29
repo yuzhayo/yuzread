@@ -4,6 +4,7 @@ import { spawn } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { _electron } from 'playwright-core';
+import { verifyLibrarySettingCard } from './library-setting-card.mjs';
 
 // CONFIG AND CONTRACT — real Library layout, divider drag and remembered state proof.
 const root = path.resolve(fileURLToPath(new URL('../', import.meta.url)));
@@ -441,6 +442,7 @@ try {
   await dragDivider(-32);
   width = await dragDivider(16);
   await selectedWorkspace(entries[2]);
+  await verifyLibrarySettingCard(page);
   await page.getByRole('button', { name: entries[1].label, exact: true }).focus();
   await page.keyboard.press('Enter');
   await selectedWorkspace(entries[1]);

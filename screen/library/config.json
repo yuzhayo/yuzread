@@ -179,7 +179,7 @@
             {
               "id": "item3",
               "workspaceId": "workspace3",
-              "label": "Item 3",
+              "label": "Setting",
               "marker": "3",
               "bounds": { "x": 2, "y": 16, "width": 96, "height": 7 }
             }
@@ -284,12 +284,25 @@
           "workspaceId": "workspace3",
           "parentId": "libraryBody",
           "label": "Workspace 3",
+          "settingSection": { "id": "section1", "label": "Section 1", "expanded": true },
           "enabled": true,
           "bounds": { "x": 0, "y": 0, "width": 100, "height": 100 },
           "preset": "workspace",
           "interaction": { "pointerEvents": "none" },
           "parts": {
-            "heading": { "preset": "workspaceHeading", "size": { "width": 100, "height": 12 } }
+            "heading": { "preset": "workspaceHeading", "size": { "width": 100, "height": 12 } },
+            "card": { "preset": "sectionCard", "size": { "width": 100, "height": 100 } },
+            "header": {
+              "preset": "sectionCardHeader",
+              "size": { "width": 100, "height": 100 },
+              "states": {
+                "focusVisible": {
+                  "colors": { "outline": "#8eb8fb" },
+                  "geometry": { "outlineWidth": 2, "outlineOffset": -2 }
+                }
+              }
+            },
+            "body": { "preset": "sectionCardBody", "size": { "width": 100, "height": 100 } }
           }
         }
       ]
