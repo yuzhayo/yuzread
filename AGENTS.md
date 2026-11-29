@@ -7,8 +7,8 @@ must not have to retell the project history to each agent.
 ## Workspace checkpoint
 
 - **Last documentation update:** 2026-11-30 04:25 +07:00
-- **Documented implementation HEAD:** `3019c1cd8395b290c1e70408e5609f94b8811e0d`
-- **Commit time:** 2026-11-30T04:25:00+07:00
+- **Documented implementation HEAD:** `727577f0e54b9037f2f4d43c5849da12361854c4`
+- **Commit time:** 2026-11-30T04:27:24+07:00
 - **Commit subject:** `feat: browse continuous 2:3 thumbnail rows`
 - **Branch/upstream:** `main` → `origin/main`
 - **Previous baseline:** `3019c1c` (docs) / `898f6a6` (previous implementation)
