@@ -6,13 +6,13 @@ must not have to retell the project history to each agent.
 
 ## Workspace checkpoint
 
-- **Last documentation update:** 2026-11-30 02:05 +07:00
-- **Documented implementation HEAD:** `b14df8f6e6a1cc507d65657c7c39e8639becbc40`
-- **Commit time:** 2026-11-30T02:05:19+07:00
-- **Commit subject:** `feat: bind Library covers and chapter lists to scanned manga folders`
+- **Last documentation update:** 2026-11-30 03:52 +07:00
+- **Documented implementation HEAD:** `898f6a60e80866bfdba37b483a9ffcbeb1e5bd9f`
+- **Commit time:** 2026-11-30T03:49:27+07:00
+- **Commit subject:** `feat: stage and save Library color edits`
 - **Branch/upstream:** `main` → `origin/main`
-- **Previous baseline:** `baa2314` (docs) / `3920fdf` (previous implementation)
-- **Relationship:** Library owns the folder catalog; its browse grid and chapter table resolve the same stable title ID.
+- **Previous baseline:** `615b52b` (docs) / `b14df8f` (previous implementation)
+- **Relationship:** Library COLORS previews staged edits and applies them as one validated batch on Save; FONT SIZE stays immediate.
 
 Required preflight:
 
@@ -238,7 +238,7 @@ A `*-plan.md` file is optional temporary working material, not project truth.
 - Never mention a temporary plan in the README work log; future agents must not be
   directed toward a file that is intended to disappear.
 
-There is currently no active plan document.
+Active plans: [Continuous Library thumbnail rows and browse sorting](library-grid-and-sort-plan.md), [Library thumbnail shape 3:4 → 2:3](library-thumbnail-aspect-plan.md) and [Library AUTO PALETTE generator](library-auto-palette-plan.md).
 Current unfinished work is recorded in the **Current unfinished work** section below.
 
 ### Documentation roles
@@ -336,9 +336,12 @@ Current unfinished work is recorded in the **Current unfinished work** section b
   creates lazy editor bodies only while expanded.
 - FONT SIZE and COLORS follow GROUP; all five cards start collapsed. `screen/library/appearance.json`
   declares 24 text sizes and 132 color settings, including interaction states. A focused row previews
-  that part at actual size, beside the list or below it at narrow widths. RGB and opacity edits
-  preserve one another; **Use default** clears only the selected override. The opaque native
-  window background does not have an opacity slider. Raster artwork and OS dialogs keep their colors.
+  that part at actual size, beside the list or below it at narrow widths. FONT SIZE steps apply
+  immediately. COLORS edits stay staged: the row and preview update, **Unsaved changes** appears,
+  and **Save** applies every pending color in one validated batch. **Use default** stages clearing
+  only the selected color override until that Save. Collapsing a card hides its body without
+  discarding staged edits. RGB and opacity edits preserve one another. The opaque native window
+  background does not have an opacity slider. Raster artwork and OS dialogs keep their colors.
 - `LibraryAppearanceState.cts` stores versioned overrides in Library userData's `library-appearance.json`,
   separately from layout and collection state. `LibraryAppearanceSheet.tsx` binds validated values to
   Library's real controls and passive preview scenes without reconfiguring or remounting the screen.
@@ -600,7 +603,7 @@ C:\Apps\yuzread\
 │   │   │   ├── ConfiguredRow.tsx          Config-driven row order and sizing.
 │   │   │   ├── ConfiguredValueSlider.tsx  Shared accessible controlled slider.
 │   │   │   ├── LayoutInspector.tsx        Development-only layout inspection UI.
-│   │   │   ├── SettingScreenSectionCard.tsx Reader/Library collapsible card, accessible linkage and eager/lazy body lifetime.
+│   │   │   ├── SettingScreenSectionCard.tsx Reader/Library collapsible card, accessible linkage and retained eager/lazy body lifetime.
 │   │   │   ├── SortableTable.tsx          Sticky sortable headers and striped rows for supplied display data.
 │   │   │   ├── SortableTableScrollbar.tsx Auto-hiding vertical overlay below the table header.
 │   │   │   ├── screen\
@@ -687,7 +690,7 @@ C:\Apps\yuzread\
 │   │   │   │   └── LibraryBodyWorkspace1View.tsx Resolve the selected title ID and switch between browse and title.
 │   │   │   └── workspace3\
 │   │   │       ├── LibraryBodyWorkspace3Sections.ts Validate and bind parent-local registrations in declaration order.
-│   │   │       ├── LibraryBodyWorkspace3Appearance.tsx FONT SIZE and COLORS controls, current row and reset.
+│   │   │       ├── LibraryBodyWorkspace3Appearance.tsx FONT SIZE and COLORS controls, current row, staged color Save and reset.
 │   │   │       ├── LibraryBodyWorkspace3GridThumbnail.tsx Grid controls and live preview.
 │   │   │       ├── LibraryBodyWorkspace3Path.tsx Show the saved folder and request the native picker.
 │   │   │       └── LibraryBodyWorkspace3Groups.tsx Group list, add form and remove mode.
@@ -722,9 +725,9 @@ C:\Apps\yuzread\
 │   ├── library-layout-state.test.mjs      Native Library layout store round-trip and validation.
 │   ├── library-collection-state.test.mjs  Durable group changes, restart, failure/retry and pending picker checks.
 │   ├── library-catalog-fixture.mjs        Isolated title folders, colored pages and genuine CBZ archives for Library QA.
-│   ├── library-appearance-state.test.mjs   Appearance defaults, concurrent edits, reset and storage failure preservation.
+│   ├── library-appearance-state.test.mjs   Appearance defaults, concurrent edits, atomic batches, reset and storage failure preservation.
 │   ├── library-ownership-smoke.mjs        Isolated startup without Settings and packaged Library/Reader card behavior.
-│   ├── library-appearance-smoke.mjs        Sidebar icons, editors, preview/live styles, restart, narrow layout and sibling isolation.
+│   ├── library-appearance-smoke.mjs        Sidebar icons, staged color Save, preview/live styles, restart, narrow layout and sibling isolation.
 │   ├── library-collection-smoke.mjs       Folder picker, scan, scroll, cover, Section 3, group and restart workflow; --editor-only checks Save/Cancel.
 │   ├── library-folder-picker.ps1         Drive the native directory dialog of the identified QA Library process.
 │   ├── library-layout-smoke.mjs           Real development/portable Library layout, drag and restart proof.

@@ -637,3 +637,13 @@ Workspaces contain only their labels; catalog behavior remains unimplemented.
 **Why:** A manga keeps its groups and addition order when it moves to another grid slot. An offline drive or failed scan cannot empty the saved catalog.
 
 **Result:** Code checks, six focused native/grid tests, startup without Settings and a 36-title portable workflow passed. All eight daily portable data/log/crash file hashes matched. A read-only inspection of the configured root found 177 qualifying title folders out of 179. Screenshots: `.runtime/collection-1795979096122-portable/`.
+
+## 2026-11-30 03:49 +07:00 - Stage and save Library color edits
+
+**Summary:** COLORS previews color changes and applies them only when Save is pressed; FONT SIZE still applies each step immediately.
+
+**Done:** Added an explicit Save button and an Unsaved changes note. Color, opacity and Use default edits stage locally, and Save sends every pending change in one validated native batch that persists atomically. The live sample uses the staged values, and collapsing the card keeps pending edits. The native batch path also updates the opaque window background when it is included.
+
+**Why:** Color editing should be deliberate: preview first, then apply the whole set once instead of rewriting the theme file on every picker movement.
+
+**Result:** Code checks, the appearance state test including atomic batch rejection, and the focused appearance smoke passed. The smoke verified staged preview without a live change, collapse/expand retention, Save, Use default staging, opacity, restart persistence and sibling isolation. Portable packaging was skipped because the daily Library was running; the development runtime carries this commit. Screenshot: `.runtime/appearance-1795985280799-dev/colors.png`.
