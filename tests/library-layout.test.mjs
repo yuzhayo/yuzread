@@ -296,6 +296,14 @@ test('real Library declarations discover three unique pairs with valid layout an
     );
     assert.equal(new Set(workspaces.map((item) => item.componentId)).size, 3);
     assert.equal(sidebar.children[0].entries[0].label, 'Library');
+    assert.deepEqual(
+      sidebar.children[0].entries.map(({ bounds }) => [bounds.y, bounds.height]),
+      [
+        [0, 4],
+        [5, 4],
+        [10, 4],
+      ],
+    );
     const action = workspaces.find((item) => item.workspaceId === 'workspace1');
     assert.deepEqual(Object.keys(action.parts).sort(), ['action', 'body', 'thumbnail']);
     assert.deepEqual([action.parts.action.size.height, action.parts.body.size.height], [9, 91]);
@@ -311,7 +319,8 @@ test('real Library declarations discover three unique pairs with valid layout an
     assert.equal(sidebar.children[0].startupWorkspaceId, settingEntry.workspaceId);
     const settings = workspaces.find((item) => item.workspaceId === settingEntry.workspaceId);
     assert.equal(settings.label, 'Workspace 3');
-    assert.deepEqual(Object.keys(settings.parts).sort(), ['body', 'card', 'header', 'heading']);
+    assert.deepEqual(Object.keys(settings.parts).sort(), ['body', 'card', 'header']);
+    assert.deepEqual(settings.cardArea, { x: 1.5, y: 12, width: 97, height: 88 });
     assert.deepEqual(settings.settingSection, {
       id: 'section1',
       label: 'Section 1',

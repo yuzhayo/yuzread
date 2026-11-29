@@ -168,21 +168,21 @@
               "workspaceId": "workspace1",
               "label": "Library",
               "marker": "1",
-              "bounds": { "x": 2, "y": 0, "width": 96, "height": 7 }
+              "bounds": { "x": 2, "y": 0, "width": 96, "height": 4 }
             },
             {
               "id": "item2",
               "workspaceId": "workspace2",
               "label": "Item 2",
               "marker": "2",
-              "bounds": { "x": 2, "y": 8, "width": 96, "height": 7 }
+              "bounds": { "x": 2, "y": 5, "width": 96, "height": 4 }
             },
             {
               "id": "item3",
               "workspaceId": "workspace3",
               "label": "Setting",
               "marker": "3",
-              "bounds": { "x": 2, "y": 16, "width": 96, "height": 7 }
+              "bounds": { "x": 2, "y": 10, "width": 96, "height": 4 }
             }
           ],
           "parts": {
@@ -285,13 +285,13 @@
           "workspaceId": "workspace3",
           "parentId": "libraryBody",
           "label": "Workspace 3",
+          "cardArea": { "x": 1.5, "y": 12, "width": 97, "height": 88 },
           "settingSection": { "id": "section1", "label": "Section 1", "expanded": false },
           "enabled": true,
           "bounds": { "x": 0, "y": 0, "width": 100, "height": 100 },
           "preset": "workspace",
           "interaction": { "pointerEvents": "none" },
           "parts": {
-            "heading": { "preset": "workspaceHeading", "size": { "width": 100, "height": 12 } },
             "card": { "preset": "sectionCard", "size": { "width": 100, "height": 100 } },
             "header": {
               "preset": "sectionCardHeader",

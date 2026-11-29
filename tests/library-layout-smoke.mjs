@@ -202,6 +202,9 @@ const selectedWorkspace = async (entry) => {
       ),
     );
     await thumbnailShape();
+  } else if (entry.workspaceId === 'workspace3') {
+    assert.equal(await page.locator('[data-workspace="workspace3"] h1').count(), 0);
+    await page.getByRole('button', { name: 'Section 1', exact: true }).waitFor();
   } else
     await page
       .getByRole('heading', { name: `Workspace ${entry.marker}`, exact: true })
