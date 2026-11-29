@@ -11,11 +11,17 @@ export default function LibraryButton({
 }: {
   label: string;
   part: ResolvedPart;
-  onClick(): void;
+  onClick?(): void;
   disabled?: boolean;
 }) {
   return (
-    <ButtonBase type="button" disabled={disabled} onClick={onClick} sx={configuredSx(part)}>
+    <ButtonBase
+      type="button"
+      disabled={disabled}
+      aria-hidden={disabled && !label ? true : undefined}
+      onClick={onClick}
+      sx={configuredSx(part)}
+    >
       {label}
     </ButtonBase>
   );

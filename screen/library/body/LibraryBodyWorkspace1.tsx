@@ -31,14 +31,14 @@ const views = Object.values(regionModules).flatMap(({ workspaceView }) =>
 const [View] = views;
 const bandNames: readonly LibraryBodyWorkspace1Region[] = ['action', 'body'];
 export const configKeys = ['workspaceId', 'openTitleLabel', 'titleScreen'] as const;
-export const partKeys = ['action', 'body', 'thumbnail'] as const;
+export const partKeys = ['action', 'body', 'thumbnail', 'titleHeading', 'titleButton'] as const;
 export function validateConfig(
   config: ResolvedConfig,
   report: ConfigReport,
 ): config is LibraryBodyWorkspace1RegionConfig {
   const identity = validateWorkspaceFrame(config, report),
     parts = hasParts(config, partKeys);
-  if (!parts) report('parts', 'action, body and thumbnail parts', config.parts);
+  if (!parts) report('parts', partKeys, config.parts);
   let bands = true;
   if (import.meta.env)
     for (const name of bandNames)
@@ -72,7 +72,7 @@ export default function LibraryBodyWorkspace1({
           <View
             navigation={navigation}
             titleScreen={config.titleScreen}
-            thumbnail={config.parts.thumbnail}
+            parts={config.parts}
             renderBrowse={(openTitle) => {
               const context = { config, openTitle };
               return (

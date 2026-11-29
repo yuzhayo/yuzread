@@ -6,7 +6,11 @@ import { fileURLToPath } from 'node:url';
 import { _electron } from 'playwright-core';
 import { verifyLibrarySettingCard } from './library-setting-card.mjs';
 import { verifyLibraryStartup } from './library-startup.mjs';
-import { verifyTitleChildSpacing, verifyTitleTable } from './library-title-children.mjs';
+import {
+  verifyTitleActions,
+  verifyTitleChildSpacing,
+  verifyTitleTable,
+} from './library-title-children.mjs';
 
 // CONFIG AND CONTRACT — real Library layout, divider drag and remembered state proof.
 const root = path.resolve(fileURLToPath(new URL('../', import.meta.url)));
@@ -328,7 +332,7 @@ const measureTitle = async (name) => {
   const palette = [stack.top, stack.remainder, columnSplit.fill];
   for (const { id, rect, color, empty } of sections) {
     const { background } = palette.find((section) => section.id === id);
-    assert.equal(empty, id === 'section2');
+    assert.equal(empty, false);
     const rgb = background
       .slice(1)
       .match(/../g)
@@ -343,7 +347,7 @@ const measureTitle = async (name) => {
   }
   const cover = surface.locator('[data-title-section="section1"] [data-thumbnail]');
   assert.equal(await cover.getAttribute('aria-hidden'), 'true');
-  assert.equal(await surface.locator('[data-title-section="section1"] button').count(), 0);
+  assert.equal(await surface.locator('[data-title-section="section1"] button').count(), 1);
   await verifyTitleChildSpacing(surface);
   assert.equal(await workspace.locator('[data-workspace-region]').count(), 0);
   titleMeasurements.push({ name, frame, sections });
@@ -480,6 +484,7 @@ try {
   await save('minimum-workspace1', 'expanded', width, entries[0]);
   await openTitle('minimum', 'Enter');
   await verifyTitleTable(titleSurface());
+  await verifyTitleActions(titleSurface(), 'click');
   await page.getByRole('button', { name: entries[2].label, exact: true }).click();
   await save('minimum-expanded', 'expanded', width, entries[2]);
   await setMode('collapsed', width);

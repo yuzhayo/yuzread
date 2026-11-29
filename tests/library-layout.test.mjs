@@ -305,7 +305,13 @@ test('real Library declarations discover three unique pairs with valid layout an
       ],
     );
     const action = workspaces.find((item) => item.workspaceId === 'workspace1');
-    assert.deepEqual(Object.keys(action.parts).sort(), ['action', 'body', 'thumbnail']);
+    assert.deepEqual(Object.keys(action.parts).sort(), [
+      'action',
+      'body',
+      'thumbnail',
+      'titleButton',
+      'titleHeading',
+    ]);
     assert.deepEqual([action.parts.action.size.height, action.parts.body.size.height], [9, 91]);
     assert.equal(
       action.parts.thumbnail.size.width / action.parts.thumbnail.size.height,
@@ -398,6 +404,8 @@ test('title sections match the three local children with valid, nonoverlapping c
   } = layout.columnSplit;
   assert.deepEqual([preferredWidthPx, maxWidthPercent, minRemainderPercent], [undefined, 50, 20]);
   assert.equal(top.aspectRatio, 3 / 4);
+  assert.equal(top.backLabel, 'Return to Library');
+  assert.deepEqual(remainder.details.buttons, ['Open folder', 'Check updates', null, null]);
   assert.equal(config.spacingPx, 12);
   assert.equal(top.insetPercent, undefined);
   assert.deepEqual([top.id, remainder.id, right.id], ['section1', 'section2', 'section3']);
@@ -417,6 +425,9 @@ test('title sections match the three local children with valid, nonoverlapping c
     (c) => (c.sections[0].stack.remainder.id = 'section3'),
     (c) => delete c.sections[0].stack.remainder,
     (c) => (c.sections[0].stack.top.insetPercent = 50),
+    (c) => (c.sections[0].stack.top.backLabel = ' '),
+    (c) => c.sections[0].stack.remainder.details.buttons.pop(),
+    (c) => (c.sections[0].stack.remainder.details.title = ''),
     (c) => (c.spacingPx = -1),
     (c) => c.sections[0].columnSplit.fill.table.rows[0].pop(),
     (c) => c.sections.push({ ...right, bounds: layout.bounds }),

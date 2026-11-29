@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import Box from '@mui/material/Box';
 import { configuredSx } from '../logic/Appearance.ts';
@@ -27,6 +27,7 @@ export interface WorkspaceFrameInput {
 export interface WorkspaceScreenNavigation {
   screenId: string | null;
   openScreen(id: string): void;
+  closeScreen(): void;
 }
 export function validateWorkspaceFrame(
   config: ResolvedConfig,
@@ -60,6 +61,11 @@ export default function WorkspaceFrame({
 }) {
   const [registered, setRegistered] = useState(false);
   const [screenId, openScreen] = useState<string | null>(null);
+  const frame = useRef<HTMLElement>(null);
+  const closeScreen = () => {
+    frame.current?.focus({ preventScroll: true });
+    openScreen(null);
+  };
   useEffect(() => {
     let active = true;
     const notify = async (action: WorkspaceRegistration['action']) => {
@@ -101,6 +107,8 @@ export default function WorkspaceFrame({
   return (
     <Box
       component="section"
+      ref={frame}
+      tabIndex={-1}
       id={config.workspaceId}
       aria-label={config.label}
       hidden={!visible}
@@ -114,7 +122,9 @@ export default function WorkspaceFrame({
         pointerEvents: visible ? 'auto' : 'none',
       }}
     >
-      {typeof children === 'function' ? visible && children({ screenId, openScreen }) : children}
+      {typeof children === 'function'
+        ? visible && children({ screenId, openScreen, closeScreen })
+        : children}
     </Box>
   );
 }

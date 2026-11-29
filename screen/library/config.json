@@ -241,9 +241,18 @@
                   "top": {
                     "id": "section1",
                     "background": "#634454",
+                    "backLabel": "Return to Library",
                     "aspectRatio": 0.75
                   },
-                  "remainder": { "id": "section2", "background": "#314c59" }
+                  "remainder": {
+                    "id": "section2",
+                    "background": "#314c59",
+                    "details": {
+                      "title": "Manga title",
+                      "buttons": ["Open folder", "Check updates", null, null],
+                      "gapPx": 6
+                    }
+                  }
                 },
                 "columnSplit": {
                   "maxWidthPercent": 50,
@@ -311,7 +320,21 @@
           "parts": {
             "action": { "preset": "workspaceAction", "size": { "width": 100, "height": 9 } },
             "body": { "preset": "workspaceBody", "size": { "width": 100, "height": 91 } },
-            "thumbnail": { "preset": "thumbnail", "size": { "width": 30, "height": 40 } }
+            "thumbnail": { "preset": "thumbnail", "size": { "width": 30, "height": 40 } },
+            "titleHeading": {
+              "preset": "title",
+              "size": { "width": 100, "height": 100 },
+              "colors": { "background": "#273e49" },
+              "geometry": { "fontSize": 16, "radius": 4 },
+              "content": { "horizontalAlign": "center", "textAlign": "center" }
+            },
+            "titleButton": {
+              "preset": "captionButton",
+              "size": { "width": 100, "height": 100 },
+              "colors": { "background": "#223641", "border": "#526b77" },
+              "geometry": { "radius": 4, "borderWidth": 1 },
+              "content": { "whiteSpace": "normal", "textAlign": "center" }
+            }
           }
         },
         {

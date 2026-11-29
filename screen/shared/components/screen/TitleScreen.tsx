@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from 'react';
-import type { ComponentType, CSSProperties } from 'react';
+import type { ComponentType, CSSProperties, ReactNode } from 'react';
 import type { ResolvedPart } from '@logic/ConfigValidation.ts';
 import { boundsStyle } from '@logic/Appearance.ts';
 import { boundsOverlap, finite, isId, isObject, validBounds } from '@logic/VisualConfig.ts';
@@ -12,11 +12,17 @@ interface TitleSection {
   background: string;
   insetPercent?: number;
   table?: SortableTableConfig;
+  backLabel?: string;
+  details?: { title: string; buttons: (string | null)[]; gapPx: number };
 }
-export interface TitleSectionProps {
-  insetPercent: number;
-  thumbnail: ResolvedPart | undefined;
-  table: SortableTableConfig | undefined;
+interface TitleScreenContent {
+  thumbnail?: ResolvedPart;
+  onClose?: () => void;
+  headingPart?: ResolvedPart;
+  renderButton?(label: string | null): ReactNode;
+}
+export interface TitleSectionProps extends TitleScreenContent {
+  section: TitleSection;
 }
 interface TitleStack {
   top: TitleSection & { aspectRatio: number };
@@ -57,6 +63,19 @@ const sections = import.meta.env
       import.meta.glob<SectionModule>('./title-screen/TitleScreenSection*.tsx', { eager: true }),
     )
   : undefined;
+
+const hasText = (value: unknown): value is string =>
+  typeof value === 'string' && Boolean(value.trim());
+function validDetails(value: unknown): boolean {
+  return (
+    isObject(value) &&
+    hasText(value.title) &&
+    finite(value.gapPx, 0, 24) &&
+    Array.isArray(value.buttons) &&
+    value.buttons.length === 4 &&
+    value.buttons.every((label: unknown) => label === null || hasText(label))
+  );
+}
 
 export function isTitleScreenConfig(
   value: unknown,
@@ -106,6 +125,8 @@ export function isTitleScreenConfig(
         !isId(member.id) ||
         seen.has(member.id) ||
         (registered && !registered.has(member.id)) ||
+        (member.backLabel !== undefined && !hasText(member.backLabel)) ||
+        (member.details !== undefined && !validDetails(member.details)) ||
         (member.table !== undefined && !isSortableTableConfig(member.table)) ||
         (member.insetPercent !== undefined &&
           (!finite(member.insetPercent, 0, 50) || member.insetPercent === 50)) ||
@@ -120,11 +141,12 @@ export function isTitleScreenConfig(
 }
 
 function renderSection(
-  { id, background, insetPercent = 0, table }: TitleSection,
+  section: TitleSection,
   style: CSSProperties,
-  thumbnail: ResolvedPart | undefined,
+  content: TitleScreenContent,
   padding: string | number,
 ) {
+  const { id, background } = section;
   const Content = sections?.get(id);
   if (!Content) throw new Error(`Missing title section: ${id}`);
   return (
@@ -140,7 +162,7 @@ function renderSection(
       }}
     >
       <div data-title-content={id} style={{ position: 'relative', minWidth: 0, minHeight: 0 }}>
-        <Content insetPercent={insetPercent} thumbnail={thumbnail} table={table} />
+        <Content section={section} {...content} />
       </div>
     </div>
   );
@@ -149,7 +171,7 @@ function renderSection(
 function renderStack(
   { top, remainder }: TitleStack,
   style: CSSProperties,
-  thumbnail: ResolvedPart | undefined,
+  content: TitleScreenContent,
   spacing: number,
   right: number,
 ) {
@@ -176,13 +198,13 @@ function renderStack(
           minHeight: 0,
           overflow: 'hidden',
         },
-        thumbnail,
+        content,
         `${spacing}px ${right}px ${half}px ${spacing}px`,
       )}
       {renderSection(
         remainder,
         { flex: '1 0 0px', minHeight: 0, overflow: 'hidden' },
-        thumbnail,
+        content,
         `${half}px ${right}px ${spacing}px ${spacing}px`,
       )}
     </div>
@@ -192,11 +214,8 @@ function renderStack(
 // UI — the host owns navigation; this screen places section contents in its own rectangle.
 export default function TitleScreen({
   config,
-  thumbnail,
-}: {
-  config: TitleScreenConfig;
-  thumbnail?: ResolvedPart;
-}) {
+  ...content
+}: { config: TitleScreenConfig } & TitleScreenContent) {
   const surface = useRef<HTMLElement>(null);
   const spacing = config.spacingPx ?? 0;
   useLayoutEffect(() => {
@@ -212,9 +231,9 @@ export default function TitleScreen({
     >
       {config.sections.map((placement) => {
         const position: CSSProperties = { position: 'absolute', ...boundsStyle(placement.bounds) };
-        if (!('stack' in placement)) return renderSection(placement, position, thumbnail, spacing);
+        if (!('stack' in placement)) return renderSection(placement, position, content, spacing);
         const { stack, columnSplit } = placement;
-        if (!columnSplit) return renderStack(stack, position, thumbnail, spacing, spacing);
+        if (!columnSplit) return renderStack(stack, position, content, spacing, spacing);
         // The top-left child has one outside edge and one half-seam on each axis.
         const half = spacing / 2;
         const edgeSpace = spacing + half;
@@ -225,14 +244,14 @@ export default function TitleScreen({
             {renderStack(
               stack,
               { width, maxWidth: columnSplit.preferredWidthPx, flex: 'none' },
-              thumbnail,
+              content,
               spacing,
               half,
             )}
             {renderSection(
               columnSplit.fill,
               { flex: 1, minWidth: 0 },
-              thumbnail,
+              content,
               `${spacing}px ${spacing}px ${spacing}px ${half}px`,
             )}
           </div>

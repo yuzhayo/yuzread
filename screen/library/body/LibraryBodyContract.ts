@@ -24,7 +24,7 @@ export interface LibraryBodyWorkspace1RegionConfig extends ResolvedConfig {
   workspaceId: string;
   openTitleLabel: string;
   titleScreen: TitleScreenConfig;
-  parts: Record<'action' | 'body' | 'thumbnail', ResolvedPart>;
+  parts: Record<'action' | 'body' | 'thumbnail' | 'titleHeading' | 'titleButton', ResolvedPart>;
 }
 export interface LibraryBodyWorkspace1RegionContext {
   config: LibraryBodyWorkspace1RegionConfig;
@@ -33,7 +33,10 @@ export interface LibraryBodyWorkspace1RegionContext {
 export interface LibraryBodyWorkspace1ViewProps {
   navigation: WorkspaceScreenNavigation;
   titleScreen: TitleScreenConfig;
-  thumbnail: ResolvedPart;
+  parts: Pick<
+    LibraryBodyWorkspace1RegionConfig['parts'],
+    'thumbnail' | 'titleHeading' | 'titleButton'
+  >;
   renderBrowse(openTitle: () => void): ReactNode;
 }
 export interface LibraryBodyWorkspace1RegionDefinition {

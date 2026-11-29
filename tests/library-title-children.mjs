@@ -33,6 +33,67 @@ export async function verifyTitleChildSpacing(surface) {
   return geometry;
 }
 
+export async function verifyTitleActions(surface, gesture) {
+  const page = surface.page();
+  const cover = await surface.locator('[data-thumbnail]').boundingBox();
+  const back = surface.getByRole('button', { name: 'Return to Library', exact: true });
+  const hit = await back.boundingBox();
+  const near = (actual, expected) =>
+    assert.ok(Math.abs(actual - expected) < 0.1, `${actual} != ${expected}`);
+  assert.ok(cover && hit);
+  near(hit.x, cover.x);
+  near(hit.y, cover.y);
+  near(hit.width, cover.width);
+  near(hit.height, cover.height / 2);
+  assert.equal(
+    await back.evaluate((el) => getComputedStyle(el).backgroundColor),
+    'rgba(0, 0, 0, 0)',
+  );
+  const x = cover.x + cover.width / 2;
+  await page.mouse.click(x, cover.y + cover.height / 2 + 2);
+  assert.ok(await surface.isVisible(), 'the bottom half is reserved');
+
+  const panel = surface.locator('[data-title-content="section2"]');
+  const title = panel.getByRole('heading', { name: 'Manga title', exact: true });
+  assert.equal(await title.locator('button').count(), 0);
+  const buttons = panel.locator('button');
+  assert.deepEqual(await buttons.allTextContents(), ['Open folder', 'Check updates', '', '']);
+  assert.equal(await panel.getByRole('button').count(), 2);
+  for (const i of [2, 3]) assert.ok(await buttons.nth(i).isDisabled());
+  const panelBox = await panel.boundingBox(),
+    heading = await title.boundingBox();
+  const [left, right, lowerLeft, lowerRight] = await Promise.all(
+    [0, 1, 2, 3].map((i) => buttons.nth(i).boundingBox()),
+  );
+  near(heading.x, panelBox.x);
+  near(heading.y, panelBox.y);
+  near(heading.width, panelBox.width);
+  assert.ok(left.y > heading.y + heading.height && lowerLeft.y > left.y + left.height);
+  near(left.x, heading.x);
+  near(right.x + right.width, heading.x + heading.width);
+  near(left.y, right.y);
+  near(lowerLeft.y, lowerRight.y);
+  near(left.x, lowerLeft.x);
+  near(right.x, lowerRight.x);
+  for (const box of [right, lowerLeft, lowerRight]) {
+    near(box.width, left.width);
+    near(box.height, left.height);
+  }
+  near(lowerRight.y + lowerRight.height, panelBox.y + panelBox.height);
+  await buttons.nth(0).click();
+  await buttons.nth(1).click();
+  assert.ok(await surface.isVisible(), 'preview actions leave the title screen open');
+  if (gesture === 'click') await page.mouse.click(x, cover.y + cover.height / 2 - 2);
+  else await back.press(gesture);
+  await page.getByRole('button', { name: 'Open title screen', exact: true }).waitFor();
+  assert.equal(await surface.count(), 0);
+  assert.ok(
+    await page
+      .locator('[data-workspace="workspace1"]')
+      .evaluate((el) => el === document.activeElement),
+  );
+}
+
 export async function verifyTitleTable(surface) {
   const table = surface.getByRole('table', { name: 'Chapter preview' });
   const headers = table.getByRole('columnheader');
