@@ -137,7 +137,9 @@ const setMode = async (mode, width) => {
   return geometry(mode, mode === 'collapsed' ? rail : width);
 };
 const thumbnailShape = async () => {
-  const cover = await page.locator('[data-workspace="workspace1"] [data-thumbnail]').boundingBox();
+  const cover = await page
+    .getByRole('button', { name: 'Open title screen', exact: true })
+    .boundingBox();
   assert.ok(cover && cover.width > 0 && cover.height > 0, 'thumbnail must be laid out');
   assert.ok(
     Math.abs(cover.width / cover.height - 3 / 4) < 0.01,
@@ -163,14 +165,16 @@ const selectedWorkspace = async (entry) => {
           .count(),
         1,
       );
-    assert.equal(await page.locator('[data-workspace="workspace1"] [data-thumbnail]').count(), 1);
+    assert.equal(
+      await page.locator('[data-workspace="workspace1"] button[data-thumbnail]').count(),
+      1,
+    );
     const bands = await page.locator('[data-workspace="workspace1"]').evaluate((workspace) => {
       const action = workspace.querySelector('[data-workspace-region="action"]');
       const body = workspace.querySelector('[data-workspace-region="body"]');
-      const style = getComputedStyle(body);
+      const plane = body.querySelector('[data-thumbnail-grid]');
       const thumbnail = body.querySelector('[data-thumbnail]').getBoundingClientRect();
       const bodyRect = body.getBoundingClientRect();
-      const basis = workspace.getBoundingClientRect();
       return {
         count: workspace.querySelectorAll('[data-workspace-region]').length,
         gap: body.getBoundingClientRect().top - action.getBoundingClientRect().bottom,
@@ -181,16 +185,9 @@ const selectedWorkspace = async (entry) => {
           getComputedStyle(action).borderBottomWidth,
           getComputedStyle(body).borderTopWidth,
         ],
-        insets: [
-          parseFloat(style.paddingLeft),
-          parseFloat(style.paddingRight),
-          thumbnail.x - bodyRect.x,
-          parseFloat(style.paddingTop),
-          parseFloat(style.paddingBottom),
-          thumbnail.y - bodyRect.y,
-        ],
-        expectedX: basis.width * 0.015,
-        expectedY: basis.height * 0.015,
+        insets: [thumbnail.x - bodyRect.x, thumbnail.y - bodyRect.y],
+        slots: plane.querySelectorAll('[data-thumbnail]').length,
+        capacity: Number(plane.dataset.columns) * Number(plane.dataset.rows),
       };
     });
     assert.equal(bands.count, 2);
@@ -200,16 +197,12 @@ const selectedWorkspace = async (entry) => {
     );
     assert.notEqual(...bands.colors);
     assert.deepEqual(bands.borders, ['0px', '0px']);
-    bands.insets.forEach((value, i) =>
-      assert.ok(
-        Math.abs(value - (i < 3 ? bands.expectedX : bands.expectedY)) < 0.1,
-        '1.5 body inset',
-      ),
-    );
+    assert.equal(bands.slots, bands.capacity);
+    bands.insets.forEach((value) => assert.ok(Math.abs(value - 12) < 0.1, 'fixed browse inset'));
     await thumbnailShape();
   } else if (entry.workspaceId === 'workspace3') {
     assert.equal(await page.locator('[data-workspace="workspace3"] h1').count(), 0);
-    await page.getByRole('button', { name: 'Section 1', exact: true }).waitFor();
+    await page.getByRole('button', { name: 'Grid Thumbnail', exact: true }).waitFor();
   } else
     await page
       .getByRole('heading', { name: `Workspace ${entry.marker}`, exact: true })
@@ -617,7 +610,7 @@ try {
       'dragging the divider changes width; collapse restores the last chosen width',
       'inactive workspaces do not intercept input',
       'workspace 1 thumbnail keeps a 3:4 box at default, minimum and maximized window sizes',
-      '9/91 adjacent colored bands, no divider, 1.5 insets on all sides',
+      '9/91 adjacent colored bands, no divider, fixed 12 px browse grid spacing',
       'top edge reveals caption without moving panes or blocking idle navigation',
       'mouse, Enter and Space open the title screen with a passive inset cover in section 1',
       'real native drag, minimize, maximize/restore previous bounds and native state updates',

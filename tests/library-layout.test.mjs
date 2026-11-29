@@ -325,11 +325,19 @@ test('real Library declarations discover three unique pairs with valid layout an
     assert.equal(sidebar.children[0].startupWorkspaceId, settingEntry.workspaceId);
     const settings = workspaces.find((item) => item.workspaceId === settingEntry.workspaceId);
     assert.equal(settings.label, 'Workspace 3');
-    assert.deepEqual(Object.keys(settings.parts).sort(), ['body', 'card', 'header']);
+    assert.deepEqual(Object.keys(settings.parts).sort(), [
+      'body',
+      'card',
+      'gridButton',
+      'gridCover',
+      'gridSurface',
+      'gridValue',
+      'header',
+    ]);
     assert.deepEqual(settings.cardArea, { x: 1.5, y: 12, width: 97, height: 88 });
     assert.deepEqual(settings.settingSection, {
       id: 'section1',
-      label: 'Section 1',
+      label: 'Grid Thumbnail',
       expanded: false,
     });
   } finally {

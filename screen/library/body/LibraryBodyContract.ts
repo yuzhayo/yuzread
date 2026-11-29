@@ -2,6 +2,13 @@ import type { ReactNode } from 'react';
 import type { TitleScreenConfig } from '@ui/screen/TitleScreen.tsx';
 import type { WorkspaceScreenNavigation } from '@ui/WorkspaceFrame.tsx';
 import { createLayoutModePort } from '@logic/AreaLayoutState.ts';
+import { createRequest, createState } from '@logic/ParentConnections.ts';
+import {
+  gridCommandContract,
+  gridResultContract,
+  gridStateContract,
+} from '../shared/components/ThumbnailGridContract.ts';
+import type { GridSizing, GridSnapshot } from '../shared/components/ThumbnailGridContract.ts';
 import type { ResolvedConfig, ResolvedPart } from '@logic/ConfigValidation.ts';
 import {
   createActiveWorkspacePort,
@@ -15,6 +22,8 @@ export const createLibraryBodyPorts = () => ({
   activeWorkspace: createActiveWorkspacePort(),
   openWorkspaceHome: createWorkspaceHomePort(),
   registerWorkspace: createWorkspaceRegistrationPort(),
+  gridState: createState(gridStateContract, null),
+  gridCommand: createRequest(gridCommandContract, gridResultContract, false),
 });
 export type LibraryBodyPorts = ReturnType<typeof createLibraryBodyPorts>;
 
@@ -23,11 +32,13 @@ export type LibraryBodyWorkspace1Region = 'action' | 'body';
 export interface LibraryBodyWorkspace1RegionConfig extends ResolvedConfig {
   workspaceId: string;
   openTitleLabel: string;
+  gridSizing: GridSizing;
   titleScreen: TitleScreenConfig;
   parts: Record<'action' | 'body' | 'thumbnail' | 'titleHeading' | 'titleButton', ResolvedPart>;
 }
 export interface LibraryBodyWorkspace1RegionContext {
   config: LibraryBodyWorkspace1RegionConfig;
+  grid: GridSnapshot | null;
   openTitle(): void;
 }
 export interface LibraryBodyWorkspace1ViewProps {

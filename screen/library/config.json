@@ -42,7 +42,6 @@
     },
     "workspaceBody": {
       "preset": "workspace",
-      "geometry": { "paddingX": 1.5, "paddingY": 1.5 },
       "content": { "horizontalAlign": "flex-start", "verticalAlign": "flex-start" }
     },
     "thumbnail": {
@@ -231,6 +230,7 @@
           "componentId": "library.workspace1",
           "workspaceId": "workspace1",
           "openTitleLabel": "Open title screen",
+          "gridSizing": { "spacingPx": 12, "maxColumns": 19, "maxRows": 27 },
           "titleScreen": {
             "label": "Title screen",
             "spacingPx": 12,
@@ -358,7 +358,19 @@
           "parentId": "libraryBody",
           "label": "Workspace 3",
           "cardArea": { "x": 1.5, "y": 12, "width": 97, "height": 88 },
-          "settingSection": { "id": "section1", "label": "Section 1", "expanded": false },
+          "settingSection": { "id": "section1", "label": "Grid Thumbnail", "expanded": false },
+          "gridControls": {
+            "buttonSizePx": 32,
+            "gapPx": 8,
+            "labels": {
+              "horizontal": "Horizontal",
+              "vertical": "Vertical",
+              "increase": "Increase",
+              "decrease": "Decrease",
+              "autoFill": "Auto Fill",
+              "preview": "Browse grid preview"
+            }
+          },
           "enabled": true,
           "bounds": { "x": 0, "y": 0, "width": 100, "height": 100 },
           "preset": "workspace",
@@ -376,7 +388,26 @@
                 }
               }
             },
-            "body": { "preset": "sectionCardBody", "size": { "width": 100, "height": 100 } }
+            "body": {
+              "preset": "sectionCardBody",
+              "size": { "width": 100, "height": 100 },
+              "geometry": { "paddingY": 1.5 }
+            },
+            "gridButton": {
+              "preset": "captionButton",
+              "size": { "width": 100, "height": 100 },
+              "colors": { "background": "#283440" },
+              "states": { "active": { "colors": { "background": "#455b75" } } }
+            },
+            "gridValue": {
+              "preset": "base",
+              "size": { "width": 100, "height": 100 },
+              "colors": { "background": "#202932" },
+              "geometry": { "radius": 4 },
+              "content": { "horizontalAlign": "center" }
+            },
+            "gridCover": { "preset": "thumbnail", "size": { "width": 3, "height": 4 } },
+            "gridSurface": { "preset": "workspaceBody", "size": { "width": 100, "height": 100 } }
           }
         }
       ]

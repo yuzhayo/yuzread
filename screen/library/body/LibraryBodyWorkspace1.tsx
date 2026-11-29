@@ -9,7 +9,11 @@ import WorkspaceFrame, {
   validateWorkspaceFrame,
   workspaceFrameInput,
 } from '@ui/WorkspaceFrame.tsx';
-import type { WorkspaceFrameInput } from '@ui/WorkspaceFrame.tsx';
+import type { WorkspaceFrameInput, WorkspaceFramePorts } from '@ui/WorkspaceFrame.tsx';
+import { hasGridPorts, isGridSizing } from '../shared/components/ThumbnailGridContract.ts';
+import type { GridPorts } from '../shared/components/ThumbnailGridContract.ts';
+import { useThumbnailGrid } from './workspace1/LibraryBodyWorkspace1Grid.ts';
+import type { GridOwnerInput } from './workspace1/LibraryBodyWorkspace1Grid.ts';
 import { discoverWorkspaceRegions } from './workspace1/LibraryBodyWorkspace1Regions.ts';
 import type {
   LibraryBodyWorkspace1Region,
@@ -30,7 +34,7 @@ const views = Object.values(regionModules).flatMap(({ workspaceView }) =>
 );
 const [View] = views;
 const bandNames: readonly LibraryBodyWorkspace1Region[] = ['action', 'body'];
-export const configKeys = ['workspaceId', 'openTitleLabel', 'titleScreen'] as const;
+export const configKeys = ['workspaceId', 'openTitleLabel', 'titleScreen', 'gridSizing'] as const;
 export const partKeys = ['action', 'body', 'thumbnail', 'titleHeading', 'titleButton'] as const;
 export function validateConfig(
   config: ResolvedConfig,
@@ -57,35 +61,58 @@ export function validateConfig(
     );
   const label = typeof config.openTitleLabel === 'string' && Boolean(config.openTitleLabel.trim());
   if (!label) report('openTitleLabel', 'accessible thumbnail action name', config.openTitleLabel);
-  return identity && parts && bands && view && title && label;
+  const grid = isGridSizing(config.gridSizing);
+  if (!grid)
+    report(
+      'gridSizing',
+      'positive spacing and bounded whole-number grid limits',
+      config.gridSizing,
+    );
+  return identity && parts && bands && view && title && label && grid;
 }
 
 // CHILD REGISTRATION — the Library body discovers this workspace like any other child.
 export default function LibraryBodyWorkspace1({
   config,
   input,
-}: ChildProps<LibraryBodyWorkspace1RegionConfig, WorkspaceFrameInput>) {
+}: ChildProps<LibraryBodyWorkspace1RegionConfig, WorkspaceFrameInput & GridOwnerInput>) {
+  const { probe, grid } = useThumbnailGrid(config, input);
+  const { size } = config.parts.body;
   return (
-    <WorkspaceFrame config={config} input={input}>
-      {(navigation) =>
-        View && (
-          <View
-            navigation={navigation}
-            titleScreen={config.titleScreen}
-            parts={config.parts}
-            renderBrowse={(openTitle) => {
-              const context = { config, openTitle };
-              return (
-                <>
-                  {regions.get('action')?.render(context)}
-                  {regions.get('body')?.render(context)}
-                </>
-              );
-            }}
-          />
-        )
-      }
-    </WorkspaceFrame>
+    <>
+      {/* This body-sized probe stays laid out while the workspace frame is hidden. */}
+      <div
+        ref={probe}
+        aria-hidden="true"
+        style={{
+          position: 'absolute',
+          width: `${size.width}%`,
+          height: `${size.height}%`,
+          visibility: 'hidden',
+          pointerEvents: 'none',
+        }}
+      />
+      <WorkspaceFrame config={config} input={input}>
+        {(navigation) =>
+          View && (
+            <View
+              navigation={navigation}
+              titleScreen={config.titleScreen}
+              parts={config.parts}
+              renderBrowse={(openTitle) => {
+                const context = { config, openTitle, grid };
+                return (
+                  <>
+                    {regions.get('action')?.render(context)}
+                    {regions.get('body')?.render(context)}
+                  </>
+                );
+              }}
+            />
+          )
+        }
+      </WorkspaceFrame>
+    </>
   );
 }
 export const child = defineChild(
@@ -93,6 +120,11 @@ export const child = defineChild(
   LibraryBodyWorkspace1,
   validateConfig,
   { componentId: 'library.workspace1', configKeys, partKeys },
-  acceptsWorkspaceFrame,
-  workspaceFrameInput,
+  (value): value is WorkspaceFramePorts & GridPorts =>
+    acceptsWorkspaceFrame(value) && hasGridPorts(value),
+  (ports, report) => ({
+    ...workspaceFrameInput(ports, report),
+    gridState: ports.gridState,
+    registerGridCommand: ports.gridCommand.register,
+  }),
 );

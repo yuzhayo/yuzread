@@ -1,0 +1,217 @@
+import assert from 'node:assert/strict';
+import { mkdir, readdir, rm, rmdir } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { _electron } from 'playwright-core';
+import { verifyLibraryStartup } from './library-startup.mjs';
+
+const root = fileURLToPath(new URL('../', import.meta.url)),
+  portable = process.argv.includes('--portable');
+const profile = `grid-preview-${Date.now()}`,
+  product = path.join(root, 'portable', 'Yuzread');
+const evidence = path.join(root, '.runtime', `${profile}-${portable ? 'portable' : 'development'}`);
+const scratch = path.join(root, '.agents-temp', profile);
+await mkdir(scratch, { recursive: true });
+await mkdir(evidence, { recursive: true });
+const env = { ...process.env, TEMP: scratch, TMP: scratch };
+delete env.ELECTRON_RUN_AS_NODE;
+const near = (value, expected) =>
+  assert.ok(Math.abs(value - expected) < 0.12, `${value} != ${expected}`);
+
+// Measure covers in browse coordinates, even when the same plane is miniaturized in Settings.
+async function measure(plane) {
+  return plane.evaluate((el) => {
+    const outer = el.getBoundingClientRect(),
+      width = parseFloat(el.style.width),
+      height = parseFloat(el.style.height);
+    const scale = outer.width / width;
+    const covers = Array.from(el.querySelectorAll('[data-thumbnail]'), (tile) => {
+      const b = tile.getBoundingClientRect();
+      return [
+        (b.left - outer.left) / scale,
+        (b.top - outer.top) / scale,
+        b.width / scale,
+        b.height / scale,
+      ];
+    });
+    return {
+      width,
+      height,
+      scale,
+      scaleY: outer.height / height,
+      columns: Number(el.dataset.columns),
+      rows: Number(el.dataset.rows),
+      covers,
+    };
+  });
+}
+function verifyGeometry(g) {
+  near(g.scale, g.scaleY);
+  assert.equal(g.covers.length, g.columns * g.rows);
+  const [, , w, h] = g.covers[0];
+  near(w, h * 0.75);
+  for (const [i, box] of g.covers.entries()) {
+    near(box[0], 12 + (i % g.columns) * (w + 12));
+    near(box[1], 12 + Math.floor(i / g.columns) * (h + 12));
+    near(box[2], w);
+    near(box[3], h);
+    assert.ok(box[0] + w <= g.width - 12 + 0.12 && box[1] + h <= g.height - 12 + 0.12);
+  }
+}
+let app;
+try {
+  app = await _electron.launch({
+    executablePath: path.join(
+      portable ? product : path.join(root, '.runtime', 'suite-runtime'),
+      'yuzread-library.exe',
+    ),
+    args: [...(portable ? [] : [root]), '--qa', `--qa-profile=${profile}`],
+    cwd: portable ? product : root,
+    env,
+  });
+  const page = await app.firstWindow();
+  page.setDefaultTimeout(10000);
+  await verifyLibraryStartup(app, page);
+  const button = (name) => page.getByRole('button', { name, exact: true });
+  const card = button('Grid Thumbnail'),
+    auto = button('Auto Fill');
+  await card.click();
+  const image = page.getByRole('img', { name: 'Browse grid preview', exact: true }),
+    preview = image.locator('[data-thumbnail-grid]');
+  await preview.waitFor();
+  const initial = await measure(preview);
+  verifyGeometry(initial);
+  await button('Increase Horizontal').click();
+  await button('Increase Vertical').press('Enter');
+  const manual = await measure(preview);
+  verifyGeometry(manual);
+  assert.equal(manual.columns, initial.columns + 1);
+  assert.equal(manual.rows, initial.rows + 1);
+  await button('Decrease Horizontal').click();
+  await button('Increase Horizontal').click();
+  await button('Decrease Vertical').click();
+  await button('Increase Vertical').click();
+  const controls = await page
+    .locator('[data-grid-settings] > div')
+    .evaluateAll((nodes) => nodes.map((el) => el.getBoundingClientRect().toJSON()));
+  near(controls[0].width, controls[1].width);
+  assert.ok(controls[0].right <= controls[1].left);
+  await page.screenshot({ path: path.join(evidence, 'setting.png') });
+  await button('Library').click();
+  const body = page.locator('[data-workspace-region="body"]'),
+    browse = body.locator('[data-thumbnail-grid]');
+  const actual = await measure(browse);
+  verifyGeometry(actual);
+  near(actual.scale, 1);
+  const bodyBox = await body.boundingBox();
+  near(bodyBox.width, actual.width);
+  near(bodyBox.height, actual.height);
+  assert.deepEqual([actual.columns, actual.rows], [manual.columns, manual.rows]);
+  for (const [i, box] of actual.covers.entries())
+    box.forEach((v, j) => near(v, manual.covers[i][j]));
+  await page.screenshot({ path: path.join(evidence, 'browse.png') });
+  assert.equal(await body.getByRole('button').count(), 1);
+  await button('Open title screen').click();
+  await button('Return to Library').click();
+  await browse.waitFor();
+  await button('Setting').click();
+  await auto.press('Space');
+  assert.equal(await auto.getAttribute('aria-pressed'), 'true');
+  for (const name of [
+    'Increase Horizontal',
+    'Decrease Horizontal',
+    'Increase Vertical',
+    'Decrease Vertical',
+  ])
+    assert.ok(await button(name).isDisabled());
+  await card.click();
+  await card.click();
+  assert.equal(await auto.getAttribute('aria-pressed'), 'true');
+  const resize = async (w, h) => {
+    await app.evaluate(
+      ({ BrowserWindow }, [w, h]) => BrowserWindow.getAllWindows()[0].setSize(w, h),
+      [w, h],
+    );
+    await page.waitForFunction(([w, h]) => innerWidth === w && innerHeight === h, [w, h]);
+  };
+  const settled = async () =>
+    page.waitForFunction(() => {
+      const plane = document.querySelector('[data-grid-settings] [data-thumbnail-grid]'),
+        frame = document.querySelector('#libraryBody').getBoundingClientRect();
+      return (
+        plane &&
+        Math.abs(parseFloat(plane.style.width) - frame.width) < 0.1 &&
+        Math.abs(parseFloat(plane.style.height) - 0.91 * frame.height) < 0.1
+      );
+    });
+  await resize(1000, 760);
+  await settled();
+  const divider = page.getByRole('separator', { name: 'Resize sidebar' });
+  const b = await divider.boundingBox();
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(b.x + b.width / 2 + 200, b.y + b.height / 2, { steps: 6 });
+  await page.mouse.up();
+  await settled();
+  const resized = await measure(preview);
+  verifyGeometry(resized);
+  near(resized.width, 600);
+  assert.equal(
+    resized.columns,
+    Math.max(1, Math.floor((resized.width - 12) / (12 + manual.covers[0][2]) + 1e-6)),
+  );
+  assert.equal(
+    resized.rows,
+    Math.max(1, Math.floor((resized.height - 12) / (12 + manual.covers[0][3]) + 1e-6)),
+  );
+  assert.equal(
+    Number(await page.locator('output[aria-label="Horizontal"]').innerText()),
+    resized.columns,
+  );
+  assert.equal(
+    Number(await page.locator('output[aria-label="Vertical"]').innerText()),
+    resized.rows,
+  );
+  await button('Library').click();
+  const autoBrowse = await measure(browse);
+  verifyGeometry(autoBrowse);
+  assert.deepEqual([autoBrowse.columns, autoBrowse.rows], [resized.columns, resized.rows]);
+  await button('Setting').click();
+  await auto.click();
+  assert.equal(await auto.getAttribute('aria-pressed'), 'false');
+  await resize(720, 500);
+  await divider.press('End');
+  await settled();
+  const small = await measure(preview);
+  verifyGeometry(small);
+  assert.deepEqual([small.columns, small.rows], [manual.columns, manual.rows]);
+  assert.ok(await button('Increase Horizontal').isEnabled());
+  const inside = await page.locator('[data-grid-settings]').evaluate((el) => {
+    const left = el.firstElementChild.getBoundingClientRect();
+    return [...el.querySelectorAll('button, output')].every((n) => {
+      const r = n.getBoundingClientRect();
+      return r.width > 0 && r.left >= left.left - 0.1 && r.right <= left.right + 0.1;
+    });
+  });
+  assert.ok(inside, 'controls fit at minimum size');
+  await page.screenshot({ path: path.join(evidence, 'minimum.png') });
+  assert.deepEqual(await page.evaluate(() => window.shellDev.records()), []);
+  console.log({
+    verdict: 'PASS',
+    initial: [initial.columns, initial.rows],
+    manual: [manual.columns, manual.rows],
+    autoAfterResize: [resized.columns, resized.rows],
+    evidence,
+  });
+} finally {
+  if (app) await app.close();
+  const qa = path.join(product, '.qa');
+  await rm(
+    portable
+      ? path.join(qa, profile)
+      : path.join(root, '.runtime', `qa-profile-${profile}-library`),
+    { recursive: true, force: true },
+  );
+  if (portable && !(await readdir(qa)).length) await rmdir(qa);
+  await rm(scratch, { recursive: true, force: true });
+}

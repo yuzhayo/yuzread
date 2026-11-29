@@ -3,7 +3,21 @@ import WorkspaceFrame, {
   validateWorkspaceFrame,
   workspaceFrameInput,
 } from '@ui/WorkspaceFrame.tsx';
-import type { WorkspaceFrameConfig, WorkspaceFrameInput } from '@ui/WorkspaceFrame.tsx';
+import type {
+  WorkspaceFrameConfig,
+  WorkspaceFrameInput,
+  WorkspaceFramePorts,
+} from '@ui/WorkspaceFrame.tsx';
+import { hasGridPorts } from '../shared/components/ThumbnailGridContract.ts';
+import type { GridPorts } from '../shared/components/ThumbnailGridContract.ts';
+import LibraryBodyWorkspace3GridThumbnail, {
+  isGridControlsConfig,
+} from './workspace3/LibraryBodyWorkspace3GridThumbnail.tsx';
+import type {
+  GridControlsConfig,
+  GridControlParts,
+  GridControlsInput,
+} from './workspace3/LibraryBodyWorkspace3GridThumbnail.tsx';
 import { boundsStyle } from '@logic/Appearance.ts';
 import { defineChild } from '@logic/AreaDiscovery.ts';
 import type { ChildProps, ConfigReport } from '@logic/AreaDiscovery.ts';
@@ -23,15 +37,27 @@ import type {
 interface Workspace3Config extends WorkspaceFrameConfig {
   cardArea: Bounds;
   settingSection: SettingScreenSectionCardConfig;
-  parts: SettingScreenSectionCardParts;
+  gridControls: GridControlsConfig;
+  parts: SettingScreenSectionCardParts & GridControlParts;
 }
-const cardParts = ['card', 'header', 'body'] as const;
+const cardParts = [
+  'card',
+  'header',
+  'body',
+  'gridButton',
+  'gridValue',
+  'gridCover',
+  'gridSurface',
+] as const;
 function validateConfig(config: ResolvedConfig, report: ConfigReport): config is Workspace3Config {
   const frame = validateWorkspaceFrame(config, report);
   const area = validBounds(config.cardArea);
   const parts = hasParts(config, cardParts);
   const section = isSettingScreenSectionCardConfig(config.settingSection);
-  if (!parts) report('parts', 'card, header and body', config.parts);
+  if (!parts) report('parts', cardParts, config.parts);
+  const controls = isGridControlsConfig(config.gridControls);
+  if (!controls)
+    report('gridControls', 'labeled grid controls and valid dimensions', config.gridControls);
   if (!area) report('cardArea', 'bounds inside the workspace', config.cardArea);
   if (!section)
     report(
@@ -39,18 +65,24 @@ function validateConfig(config: ResolvedConfig, report: ConfigReport): config is
       'card ID, nonempty label and initial expanded state',
       config.settingSection,
     );
-  return frame && area && parts && section;
+  return frame && area && parts && section && controls;
 }
 
-// UI — the workspace positions the whole card; expanding it changes only its height.
+// UI — this workspace places the settings card; grid state comes from the browse owner.
 function LibraryBodyWorkspace3({
   config,
   input,
-}: ChildProps<Workspace3Config, WorkspaceFrameInput>) {
+}: ChildProps<Workspace3Config, WorkspaceFrameInput & GridControlsInput>) {
   return (
     <WorkspaceFrame config={config} input={input}>
       <div style={{ position: 'relative', ...boundsStyle(config.cardArea) }}>
-        <SettingScreenSectionCard config={config.settingSection} parts={config.parts} />
+        <SettingScreenSectionCard config={config.settingSection} parts={config.parts}>
+          <LibraryBodyWorkspace3GridThumbnail
+            config={config.gridControls}
+            parts={config.parts}
+            input={input}
+          />
+        </SettingScreenSectionCard>
       </div>
     </WorkspaceFrame>
   );
@@ -62,9 +94,14 @@ export const child = defineChild(
   validateConfig,
   {
     componentId: 'library.workspace3',
-    configKeys: ['workspaceId', 'cardArea', 'settingSection'],
+    configKeys: ['workspaceId', 'cardArea', 'settingSection', 'gridControls'],
     partKeys: cardParts,
   },
-  acceptsWorkspaceFrame,
-  workspaceFrameInput,
+  (value): value is WorkspaceFramePorts & GridPorts =>
+    acceptsWorkspaceFrame(value) && hasGridPorts(value),
+  (ports, report) => ({
+    ...workspaceFrameInput(ports, report),
+    gridState: ports.gridState,
+    send: ports.gridCommand.request,
+  }),
 );

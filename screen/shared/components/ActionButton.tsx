@@ -12,11 +12,14 @@ import NextIcon from '@mui/icons-material/ChevronRight';
 import ChapterListIcon from '@mui/icons-material/FormatListBulleted';
 import MouseIcon from '@mui/icons-material/Mouse';
 import MenuIcon from '@mui/icons-material/Menu';
+import AddIcon from '@mui/icons-material/Add';
 import { configuredSx } from '../logic/Appearance.ts';
 import type { MouseEventHandler } from 'react';
 import type { Visual } from '../logic/VisualConfig.ts';
 
 const icons = {
+  add: AddIcon,
+  remove: MinimizeIcon,
   minimize: MinimizeIcon,
   maximize: MaximizeIcon,
   restore: RestoreIcon,

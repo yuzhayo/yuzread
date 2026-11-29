@@ -8,19 +8,22 @@ export default function LibraryButton({
   part,
   onClick,
   disabled = false,
+  pressed,
 }: {
   label: string;
   part: ResolvedPart;
   onClick?(): void;
   disabled?: boolean;
+  pressed?: boolean;
 }) {
   return (
     <ButtonBase
       type="button"
       disabled={disabled}
+      aria-pressed={pressed}
       aria-hidden={disabled && !label ? true : undefined}
       onClick={onClick}
-      sx={configuredSx(part)}
+      sx={configuredSx(part, pressed ? 'active' : undefined)}
     >
       {label}
     </ButtonBase>

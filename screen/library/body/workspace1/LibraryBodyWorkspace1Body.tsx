@@ -1,12 +1,12 @@
 import Box from '@mui/material/Box';
-import Thumbnail from '@ui/Thumbnail.tsx';
+import ThumbnailGrid from '../../shared/components/ThumbnailGrid.tsx';
 import { configuredSx } from '@logic/Appearance.ts';
 import type { LibraryBodyWorkspace1RegionDefinition } from '../LibraryBodyContract.ts';
 
-// UI — the body band hosts the neutral thumbnail placeholder and owns nothing else.
+// UI — only the first demo cover opens the title screen.
 const body: LibraryBodyWorkspace1RegionDefinition = {
   region: 'body',
-  render: ({ config, openTitle }) => (
+  render: ({ config, openTitle, grid }) => (
     <Box
       data-workspace-region="body"
       sx={{
@@ -20,10 +20,14 @@ const body: LibraryBodyWorkspace1RegionDefinition = {
         containerType: 'size',
       }}
     >
-      <Thumbnail
-        part={config.parts.thumbnail}
-        action={{ label: config.openTitleLabel, activate: openTitle }}
-      />
+      {grid && (
+        <ThumbnailGrid
+          grid={grid}
+          background={config.parts.body.visual.colors.background}
+          part={config.parts.thumbnail}
+          action={{ label: config.openTitleLabel, activate: openTitle }}
+        />
+      )}
     </Box>
   ),
 };

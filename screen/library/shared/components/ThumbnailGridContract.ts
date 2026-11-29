@@ -1,0 +1,62 @@
+import { hasRequestPort, hasStatePort } from '@logic/ParentConnections.ts';
+import type { RequestPort, StatePort } from '@logic/ParentConnections.ts';
+import { finite, isObject, oneOf } from '@logic/VisualConfig.ts';
+
+export interface GridSizing {
+  spacingPx: number;
+  maxColumns: number;
+  maxRows: number;
+}
+export interface GridSnapshot extends GridSizing {
+  width: number;
+  height: number;
+  columns: number;
+  rows: number;
+  coverWidth: number;
+  coverHeight: number;
+  manualColumns: number;
+  manualRows: number;
+  autoFill: boolean;
+}
+export type GridCommand = 'addColumn' | 'removeColumn' | 'addRow' | 'removeRow' | 'toggleAuto';
+const count = (v: unknown, max: number): v is number => Number.isInteger(v) && finite(v, 1, max);
+export const isGridSizing = (v: unknown): v is GridSizing =>
+  isObject(v) &&
+  finite(v.spacingPx, 1, 64) &&
+  count(v.maxColumns, 128) &&
+  count(v.maxRows, 128) &&
+  v.maxColumns * v.maxRows <= 1024;
+export const gridStateContract = {
+  id: 'library.thumbnail-grid.state',
+  accept(v: unknown): v is GridSnapshot | null {
+    return (
+      v === null ||
+      (isObject(v) &&
+        isGridSizing(v) &&
+        count(v.columns, v.maxColumns) &&
+        count(v.manualColumns, v.maxColumns) &&
+        count(v.rows, v.maxRows) &&
+        count(v.manualRows, v.maxRows) &&
+        [v.width, v.height, v.coverWidth, v.coverHeight].every(
+          (n) => typeof n === 'number' && Number.isFinite(n) && n > 0,
+        ) &&
+        typeof v.autoFill === 'boolean')
+    );
+  },
+};
+export const gridCommandContract = {
+  id: 'library.thumbnail-grid.command',
+  accept: (v: unknown): v is GridCommand =>
+    oneOf(v, ['addColumn', 'removeColumn', 'addRow', 'removeRow', 'toggleAuto'] as const),
+};
+export const gridResultContract = {
+  id: 'library.thumbnail-grid.accepted',
+  accept: (v: unknown): v is boolean => typeof v === 'boolean',
+};
+export interface GridPorts {
+  gridState: StatePort<GridSnapshot | null>;
+  gridCommand: RequestPort<GridCommand, boolean>;
+}
+export const hasGridPorts = (v: unknown): v is GridPorts =>
+  hasStatePort(v, 'gridState', gridStateContract.id) &&
+  hasRequestPort(v, 'gridCommand', gridCommandContract.id, gridResultContract.id);
