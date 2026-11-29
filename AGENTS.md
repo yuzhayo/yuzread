@@ -6,13 +6,13 @@ must not have to retell the project history to each agent.
 
 ## Workspace checkpoint
 
-- **Last documentation update:** 2026-11-29 15:20 +07:00
-- **Documented implementation HEAD:** `a241f868ceb4d1f7f02343e53978ed441ea7993a`
-- **Commit time:** 2026-11-29T15:20:35+07:00
-- **Commit subject:** `feat: return from the title cover and lay out the manga title and buttons`
+- **Last documentation update:** 2026-11-29 15:58 +07:00
+- **Documented implementation HEAD:** `4dbcbe96887e409ad5032ff9e0afc73e225a6939`
+- **Commit time:** 2026-11-29T15:58:56+07:00
+- **Commit subject:** `feat: add session thumbnail grid controls, Auto Fill and live preview`
 - **Branch/upstream:** `main` → `origin/main`
-- **Previous baseline:** `b889a43` (docs) / `4de3ee1` (previous implementation)
-- **Relationship:** The title cover returns to browse from its upper half. Section 2 displays the manga title and four button slots.
+- **Previous baseline:** `a024305` (docs) / `a241f86` (previous implementation)
+- **Relationship:** The Grid Thumbnail settings card controls the browse grid and displays its scaled live preview.
 
 Required preflight:
 
@@ -280,8 +280,9 @@ the **Current unfinished work** section below.
 
 - `Library`, `Item 2` and `Setting` open the three workspaces in the same window.
   In Workspace 1 the 9% action band meets the 91% body directly: different fills,
-  no horizontal divider. The body positions one 3:4 cover with `paddingX: 1.5`
-  and `paddingY: 1.5` (both sides of each axis). Only Workspace 2 has a visible workspace heading.
+  no horizontal divider. The body fits a grid of 3:4 covers with 12 px perimeter padding
+  and 12 px gaps. Extra space stays on the right or bottom. Only the first demo cover opens
+  the title screen. Only Workspace 2 has a visible workspace heading.
 - Both panes always use the full window height. Entering the top 1% reveals the
   8%-tall draggable caption over them; leaving the full caption hides it. Its
   hidden frame takes no clicks. The hamburger toggles the sidebar; the middle
@@ -313,10 +314,11 @@ the **Current unfinished work** section below.
   `WorkspacePorts` codecs; `WorkspaceSurface` adds a heading and accepts workspace content
   below it. Workspace 2 uses this surface. Shared code has no Library route list.
 - `Setting` uses `WorkspaceFrame` directly. `Workspace 3` is its accessible region name only.
-  Its initially collapsed `Section 1` card begins 12% down the workspace with 1.5% insets
-  on each side, declared in `cardArea`. Its body is empty. Its appearance, label
-  and initial state are declared in `screen/library/config.json`; the collapsible frame
-  is Library's own `shared/components/SettingScreenSectionCard.tsx`.
+  Its initially collapsed `Grid Thumbnail` card begins 12% down the workspace with 1.5% insets
+  on each side. The left half contains horizontal/vertical count controls and the Auto Fill
+  toggle. The right half scales the whole browse body, including padding and unused space,
+  from the same layout snapshot. The preview is available before first visiting Library.
+  `screen/library/config.json` owns the labels, limits and visual parts.
 - The Library card header uses `paddingY: 1` (1% of workspace height above and below
   the label). At 760 px high, the header measured 33.375 px. Screenshot and measurements:
   `.runtime/library-setting-header-20261129-131116/`.
@@ -351,13 +353,15 @@ the **Current unfinished work** section below.
   plain, pinned header toggles alphabetical order; only `aria-sort` changes. A thin
   draggable scrollbar overlays the rows and fades when idle, without reserving width.
   Portable sorting, header bounds, idle fade and drag: `.runtime/library-one-column-20261129-150033/`.
-- The browse thumbnail keeps one fixed 3:4 shape at every window size. The `thumbnail` part
-  declares `{ "width": 30, "height": 40 }`, and that pair is both the size cap and
-  the shape: the component renders `width: min(30cqw, 30cqh)` with
-  `aspectRatio: 30 / 40` and `height: auto`, so the box shrinks with the body band
-  but never stretches. The declared pair must stay a 3:4 ratio; the unit suite
-  asserts it. The body band is a size container, so `cqw`/`cqh` measure the body,
-  not the window.
+- Workspace 1 measures a body-sized element outside its hidden frame. At the first valid size,
+  the thumbnail part's 30%/40% guide seeds whole counts once. Actual cover dimensions fit the
+  chosen rows and columns after padding/gaps. Manual counts stay fixed on resize. Auto Fill
+  captures the current cover size, disables the steppers, and adjusts effective counts on resize.
+  Switching it off restores both manual counts. Choices last for the current Library session.
+- The shipped maxima (19 columns, 27 rows) fit the minimum browse body with the sidebar fully
+  widened and space for the cover border. Focused portable evidence, including matching preview
+  and browse screenshots: `.runtime/grid-preview-1795942688345-portable/`. Seven persistent
+  files matched before and after rebuilding and QA: `.runtime/library-thumbnail-grid-20261129-155024/`.
 - No folder picker, catalog scan, cover artwork loading, search, groups or Reader handoff has
   been added. Reader and Downloader remain separate applications.
 - Fixed-spacing portable check: child bounds at 1350 × 1103 and 650 × 760, table sorting,
@@ -440,8 +444,7 @@ still uses `portable/Yuzread/data/reader/`.
   direction contract, not the physical mouse.
 - The lower cover action, the two blank buttons, folder/update commands, actual manga title and artwork,
   and Section 3's catalog data have not been defined.
-  The sidebar provides the return to the workspace. Workspace 2 is heading-only;
-  the contents of Workspace 3's Setting card have not been defined.
+  The sidebar provides the return to the workspace. Workspace 2 is heading-only.
 - Downloader acquisition/business behavior is not implemented.
 - Downloader-to-Library completed-file layout and Library-to-Reader handoff require
   explicit design before implementation.
@@ -600,7 +603,9 @@ C:\Apps\yuzread\
 │   │   ├── .gitkeep                       Repository marker; no runtime behavior.
 │   │   ├── config.json                    Library local screen plan.
 │   │   ├── shared/components/
-│   │   │   ├── LibraryButton.tsx          Configured Library button used for the four Section 2 slots.
+│   │   │   ├── LibraryButton.tsx          Configured Library text button with optional pressed state.
+│   │   │   ├── ThumbnailGrid.tsx          Render the same browse plane at real or preview scale.
+│   │   │   ├── ThumbnailGridContract.ts   Grid state, count commands and bounded configuration contracts.
 │   │   │   └── SettingScreenSectionCard.tsx Library-owned collapsible card with an optional body.
 │   │   ├── body\
 │   │   │   ├── LibraryBody.tsx            Workspace parent: discovery, subscriptions and relay.
@@ -608,11 +613,14 @@ C:\Apps\yuzread\
 │   │   │   ├── LibraryBodyWorkspace1.tsx  Local parent: connect the view and browse bands.
 │   │   │   ├── LibraryBodyWorkspace2.tsx  Independently registered empty Workspace 2.
 │   │   │   ├── LibraryBodyWorkspace3.tsx  Setting workspace: place the inset section card.
-│   │   │   └── workspace1\                [screen/source Workspace 1 local features]
-│   │   │       ├── LibraryBodyWorkspace1Regions.ts Local region discovery registry.
-│   │   │       ├── LibraryBodyWorkspace1Action.tsx Configured top action band.
-│   │   │       ├── LibraryBodyWorkspace1Body.tsx  Place the thumbnail and forward activation.
-│   │   │       └── LibraryBodyWorkspace1View.tsx  Map workspace navigation to browse/title content.
+│   │   │   ├── workspace1\                [screen/source Workspace 1 local features]
+│   │   │   │   ├── LibraryBodyWorkspace1Regions.ts Local region discovery registry.
+│   │   │   │   ├── LibraryBodyWorkspace1Action.tsx Configured top action band.
+│   │   │   │   ├── LibraryBodyWorkspace1Body.tsx  Render the browse grid and forward activation.
+│   │   │   │   ├── LibraryBodyWorkspace1Grid.ts  Measure the body, fit covers and own session density.
+│   │   │   │   └── LibraryBodyWorkspace1View.tsx  Map workspace navigation to browse/title content.
+│   │   │   └── workspace3\
+│   │   │       └── LibraryBodyWorkspace3GridThumbnail.tsx Grid controls and live preview.
 │   │   ├── sidebar\
 │   │   │   ├── LibrarySidebar.tsx         Sidebar parent: discovery and one layout writer.
 │   │   │   ├── LibrarySidebarContract.ts  Narrow navigation and layout relay ports.
@@ -644,6 +652,8 @@ C:\Apps\yuzread\
 │   ├── library-layout-smoke.mjs           Real development/portable Library layout, drag and restart proof.
 │   ├── library-setting-card.mjs           Focused Setting selection, placement and card toggle assertions.
 │   ├── library-startup.mjs                Checks the native launch bounds and initial Library view.
+│   ├── library-thumbnail-grid.test.mjs    Cover geometry, limits, seeding and Auto Fill transitions.
+│   ├── library-thumbnail-grid-smoke.mjs   First-launch preview, controls, resizing and browse parity.
 │   ├── library-title-children.mjs         Fixed child-edge spacing, header sort and scroll assertions.
 │   ├── modular-area-proof.mjs             Runtime proof of automatic area/child discovery.
 │   ├── shell-proof.mjs                    Main Reader shell UI integration proof.

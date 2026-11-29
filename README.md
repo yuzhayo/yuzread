@@ -507,3 +507,13 @@ Workspaces contain only their labels; catalog behavior remains unimplemented.
 **Why:** The cover provides a direct way back. The title and buttons establish the layout before folder, update or catalog behavior is defined.
 
 **Result:** Code checks and two focused configuration tests passed. A packaged check verified both cover halves, pointer and keyboard return, four-button geometry and fixed spacing at default and minimum window sizes. All seven persistent files kept their hashes. Screenshot: `.runtime/library-title-actions-20261129-151733/title.png`.
+
+## 2026-11-29 15:58 +07:00 - Grid Thumbnail controls and live preview
+
+**Summary:** Setting's Grid Thumbnail card has row/column controls and a latched Auto Fill button on the left, with a live miniature of Workspace 1 on the right.
+
+**Done:** Browse and preview share one session layout. Covers fit at 3:4 with fixed 12 px padding and gaps. Auto Fill uses the cover size at activation as its guide and restores the prior manual counts when turned off.
+
+**Why:** The operator can see the actual grid while adjusting it, including on first launch before visiting Library.
+
+**Result:** Code checks, geometry and configuration tests, and focused portable verification passed. At the captured launch size the grid seeded at 4 × 2; the 5 × 3 manual preview matched browse. After a resize and sidebar drag Auto Fill showed 2 × 2; turning it off restored 5 × 3. Screenshots: `.runtime/grid-preview-1795942688345-portable/`.
