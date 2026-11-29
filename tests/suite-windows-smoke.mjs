@@ -22,16 +22,17 @@ const running = new Map();
 const records = [];
 const errors = [];
 const hoverCaption = async (application, page, role, inside) => {
-  await application.evaluate(({ BrowserWindow, screen }, hovered) => {
+  const fraction = inside ? (role === 'library' ? 0.005 : 0.02) : 0.5;
+  await application.evaluate(({ BrowserWindow, screen }, fraction) => {
     const window = BrowserWindow.getAllWindows()[0];
     screen.getCursorScreenPoint = () => {
       const bounds = window.getContentBounds();
       return {
         x: bounds.x + bounds.width / 2,
-        y: bounds.y + bounds.height * (hovered ? 0.02 : 0.5),
+        y: bounds.y + bounds.height * fraction,
       };
     };
-  }, inside);
+  }, fraction);
   await page.waitForFunction(
     ({ id, expected }) => window.shellDev.snapshot().hoveredSections.includes(id) === expected,
     { id: `${role}WindowsBar`, expected: inside },
@@ -183,12 +184,20 @@ try {
       await application.evaluate(({ BrowserWindow }) =>
         BrowserWindow.getAllWindows()[0].setSize(800, 600),
       );
-      await page.getByRole('button', { name: 'Restore default window size', exact: true }).click();
+      if (role === 'library') {
+        await hoverCaption(application, page, role, true);
+        await page.getByRole('button', { name: 'Maximize window', exact: true }).click();
+        await page.getByRole('button', { name: 'Restore window', exact: true }).click();
+      } else {
+        await page
+          .getByRole('button', { name: 'Restore default window size', exact: true })
+          .click();
+      }
       const restored = await application.evaluate(({ BrowserWindow }) =>
         BrowserWindow.getAllWindows()[0].getBounds(),
       );
-      assert.equal(restored.width, record.bounds.width);
-      assert.equal(restored.height, record.bounds.height);
+      assert.equal(restored.width, role === 'library' ? 800 : record.bounds.width);
+      assert.equal(restored.height, role === 'library' ? 600 : record.bounds.height);
       await application.evaluate(({ BrowserWindow }) =>
         BrowserWindow.getAllWindows()[0].setSize(720, 500),
       );
@@ -198,7 +207,10 @@ try {
         .boundingBox();
       assert.ok(closeBounds && closeBounds.width > 20 && closeBounds.x + closeBounds.width <= 720);
       await page.screenshot({ path: path.join(evidence, `${role}-minimum.png`) });
-      await page.getByRole('button', { name: 'Restore default window size', exact: true }).click();
+      if (role === 'downloader')
+        await page
+          .getByRole('button', { name: 'Restore default window size', exact: true })
+          .click();
     }
     records.push(record);
   }
@@ -257,7 +269,7 @@ try {
       'sandboxed isolated windows with distinct native icons',
       'configured maroon Library dashboard/navy Downloader with matching native backgrounds',
       'hover-only caption controls, no visible titles and no workspace movement/gutter',
-      'Library/Downloader native drag regions, minimize/default-size/Close and minimum-size layout',
+      'Library maximize/restore, Downloader default size, native drag regions, minimize/Close and minimum-size layout',
       'closing Library leaves Reader and Downloader alive',
     ],
     applications: records,

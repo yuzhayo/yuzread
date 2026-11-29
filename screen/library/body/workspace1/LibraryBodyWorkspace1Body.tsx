@@ -6,7 +6,7 @@ import type { LibraryBodyWorkspace1RegionDefinition } from '../LibraryBodyContra
 // UI — the body band hosts the neutral thumbnail placeholder and owns nothing else.
 const body: LibraryBodyWorkspace1RegionDefinition = {
   region: 'body',
-  render: ({ config }) => (
+  render: ({ config, openTitle }) => (
     <Box
       data-workspace-region="body"
       sx={{
@@ -20,7 +20,10 @@ const body: LibraryBodyWorkspace1RegionDefinition = {
         containerType: 'size',
       }}
     >
-      <Thumbnail part={config.parts.thumbnail} />
+      <Thumbnail
+        part={config.parts.thumbnail}
+        action={{ label: config.openTitleLabel, activate: openTitle }}
+      />
     </Box>
   ),
 };

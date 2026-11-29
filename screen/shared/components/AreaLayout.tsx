@@ -137,6 +137,7 @@ function AreaFrame({
       sx={{
         ...boundsStyle(bounds),
         ...configuredSx(presentation),
+        ...(section.revealEdgeHeight !== undefined && !revealed ? { display: 'none' } : {}),
         zIndex: section.zIndex,
         ...(area.layout
           ? {

@@ -1,6 +1,6 @@
-import Box from '@mui/material/Box';
-import { configuredSx } from '@logic/Appearance.ts';
 import { hasParts } from '@logic/ConfigValidation.ts';
+import type { ComponentType } from 'react';
+import { isTitleScreenConfig } from '@ui/screen/TitleScreen.tsx';
 import type { ResolvedConfig } from '@logic/ConfigValidation.ts';
 import { defineChild } from '@logic/AreaDiscovery.ts';
 import type { ChildProps, ConfigReport } from '@logic/AreaDiscovery.ts';
@@ -14,31 +14,50 @@ import { discoverWorkspaceRegions } from './workspace1/LibraryBodyWorkspace1Regi
 import type {
   LibraryBodyWorkspace1Region,
   LibraryBodyWorkspace1RegionConfig,
+  LibraryBodyWorkspace1ViewProps,
 } from './LibraryBodyContract.ts';
 
 // CONFIG AND CONTRACT — Workspace 1 is a local parent: the two bands come from its own folder.
 const regionModules = import.meta.env
-  ? import.meta.glob('./workspace1/*.tsx', { eager: true })
+  ? import.meta.glob<{ workspaceView?: ComponentType<LibraryBodyWorkspace1ViewProps> }>(
+      './workspace1/*.tsx',
+      { eager: true },
+    )
   : {};
 const regions = discoverWorkspaceRegions(regionModules);
+const views = Object.values(regionModules).flatMap(({ workspaceView }) =>
+  typeof workspaceView === 'function' ? [workspaceView] : [],
+);
+const [View] = views;
 const bandNames: readonly LibraryBodyWorkspace1Region[] = ['action', 'body'];
-export const configKeys = ['workspaceId'] as const;
-export const partKeys = ['action', 'divider', 'body', 'thumbnail'] as const;
+export const configKeys = ['workspaceId', 'openTitleLabel', 'titleScreen'] as const;
+export const partKeys = ['action', 'body', 'thumbnail'] as const;
 export function validateConfig(
   config: ResolvedConfig,
   report: ConfigReport,
 ): config is LibraryBodyWorkspace1RegionConfig {
   const identity = validateWorkspaceFrame(config, report),
     parts = hasParts(config, partKeys);
-  if (!parts) report('parts', 'action, divider, body and thumbnail parts', config.parts);
+  if (!parts) report('parts', 'action, body and thumbnail parts', config.parts);
   let bands = true;
-  if (regions.size)
+  if (import.meta.env)
     for (const name of bandNames)
       if (!regions.has(name)) {
         bands = false;
         report('regions', `discovered ${name} region`, [...regions.keys()]);
       }
-  return identity && parts && bands;
+  const view = !import.meta.env || views.length === 1;
+  if (!view) report('view', 'one discovered workspace view', views.length);
+  const title = isTitleScreenConfig(config.titleScreen);
+  if (!title)
+    report(
+      'titleScreen',
+      'named screen with uniquely registered nonoverlapping colored sections',
+      config.titleScreen,
+    );
+  const label = typeof config.openTitleLabel === 'string' && Boolean(config.openTitleLabel.trim());
+  if (!label) report('openTitleLabel', 'accessible thumbnail action name', config.openTitleLabel);
+  return identity && parts && bands && view && title && label;
 }
 
 // CHILD REGISTRATION — the Library body discovers this workspace like any other child.
@@ -46,20 +65,22 @@ export default function LibraryBodyWorkspace1({
   config,
   input,
 }: ChildProps<LibraryBodyWorkspace1RegionConfig, WorkspaceFrameInput>) {
-  const context = { config };
   return (
     <WorkspaceFrame config={config} input={input}>
-      {regions.get('action')?.render(context)}
-      <Box
-        data-workspace-region="divider"
-        sx={{
-          ...configuredSx(config.parts.divider),
-          width: `${config.parts.divider.size.width}%`,
-          height: `${config.parts.divider.size.height}%`,
-          flexShrink: 0,
-        }}
-      />
-      {regions.get('body')?.render(context)}
+      {View && input.activeWorkspace === config.workspaceId && (
+        <View
+          titleScreen={config.titleScreen}
+          renderBrowse={(openTitle) => {
+            const context = { config, openTitle };
+            return (
+              <>
+                {regions.get('action')?.render(context)}
+                {regions.get('body')?.render(context)}
+              </>
+            );
+          }}
+        />
+      )}
     </WorkspaceFrame>
   );
 }

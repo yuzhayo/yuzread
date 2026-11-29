@@ -157,12 +157,8 @@ test('sibling appearance uses full-window workspaces, hover-only captions and ma
       caption.children.find(({ componentId }) => componentId === `${id}.title`).enabled,
       false,
     );
-    assert.deepEqual(body.bounds, {
-      x: 0,
-      y: id === 'library' ? 8 : 0,
-      width: 100,
-      height: id === 'library' ? 92 : 100,
-    });
+    assert.deepEqual(body.bounds, { x: 0, y: 0, width: 100, height: 100 });
+    assert.equal(caption.revealEdgeHeight, id === 'library' ? 1 : undefined);
     assert.equal(config.presets.workspace.colors.background, background);
     assert.equal(native.background, background);
   }

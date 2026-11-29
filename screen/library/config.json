@@ -40,20 +40,22 @@
       "geometry": { "paddingX": 3, "paddingY": 2 },
       "content": { "horizontalAlign": "flex-start", "verticalAlign": "center" }
     },
-    "workspaceDivider": {
-      "preset": "base",
-      "colors": { "background": "#4a2433" }
-    },
     "workspaceBody": {
       "preset": "workspace",
-      "geometry": { "paddingX": 3, "paddingY": 2 },
+      "geometry": { "paddingX": 1.5, "paddingY": 1.5 },
       "content": { "horizontalAlign": "flex-start", "verticalAlign": "flex-start" }
     },
     "thumbnail": {
       "preset": "base",
       "colors": { "background": "#2d1620", "border": "#4a2433" },
       "geometry": { "radius": 6, "borderWidth": 1 },
-      "content": { "horizontalAlign": "center", "verticalAlign": "center" }
+      "content": { "horizontalAlign": "center", "verticalAlign": "center" },
+      "states": {
+        "focusVisible": {
+          "colors": { "outline": "#8eb8fb" },
+          "geometry": { "outlineWidth": 2, "outlineStyle": "solid", "outlineOffset": -2 }
+        }
+      }
     }
   },
   "areas": [
@@ -69,6 +71,7 @@
       "bounds": { "x": 0, "y": 0, "width": 100, "height": 8 },
       "preset": "base",
       "hoverPreset": "titleBar",
+      "revealEdgeHeight": 1,
       "children": [
         {
           "id": "librarySidebarToggle",
@@ -105,10 +108,11 @@
           "gap": 2,
           "labels": {
             "minimize": "Minimize window",
-            "defaultSize": "Restore default window size",
+            "defaultSize": "Maximize window",
             "close": "Close window"
           },
           "icons": { "minimize": "minimize", "defaultSize": "maximize", "close": "close" },
+          "restore": { "label": "Restore window", "icon": "restore" },
           "parts": {
             "minimize": { "preset": "captionButton", "size": { "width": 32, "height": 100 } },
             "defaultSize": { "preset": "captionButton", "size": { "width": 32, "height": 100 } },
@@ -125,14 +129,14 @@
       "enabled": true,
       "draggable": false,
       "zIndex": 0,
-      "bounds": { "x": 0, "y": 8, "width": 100, "height": 92 },
+      "bounds": { "x": 0, "y": 0, "width": 100, "height": 100 },
       "layout": {
         "port": "layoutMode",
         "group": "libraryDashboard",
         "defaultMode": "expanded",
         "variants": {
-          "expanded": { "x": 0, "y": 8, "width": 100, "height": 92 },
-          "collapsed": { "x": 0, "y": 8, "width": 100, "height": 92 }
+          "expanded": { "x": 0, "y": 0, "width": 100, "height": 100 },
+          "collapsed": { "x": 0, "y": 0, "width": 100, "height": 100 }
         }
       },
       "flow": {
@@ -208,14 +212,14 @@
       "enabled": true,
       "draggable": false,
       "zIndex": 0,
-      "bounds": { "x": 0, "y": 8, "width": 100, "height": 92 },
+      "bounds": { "x": 0, "y": 0, "width": 100, "height": 100 },
       "layout": {
         "port": "layoutMode",
         "group": "libraryDashboard",
         "defaultMode": "expanded",
         "variants": {
-          "expanded": { "x": 0, "y": 8, "width": 100, "height": 92 },
-          "collapsed": { "x": 0, "y": 8, "width": 100, "height": 92 }
+          "expanded": { "x": 0, "y": 0, "width": 100, "height": 100 },
+          "collapsed": { "x": 0, "y": 0, "width": 100, "height": 100 }
         }
       },
       "flow": { "row": "libraryDashboard", "order": 1, "grow": 1 },
@@ -225,6 +229,27 @@
           "id": "workspace1",
           "componentId": "library.workspace1",
           "workspaceId": "workspace1",
+          "openTitleLabel": "Open title screen",
+          "titleScreen": {
+            "label": "Title screen",
+            "sections": [
+              {
+                "id": "section1",
+                "bounds": { "x": 0, "y": 0, "width": 50, "height": 65 },
+                "background": "#634454"
+              },
+              {
+                "id": "section2",
+                "bounds": { "x": 0, "y": 65, "width": 50, "height": 35 },
+                "background": "#314c59"
+              },
+              {
+                "id": "section3",
+                "bounds": { "x": 50, "y": 0, "width": 50, "height": 100 },
+                "background": "#594c32"
+              }
+            ]
+          },
           "parentId": "libraryBody",
           "label": "Library",
           "enabled": true,
@@ -232,9 +257,8 @@
           "preset": "workspace",
           "interaction": { "pointerEvents": "none" },
           "parts": {
-            "action": { "preset": "workspaceAction", "size": { "width": 100, "height": 12 } },
-            "divider": { "preset": "workspaceDivider", "size": { "width": 100, "height": 0.4 } },
-            "body": { "preset": "workspaceBody", "size": { "width": 100, "height": 87.6 } },
+            "action": { "preset": "workspaceAction", "size": { "width": 100, "height": 9 } },
+            "body": { "preset": "workspaceBody", "size": { "width": 100, "height": 91 } },
             "thumbnail": { "preset": "thumbnail", "size": { "width": 30, "height": 40 } }
           }
         },

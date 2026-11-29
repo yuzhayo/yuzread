@@ -29,6 +29,7 @@ const rail = sidebarConfig.flow.rail;
 const errors = [];
 const states = [];
 const shapes = [];
+const titleMeasurements = [];
 let application;
 let page;
 const args = [...(portable ? [] : [root, '--app=library']), '--qa', `--qa-profile=${profile}`];
@@ -44,16 +45,26 @@ const launch = () =>
     timeout: 20000,
   });
 
-const hoverHeader = async (inside) => {
-  await application.evaluate(({ BrowserWindow, screen }, hovered) => {
-    screen.getCursorScreenPoint = () => {
-      const bounds = BrowserWindow.getAllWindows()[0].getContentBounds();
-      return {
-        x: bounds.x + bounds.width / 2,
-        y: bounds.y + bounds.height * (hovered ? 0.04 : 0.5),
-      };
-    };
-  }, inside);
+const hoverHeader = async (inside, fractionY = inside ? 0.005 : 0.5) => {
+  await application.evaluate(
+    ({ BrowserWindow, screen }, y) =>
+      new Promise((sampled, reject) => {
+        const deadline = setTimeout(
+          () => reject(new Error('Native caption sampler did not read the pointer')),
+          10000,
+        );
+        screen.getCursorScreenPoint = () => {
+          const bounds = BrowserWindow.getAllWindows()[0].getContentBounds();
+          clearTimeout(deadline);
+          sampled();
+          return {
+            x: bounds.x + bounds.width / 2,
+            y: bounds.y + bounds.height * y,
+          };
+        };
+      }),
+    fractionY,
+  );
   await page.waitForFunction(
     (expected) =>
       window.shellDev.snapshot().hoveredSections.includes('libraryWindowsBar') === expected,
@@ -71,8 +82,8 @@ const geometry = async (mode, width) => {
         Math.abs(sidebar.width - expected.width) < 0.6 &&
         Math.abs(body.x - expected.width) < 0.6 &&
         Math.abs(body.width - (innerWidth - expected.width)) < 0.6 &&
-        Math.abs(sidebar.y - (innerHeight * 8) / 100) < 0.6 &&
-        Math.abs(sidebar.height - (innerHeight * 92) / 100) < 0.6 &&
+        Math.abs(sidebar.y) < 0.6 &&
+        Math.abs(sidebar.height - innerHeight) < 0.6 &&
         Math.abs(body.y - sidebar.y) < 0.6 &&
         Math.abs(body.height - sidebar.height) < 0.6
       );
@@ -95,7 +106,9 @@ const geometry = async (mode, width) => {
   assert.ok(result.sidebar.y >= 0 && result.body.y >= 0);
   if (mode === 'expanded') {
     for (const entry of entries) {
-      const bounds = await page.getByRole('button', { name: entry.label, exact: true }).boundingBox();
+      const bounds = await page
+        .getByRole('button', { name: entry.label, exact: true })
+        .boundingBox();
       assert.ok(bounds && bounds.width > 0 && bounds.height > 0);
       assert.ok(bounds.x >= result.sidebar.x && bounds.x + bounds.width <= result.body.x + 0.6);
     }
@@ -113,6 +126,7 @@ const setMode = async (mode, width) => {
       })
       .click();
   await page.locator(`[data-sidebar-mode="${mode}"]`).waitFor();
+  await hoverHeader(false);
   return geometry(mode, mode === 'collapsed' ? rail : width);
 };
 const thumbnailShape = async () => {
@@ -143,6 +157,48 @@ const selectedWorkspace = async (entry) => {
         1,
       );
     assert.equal(await page.locator('[data-workspace="workspace1"] [data-thumbnail]').count(), 1);
+    const bands = await page.locator('[data-workspace="workspace1"]').evaluate((workspace) => {
+      const action = workspace.querySelector('[data-workspace-region="action"]');
+      const body = workspace.querySelector('[data-workspace-region="body"]');
+      const style = getComputedStyle(body);
+      const thumbnail = body.querySelector('[data-thumbnail]').getBoundingClientRect();
+      const bodyRect = body.getBoundingClientRect();
+      const basis = workspace.getBoundingClientRect();
+      return {
+        count: workspace.querySelectorAll('[data-workspace-region]').length,
+        gap: body.getBoundingClientRect().top - action.getBoundingClientRect().bottom,
+        actionFraction: action.getBoundingClientRect().height / workspace.clientHeight,
+        bodyFraction: body.getBoundingClientRect().height / workspace.clientHeight,
+        colors: [getComputedStyle(action).backgroundColor, getComputedStyle(body).backgroundColor],
+        borders: [
+          getComputedStyle(action).borderBottomWidth,
+          getComputedStyle(body).borderTopWidth,
+        ],
+        insets: [
+          parseFloat(style.paddingLeft),
+          parseFloat(style.paddingRight),
+          thumbnail.x - bodyRect.x,
+          parseFloat(style.paddingTop),
+          parseFloat(style.paddingBottom),
+          thumbnail.y - bodyRect.y,
+        ],
+        expectedX: basis.width * 0.015,
+        expectedY: basis.height * 0.015,
+      };
+    });
+    assert.equal(bands.count, 2);
+    assert.ok(Math.abs(bands.gap) < 0.1);
+    assert.ok(
+      Math.abs(bands.actionFraction - 0.09) < 0.001 && Math.abs(bands.bodyFraction - 0.91) < 0.001,
+    );
+    assert.notEqual(...bands.colors);
+    assert.deepEqual(bands.borders, ['0px', '0px']);
+    bands.insets.forEach((value, i) =>
+      assert.ok(
+        Math.abs(value - (i < 3 ? bands.expectedX : bands.expectedY)) < 0.1,
+        '1.5 body inset',
+      ),
+    );
     await thumbnailShape();
   } else
     await page
@@ -220,6 +276,62 @@ const runNativeDrag = async (handle) => {
   return result;
 };
 
+const titleSurface = () => page.getByRole('region', { name: 'Title screen', exact: true });
+const measureTitle = async (name) => {
+  const surface = titleSurface();
+  const workspace = page.locator('[data-workspace="workspace1"]');
+  const frame = await workspace.boundingBox();
+  assert.ok(frame);
+  assert.deepEqual(await surface.boundingBox(), frame);
+  const sections = await surface.locator('[data-title-section]').evaluateAll((children) =>
+    children.map((child) => ({
+      id: child.dataset.titleSection,
+      rect: child.getBoundingClientRect().toJSON(),
+      color: getComputedStyle(child).backgroundColor,
+      empty: !child.hasChildNodes(),
+    })),
+  );
+  assert.equal(sections.length, 3);
+  assert.equal(new Set(sections.map((section) => section.color)).size, 3);
+  const expected = bodyConfig.children.find((child) => child.workspaceId === 'workspace1')
+    .titleScreen.sections;
+  for (const { id, rect, color, empty } of sections) {
+    const { bounds, background } = expected.find((section) => section.id === id);
+    assert.equal(empty, true);
+    const rgb = background
+      .slice(1)
+      .match(/../g)
+      .map((hex) => parseInt(hex, 16));
+    assert.equal(color, `rgb(${rgb.join(', ')})`);
+    assert.ok(Math.abs(rect.x - (frame.x + (frame.width * bounds.x) / 100)) < 0.1);
+    assert.ok(Math.abs(rect.y - (frame.y + (frame.height * bounds.y) / 100)) < 0.1);
+    assert.ok(Math.abs(rect.width - (frame.width * bounds.width) / 100) < 0.1);
+    assert.ok(Math.abs(rect.height - (frame.height * bounds.height) / 100) < 0.1);
+  }
+  assert.equal(await workspace.locator('[data-workspace-region], [data-thumbnail]').count(), 0);
+  titleMeasurements.push({ name, frame, sections });
+  await page.screenshot({ path: path.join(evidence, `title-${name}.png`) });
+};
+const openTitle = async (name, gesture) => {
+  const thumbnail = page.getByRole('button', { name: 'Open title screen', exact: true });
+  if (gesture === 'click') await thumbnail.click();
+  else {
+    await thumbnail.focus();
+    await page.keyboard.press('Shift');
+    assert.equal(
+      await thumbnail.evaluate(
+        (button) =>
+          button.matches(':focus-visible') && getComputedStyle(button).outlineStyle === 'solid',
+      ),
+      true,
+    );
+    await page.keyboard.press(gesture);
+  }
+  await titleSurface().waitFor({ state: 'visible' });
+  assert.equal(await titleSurface().evaluate((node) => document.activeElement === node), true);
+  await measureTitle(name);
+};
+
 try {
   application = await launch();
   page = await application.firstWindow();
@@ -255,11 +367,25 @@ try {
     false,
     'the hamburger hides with the rest of the hover-only caption',
   );
+  const firstButton = page.getByRole('button', { name: entries[0].label, exact: true });
+  const firstBounds = await firstButton.boundingBox();
+  const idleGeometry = await geometry('expanded', limits.initial);
+  await hoverHeader(false, (firstBounds.y + firstBounds.height / 2) / idleGeometry.viewport.height);
+  await page.getByRole('button', { name: entries[1].label, exact: true }).click();
+  await firstButton.click();
+  await selectedWorkspace(entries[0]);
+  await page.screenshot({ path: path.join(evidence, 'header-hidden.png') });
   await hoverHeader(true);
+  await hoverHeader(true, 0.065);
+  assert.deepEqual(await firstButton.boundingBox(), firstBounds);
+  assert.deepEqual(await geometry('expanded', limits.initial), idleGeometry);
+  await page.screenshot({ path: path.join(evidence, 'header-revealed.png') });
   await page
     .getByRole('button', { name: 'Collapse sidebar', exact: true })
     .waitFor({ state: 'visible' });
-  await page.getByRole('button', { name: 'Close window', exact: true }).waitFor({ state: 'visible' });
+  await page
+    .getByRole('button', { name: 'Close window', exact: true })
+    .waitFor({ state: 'visible' });
   let width = limits.initial;
   await geometry('expanded', width);
   for (const mode of ['expanded', 'collapsed']) {
@@ -290,6 +416,7 @@ try {
   await page.keyboard.press('Space');
   await selectedWorkspace(entries[0]);
   await setMode('expanded', width);
+  await hoverHeader(true);
   const drag = await runNativeDrag(identity.handle);
 
   await hoverHeader(true);
@@ -311,22 +438,56 @@ try {
   await setMode('expanded', width);
   await page.getByRole('button', { name: entries[0].label, exact: true }).click();
   await save('minimum-workspace1', 'expanded', width, entries[0]);
+  await openTitle('minimum', 'Enter');
   await page.getByRole('button', { name: entries[2].label, exact: true }).click();
   await save('minimum-expanded', 'expanded', width, entries[2]);
   await setMode('collapsed', width);
   await save('minimum-collapsed', 'collapsed', rail, entries[2]);
-  await application.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].maximize());
+  const nativeBounds = () =>
+    application.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].getBounds());
+  const beforeMaximize = await nativeBounds();
+  await hoverHeader(true);
+  const maximize = page.getByRole('button', { name: 'Maximize window', exact: true });
+  const restore = page.getByRole('button', { name: 'Restore window', exact: true });
+  const icon = (button) => button.locator('svg').evaluate((svg) => svg.innerHTML);
+  const maximizeIcon = await icon(maximize);
+  assert.equal(await maximize.getAttribute('title'), 'Maximize window');
+  await maximize.click();
+  await restore.waitFor();
+  assert.equal(await restore.getAttribute('title'), 'Restore window');
+  assert.notEqual(await icon(restore), maximizeIcon);
+  assert.equal(
+    await application.evaluate(({ BrowserWindow }) =>
+      BrowserWindow.getAllWindows()[0].isMaximized(),
+    ),
+    true,
+  );
   await page.waitForFunction((width) => innerWidth > width, nativeConfig.minWidth);
   await setMode('expanded', width);
   await page.getByRole('button', { name: entries[0].label, exact: true }).click();
   await save('maximized-workspace1', 'expanded', width, entries[0]);
+  await openTitle('maximized', 'Space');
   await page.getByRole('button', { name: entries[1].label, exact: true }).click();
   await save('maximized-expanded', 'expanded', width, entries[1]);
   await setMode('collapsed', width);
   await save('maximized-collapsed', 'collapsed', rail, entries[1]);
-  await application.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].unmaximize());
   await hoverHeader(true);
-  await page.getByRole('button', { name: 'Restore default window size', exact: true }).click();
+  await restore.click();
+  await maximize.waitFor();
+  assert.equal(await icon(maximize), maximizeIcon);
+  assert.deepEqual(
+    await nativeBounds(),
+    beforeMaximize,
+    'restore preserves previous position and size',
+  );
+  await application.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].maximize());
+  await restore.waitFor();
+  await application.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].unmaximize());
+  await maximize.waitFor();
+  await application.evaluate(
+    ({ BrowserWindow }, size) => BrowserWindow.getAllWindows()[0].setSize(size.width, size.height),
+    nativeConfig,
+  );
   await page.waitForFunction(
     (size) => innerWidth === size.width && innerHeight === size.height,
     nativeConfig,
@@ -335,6 +496,16 @@ try {
   await page.getByRole('button', { name: entries[0].label, exact: true }).click();
   await hoverHeader(false);
   await save('final-default', 'expanded', width, entries[0]);
+  await openTitle('default', 'click');
+  await dragDivider(16);
+  await measureTitle('resized-sidebar');
+  width = await dragDivider(-16);
+  await hoverHeader(true);
+  await page.getByRole('button', { name: 'Collapse sidebar', exact: true }).click();
+  await geometry('collapsed', rail);
+  await hoverHeader(false);
+  await measureTitle('collapsed-sidebar');
+  await setMode('expanded', width);
   assert.equal(
     await application.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().length),
     1,
@@ -397,16 +568,19 @@ try {
     remembered,
     states,
     shapes,
+    titleMeasurements,
     checks: [
-      'three distinct paired empty workspaces; one visible and selected',
+      'three registered workspaces; one visible and selected',
       'pointer and keyboard selection in expanded/collapsed navigation',
       'sidebar uses a fixed pixel width at default, minimum and maximized window sizes',
       'workspace takes the remaining width when the window changes size',
       'dragging the divider changes width; collapse restores the last chosen width',
       'inactive workspaces do not intercept input',
       'workspace 1 thumbnail keeps a 3:4 box at default, minimum and maximized window sizes',
-      'header hamburger reveals on hover like the native window controls',
-      'real native window drag, minimize and default-size restore',
+      '9/91 adjacent colored bands, no divider, 1.5 insets on all sides',
+      'top edge reveals caption without moving panes or blocking idle navigation',
+      'mouse, Enter and Space open three empty colored title sections with correct focus and bounds',
+      'real native drag, minimize, maximize/restore previous bounds and native state updates',
       'close and relaunch restores selected workspace, collapse and chosen width',
       'one isolated Library window with no renderer/configuration errors',
       'missing workspace pair is diagnosed and disabled without breaking valid pairs',

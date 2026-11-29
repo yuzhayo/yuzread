@@ -30,6 +30,13 @@ import * as Navigation from '../screen/library/sidebar/LibrarySidebarNavigation.
 import * as Handle from '../screen/library/sidebar/LibrarySidebarResizeHandle.tsx';
 import * as Body from '../screen/library/body/LibraryBody.tsx';
 import * as Workspace1 from '../screen/library/body/LibraryBodyWorkspace1.tsx';
+import {
+  discoverTitleSections,
+  isTitleScreenConfig,
+} from '../screen/shared/components/screen/TitleScreen.tsx';
+import * as Section1 from '../screen/shared/components/screen/title-screen/TitleScreenSection1.tsx';
+import * as Section2 from '../screen/shared/components/screen/title-screen/TitleScreenSection2.tsx';
+import * as Section3 from '../screen/shared/components/screen/title-screen/TitleScreenSection3.tsx';
 import { discoverWorkspaceRegions } from '../screen/library/body/workspace1/LibraryBodyWorkspace1Regions.ts';
 import * as Workspace2 from '../screen/library/body/LibraryBodyWorkspace2.tsx';
 import * as Workspace3 from '../screen/library/body/LibraryBodyWorkspace3.tsx';
@@ -290,11 +297,8 @@ test('real Library declarations discover three unique pairs with valid layout an
     assert.equal(new Set(workspaces.map((item) => item.componentId)).size, 3);
     assert.equal(sidebar.children[0].entries[0].label, 'Library');
     const action = workspaces.find((item) => item.workspaceId === 'workspace1');
-    assert.deepEqual(Object.keys(action.parts).sort(), ['action', 'body', 'divider', 'thumbnail']);
-    assert.deepEqual(
-      [action.parts.action.size.height, action.parts.divider.size.height],
-      [12, 0.4],
-    );
+    assert.deepEqual(Object.keys(action.parts).sort(), ['action', 'body', 'thumbnail']);
+    assert.deepEqual([action.parts.action.size.height, action.parts.body.size.height], [9, 91]);
     assert.equal(
       action.parts.thumbnail.size.width / action.parts.thumbnail.size.height,
       3 / 4,
@@ -325,6 +329,69 @@ test('Workspace 1 discovers only its own declared bands and rejects duplicates',
       }),
     /Duplicate Workspace 1 region: action/,
   );
+});
+
+test('entry strip is optional and must fit within a static hover overlay', () => {
+  const caption = {
+    ...area('caption', { x: 0, y: 0, width: 100, height: 8 }),
+    overlay: true,
+    zIndex: 1,
+    hoverPreset: 'titleBar',
+  };
+  for (const [override, valid] of [
+    [{}, true],
+    [{ revealEdgeHeight: 1 }, true],
+    [{ revealEdgeHeight: 0 }, false],
+    [{ revealEdgeHeight: 9 }, false],
+    [{ revealEdgeHeight: '1' }, false],
+    [{ revealEdgeHeight: 1, overlay: false }, false],
+  ]) {
+    const fixture = inspect([{ ...caption, ...override }], []);
+    try {
+      assert.equal(fixture.plan.areas.length, valid ? 1 : 0);
+      assert.equal(
+        fixture.diagnostics.getSnapshot().some((item) => item.code === 'INVALID_REVEAL_EDGE'),
+        !valid,
+      );
+    } finally {
+      fixture.close();
+    }
+  }
+});
+
+test('title sections match the three local children with valid, nonoverlapping colored bounds', () => {
+  const [first, second, third] = [Section1, Section2, Section3].map(
+    (module) => module['module.exports'] ?? module,
+  );
+  const modules = { first, second, third };
+  const registry = discoverTitleSections(modules);
+  const config = library.areas.find((item) => item.id === 'libraryBody').children[0].titleScreen;
+  assert.equal(isTitleScreenConfig(config, registry), true);
+  assert.deepEqual(
+    config.sections.map(({ id, bounds }) => [id, bounds.x, bounds.y, bounds.width, bounds.height]),
+    [
+      ['section1', 0, 0, 50, 65],
+      ['section2', 0, 65, 50, 35],
+      ['section3', 50, 0, 50, 100],
+    ],
+  );
+  assert.equal(new Set(config.sections.map((item) => item.background.toLowerCase())).size, 3);
+  assert.throws(
+    () => discoverTitleSections({ ...modules, duplicate: first }),
+    /Duplicate title section/,
+  );
+  assert.equal(isTitleScreenConfig(config, discoverTitleSections({ first, third })), false);
+  for (const change of [
+    (c) => c.sections.pop(),
+    (c) => (c.sections[0].id = 'section3'),
+    (c) => c.sections[1].bounds.y--,
+    (c) => c.sections[2].bounds.width++,
+    (c) => (c.sections[0].background = 'no-color'),
+  ]) {
+    const invalid = structuredClone(config);
+    change(invalid);
+    assert.equal(isTitleScreenConfig(invalid, registry), false);
+  }
 });
 
 test('Downloader keeps its static configuration and existing child registrations', async () => {

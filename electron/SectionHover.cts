@@ -13,6 +13,7 @@ interface HoverSection {
   bounds: HoverBounds;
   enabled: true;
   hoverPreset: string;
+  revealEdgeHeight?: number;
 }
 const isId = (value: unknown): value is string =>
   typeof value === 'string' && /^[A-Za-z][\w.-]*$/.test(value);
@@ -40,7 +41,13 @@ export function createSectionHover(window: BrowserWindow, sections: unknown) {
       section.enabled === true &&
       isId(section.id) &&
       typeof section.hoverPreset === 'string' &&
-      validBounds(section.bounds),
+      validBounds(section.bounds) &&
+      (section.revealEdgeHeight === undefined ||
+        (section.overlay === true &&
+          section.layout === undefined &&
+          percentage(section.revealEdgeHeight) &&
+          section.revealEdgeHeight >= 0.01 &&
+          section.revealEdgeHeight <= section.bounds.height)),
   );
   let current: string[] = [];
   const deliver = (next: string[]) => {
@@ -59,11 +66,13 @@ export function createSectionHover(window: BrowserWindow, sections: unknown) {
       const y = ((point.y - area.y) / area.height) * 100;
       next = regions
         .filter(
-          ({ bounds }) =>
+          ({ bounds, id, revealEdgeHeight }) =>
             x >= bounds.x &&
             x < bounds.x + bounds.width &&
             y >= bounds.y &&
-            y < bounds.y + bounds.height,
+            y <
+              bounds.y +
+                (current.includes(id) ? bounds.height : (revealEdgeHeight ?? bounds.height)),
         )
         .map(({ id }) => id);
     }

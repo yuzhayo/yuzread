@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import type { TitleScreenConfig } from '@ui/screen/TitleScreen.tsx';
 import { createLayoutModePort } from '@logic/AreaLayoutState.ts';
 import type { ResolvedConfig, ResolvedPart } from '@logic/ConfigValidation.ts';
 import {
@@ -18,10 +19,17 @@ export type LibraryBodyPorts = ReturnType<typeof createLibraryBodyPorts>;
 export type LibraryBodyWorkspace1Region = 'action' | 'body';
 export interface LibraryBodyWorkspace1RegionConfig extends ResolvedConfig {
   workspaceId: string;
-  parts: Record<'action' | 'divider' | 'body' | 'thumbnail', ResolvedPart>;
+  openTitleLabel: string;
+  titleScreen: TitleScreenConfig;
+  parts: Record<'action' | 'body' | 'thumbnail', ResolvedPart>;
 }
 export interface LibraryBodyWorkspace1RegionContext {
   config: LibraryBodyWorkspace1RegionConfig;
+  openTitle(): void;
+}
+export interface LibraryBodyWorkspace1ViewProps {
+  titleScreen: TitleScreenConfig;
+  renderBrowse(openTitle: () => void): ReactNode;
 }
 export interface LibraryBodyWorkspace1RegionDefinition {
   region: LibraryBodyWorkspace1Region;

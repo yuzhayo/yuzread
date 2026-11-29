@@ -1,4 +1,5 @@
 import {
+  boundsOverlap,
   errorText,
   finite,
   isColor,
@@ -58,6 +59,7 @@ export interface ResolvedArea {
   visual: Visual;
   hoverVisual: Visual | null;
   hoverPreset?: string;
+  revealEdgeHeight?: number;
   configPath: string;
   children: unknown[];
 }
@@ -518,6 +520,7 @@ export function validateScreenConfig(
       'flow',
       'handles',
       'hoverPreset',
+      'revealEdgeHeight',
       'children',
       ...visualKeys,
     ];
@@ -636,6 +639,22 @@ export function validateScreenConfig(
       report('INVALID_AREA_LAYER', configPath, 'explicit valid overlay/layer', node);
       return;
     }
+    const edge = node.revealEdgeHeight;
+    if (
+      edge !== undefined &&
+      (!overlay ||
+        !node.hoverPreset ||
+        node.layout !== undefined ||
+        !finite(edge, 0.01, node.bounds.height))
+    ) {
+      report(
+        'INVALID_REVEAL_EDGE',
+        `${configPath}.revealEdgeHeight`,
+        'positive entry strip within a static hover overlay',
+        edge,
+      );
+      return;
+    }
     let visual: Visual,
       hoverVisual: Visual | null = null;
     try {
@@ -675,6 +694,7 @@ export function validateScreenConfig(
       zIndex,
       visual,
       hoverVisual,
+      ...(edge !== undefined ? { revealEdgeHeight: edge } : {}),
       configPath,
       children: node.children,
       ...(typeof node.hoverPreset === 'string' ? { hoverPreset: node.hoverPreset } : {}),
@@ -772,13 +792,7 @@ export function validateScreenConfig(
                 (y) => [x, y] as const,
               ),
             );
-      if (
-        profiles.some(
-          ([x, y]) =>
-            Math.min(x.x + x.width, y.x + y.width) - Math.max(x.x, y.x) > 0.000001 &&
-            Math.min(x.y + x.height, y.y + y.height) - Math.max(x.y, y.y) > 0.000001,
-        )
-      ) {
+      if (profiles.some(([x, y]) => boundsOverlap(x, y))) {
         if (
           (a.config.overlay && a.config.zIndex > b.config.zIndex) ||
           (b.config.overlay && b.config.zIndex > a.config.zIndex)

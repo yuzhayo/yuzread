@@ -181,6 +181,13 @@ export function mergeVisual(base: Visual, patch: VisualPatch): Visual {
   return visual;
 }
 
+export function boundsOverlap(a: Bounds, b: Bounds): boolean {
+  return (
+    Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x) > 0.000001 &&
+    Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y) > 0.000001
+  );
+}
+
 export function validBounds(bounds: unknown): bounds is Bounds {
   return (
     isObject(bounds) &&
