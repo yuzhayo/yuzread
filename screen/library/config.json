@@ -241,7 +241,7 @@
                 },
                 "columnSplit": {
                   "maxWidthPercent": 50,
-                  "minRemainderPercent": 25,
+                  "minRemainderPercent": 20,
                   "fill": { "id": "section3", "background": "#594c32" }
                 }
               }
