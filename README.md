@@ -597,3 +597,13 @@ Workspaces contain only their labels; catalog behavior remains unimplemented.
 **Why:** Make the workspace names easier to read and give Workspace 2 its intended sidebar name.
 
 **Result:** Code checks passed. The portable sidebar check verified the rendered font, fit at normal and minimum sizes, collapsed markers and navigation to Workspace 2. Screenshot: `.runtime/sidebar-history-1795955892682/sidebar.png`.
+
+## 2026-11-29 21:01 +07:00 - Library sidebar artwork and appearance settings
+
+**Summary:** The books, history clock and gear replace the numeric sidebar markers. SETTING now includes FONT SIZE and COLORS.
+
+**Done:** Packaged three transparent badges from the supplied artwork. Added 24 font sizes and 132 colors with contextual previews, 1 px font steps, color and opacity controls, and per-setting reset. Overrides are saved in Library's own appearance file.
+
+**Why:** Let the operator adjust individual parts of Library and see each change without leaving the settings workspace.
+
+**Result:** Code and storage checks passed. Portable QA checked icon transparency, all font previews, color preview subjects, actual sidebar, cover, chapter and popup styles, persistence, reset and the collapsed rail. Reader and Downloader both rejected Library appearance writes. Screenshots: `.runtime/appearance-1795960772852-portable/fonts.png` and `.runtime/appearance-1795960772852-portable/colors.png`.

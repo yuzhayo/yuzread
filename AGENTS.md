@@ -6,13 +6,13 @@ must not have to retell the project history to each agent.
 
 ## Workspace checkpoint
 
-- **Last documentation update:** 2026-11-29 19:38 +07:00
-- **Documented implementation HEAD:** `10935f14e1a99158e9953d1f35a499aa4977d124`
-- **Commit time:** 2026-11-29T19:38:23+07:00
-- **Commit subject:** `feat: enlarge Library sidebar text and rename Item 2 to HISTORY`
+- **Last documentation update:** 2026-11-29 21:01 +07:00
+- **Documented implementation HEAD:** `07605b5817cad6d8e57e761c0d3348866b0ad3d0`
+- **Commit time:** 2026-11-29T21:01:00+07:00
+- **Commit subject:** `feat: add Library sidebar artwork and live font and color settings`
 - **Branch/upstream:** `main` → `origin/main`
-- **Previous baseline:** `2d16f9f` (docs) / `67fa901` (previous implementation)
-- **Relationship:** Library sidebar entries use larger uppercase text; HISTORY opens Workspace 2.
+- **Previous baseline:** `d4ddc5e` (docs) / `10935f1` (previous implementation)
+- **Relationship:** The Library sidebar uses local artwork; FONT SIZE and COLORS preview and save per-part appearance.
 
 Required preflight:
 
@@ -279,7 +279,9 @@ the **Current unfinished work** section below.
 ### Current Library layout
 
 - `LIBRARY`, `HISTORY` and `SETTING` open the three workspaces in the same window.
-  `navigationEntry` sets an 18 px font for labels and number markers, including in the collapsed rail.
+  The default label size is 18 px. Books, history clock and gear badges appear to their left and
+  stay centered in the collapsed rail. The artwork is bundled, not loaded from Downloads; legacy
+  text-marker declarations are still accepted. The buttons retain their accessible names.
   In Workspace 1 the 9% action band meets the 91% body directly: different fills,
   no horizontal divider. The body fits a grid of 3:4 covers with 12 px perimeter padding
   and 12 px gaps. Extra space stays on the right or bottom. Every browse cover opens the title
@@ -294,7 +296,7 @@ the **Current unfinished work** section below.
   in one flex row (`flow`): it starts at 200px, can be dragged between 200px and
   420px, and collapses to a 56px rail. The workspace pane fills the remaining
   width, so native window resizing never stretches the sidebar. Each navigation entry occupies
-  4% of navigation height. Navigation starts 12 px below the top, level with the title cover.
+  4% of navigation height by default; icon rows can grow to fit a larger sidebar font. Navigation starts 12 px below the top, level with the title cover.
   Rows start at 0%, 5% and 10% within navigation, leaving 1% between them.
 - Each Library launch selects `SETTING` (`startupWorkspaceId: workspace3`) with the sidebar
   expanded at 200 px. Interactive changes are still written to Library's `library-layout.json`,
@@ -327,6 +329,15 @@ the **Current unfinished work** section below.
   half scales the whole browse body, including padding and unused space,
   from the same layout snapshot, with the current filtered cover count and selection outline. The preview is available before first visiting Library.
   `screen/library/config.json` owns the labels, limits and visual parts.
+- FONT SIZE and COLORS follow GROUP; all five cards start collapsed. The `appearanceRoles` inventory
+  declares 24 text sizes and 132 color settings, including interaction states. A focused row previews
+  that part at actual size, beside the list or below it at narrow widths. RGB and opacity edits
+  preserve one another; **Use default** clears only the selected override. The opaque native
+  window background does not have an opacity slider. Raster artwork and OS dialogs keep their colors.
+- `LibraryAppearanceState.cts` stores versioned overrides in Library userData's `library-appearance.json`,
+  separately from layout and collection state. `LibraryAppearanceSheet.tsx` binds validated values to
+  Library's real controls and passive preview scenes without reconfiguring or remounting the screen.
+  Reader and Downloader receive no appearance snapshot and reject appearance writes.
 - The Library card header uses `paddingY: 1` (1% of workspace height above and below
   the label). At 760 px high, the header measured 33.375 px. Screenshot and measurements:
   `.runtime/library-setting-header-20261129-131116/`.
@@ -538,6 +549,8 @@ C:\Apps\yuzread\
 │   │   ├── .gitkeep                       Repository marker; no runtime behavior.
 │   │   ├── application.json               Library identity/process/config declaration.
 │   │   ├── config.json                    Library native window configuration.
+│   │   ├── LibraryAppearanceCatalog.cts   Resolve the Library appearance inventory against configured defaults.
+│   │   ├── LibraryAppearanceState.cts     Validate changes and atomically save per-part overrides.
 │   │   ├── LibraryCollectionState.cts     Durable folder, title identities, groups and memberships.
 │   │   ├── LibraryFolderPicker.cts        Parented Windows directory chooser.
 │   │   └── LibraryLayoutState.cts         Validated atomic Library layout persistence.
@@ -582,6 +595,7 @@ C:\Apps\yuzread\
 │   │       ├── ConfigValidation.ts        Validates hierarchy, layout, flow and connections.
 │   │       ├── Diagnostics.ts             Structured issue collection and deduplication.
 │   │       ├── LibraryCollectionPorts.ts  Validated collection snapshot and command ports.
+│   │       ├── LibraryAppearancePorts.ts  Typed, validated Library appearance snapshot and change ports.
 │   │       ├── NumberPreference.ts        Reusable numeric preference validation mechanics.
 │   │       ├── ParentConnections.ts       Parent-scoped typed ports and cleanup.
 │   │       ├── SidebarSizePorts.ts        Width clamping and validated layout snapshot codecs.
@@ -624,6 +638,11 @@ C:\Apps\yuzread\
 │   │   ├── config.json                    Library local screen plan.
 │   │   ├── shared/components/
 │   │   │   ├── LibraryButton.tsx          Configured Library text button with optional pressed state.
+│   │   │   ├── LibrarySidebarBadge.tsx    Load the three local transparent badges for sidebar and preview.
+│   │   │   ├── LibraryAppearanceSheet.tsx Bind Library-only visual properties to actual elements and previews.
+│   │   │   ├── LibraryAppearancePreview.tsx Passive sample of the selected part and interaction state.
+│   │   │   ├── LibraryAppearanceEditor.css Appearance editor layout and narrow-window presentation.
+│   │   │   ├── LibraryNumberRow.tsx       Shared numeric row for thumbnail counts and font sizes.
 │   │   │   ├── LibraryGroupPicker.tsx     In-window group filter or multi-membership picker.
 │   │   │   ├── ThumbnailGrid.tsx          Render the same browse plane at real or preview scale.
 │   │   │   ├── ThumbnailGridContract.ts   Grid state, count commands and bounded configuration contracts.
@@ -633,7 +652,7 @@ C:\Apps\yuzread\
 │   │   │   ├── LibraryBodyContract.ts     Workspace identity/layout ports and local region contract.
 │   │   │   ├── LibraryBodyWorkspace1.tsx  Local parent: connect the view and browse bands.
 │   │   │   ├── LibraryBodyWorkspace2.tsx  Independently registered empty Workspace 2.
-│   │   │   ├── LibraryBodyWorkspace3.tsx  Setting workspace: place and connect the three settings cards.
+│   │   │   ├── LibraryBodyWorkspace3.tsx  Setting workspace: place and connect the five settings cards.
 │   │   │   ├── workspace1\                [screen/source Workspace 1 local features]
 │   │   │   │   ├── LibraryBodyWorkspace1Regions.ts Local region discovery registry.
 │   │   │   │   ├── LibraryBodyWorkspace1Action.tsx Configured top action band.
@@ -642,10 +661,12 @@ C:\Apps\yuzread\
 │   │   │   │   ├── LibraryBodyWorkspace1Browse.ts Select, filter and sort durable records into the visible grid.
 │   │   │   │   └── LibraryBodyWorkspace1View.tsx Resolve the selected title ID and switch between browse and title.
 │   │   │   └── workspace3\
+│   │   │       ├── LibraryBodyWorkspace3Appearance.tsx FONT SIZE and COLORS controls, current row and reset.
 │   │   │       ├── LibraryBodyWorkspace3GridThumbnail.tsx Grid controls and live preview.
 │   │   │       ├── LibraryBodyWorkspace3Path.tsx Show the saved folder and request the native picker.
 │   │   │       └── LibraryBodyWorkspace3Groups.tsx Group list, add form and remove mode.
 │   │   ├── sidebar\
+│   │   │   ├── assets/{library,history,setting}.png Local transparent sidebar artwork.
 │   │   │   ├── LibrarySidebar.tsx         Sidebar parent: discovery and one layout writer.
 │   │   │   ├── LibrarySidebarContract.ts  Narrow navigation and layout relay ports.
 │   │   │   ├── LibrarySidebarNavigation.tsx Entries, selection and availability owner.
@@ -674,6 +695,8 @@ C:\Apps\yuzread\
 │   ├── library-layout.test.mjs            Layout profiles, flow, pairing and navigation checks.
 │   ├── library-layout-state.test.mjs      Native Library layout store round-trip and validation.
 │   ├── library-collection-state.test.mjs  Durable group changes, restart, failure/retry and pending picker checks.
+│   ├── library-appearance-state.test.mjs   Appearance defaults, concurrent edits, reset and storage failure preservation.
+│   ├── library-appearance-smoke.mjs        Sidebar icons, editors, preview/live styles, restart, narrow layout and sibling isolation.
 │   ├── library-collection-smoke.mjs       Library collection workflow; --editor-only checks Save/Cancel sizing and actions.
 │   ├── library-folder-picker.ps1         Drive the native directory dialog of the identified QA Library process.
 │   ├── library-layout-smoke.mjs           Real development/portable Library layout, drag and restart proof.
