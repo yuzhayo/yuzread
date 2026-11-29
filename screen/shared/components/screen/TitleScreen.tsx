@@ -4,15 +4,19 @@ import type { ResolvedPart } from '@logic/ConfigValidation.ts';
 import { boundsStyle } from '@logic/Appearance.ts';
 import { boundsOverlap, finite, isId, isObject, validBounds } from '@logic/VisualConfig.ts';
 import type { Bounds } from '@logic/VisualConfig.ts';
+import { isSortableTableConfig } from '../SortableTable.tsx';
+import type { SortableTableConfig } from '../SortableTable.tsx';
 
 interface TitleSection {
   id: string;
   background: string;
   insetPercent?: number;
+  table?: SortableTableConfig;
 }
 export interface TitleSectionProps {
   insetPercent: number;
   thumbnail: ResolvedPart | undefined;
+  table: SortableTableConfig | undefined;
 }
 interface TitleStack {
   top: TitleSection & { aspectRatio: number };
@@ -29,6 +33,7 @@ type TitlePlacement = { bounds: Bounds } & (
 );
 export interface TitleScreenConfig {
   label: string;
+  spacingPx?: number;
   sections: TitlePlacement[];
 }
 interface SectionModule {
@@ -61,6 +66,7 @@ export function isTitleScreenConfig(
     !isObject(value) ||
     typeof value.label !== 'string' ||
     !value.label.trim() ||
+    (value.spacingPx !== undefined && !finite(value.spacingPx, 0, 64)) ||
     !Array.isArray(value.sections) ||
     !value.sections.length
   )
@@ -100,6 +106,7 @@ export function isTitleScreenConfig(
         !isId(member.id) ||
         seen.has(member.id) ||
         (registered && !registered.has(member.id)) ||
+        (member.table !== undefined && !isSortableTableConfig(member.table)) ||
         (member.insetPercent !== undefined &&
           (!finite(member.insetPercent, 0, 50) || member.insetPercent === 50)) ||
         typeof member.background !== 'string' ||
@@ -113,9 +120,10 @@ export function isTitleScreenConfig(
 }
 
 function renderSection(
-  { id, background, insetPercent = 0 }: TitleSection,
+  { id, background, insetPercent = 0, table }: TitleSection,
   style: CSSProperties,
   thumbnail: ResolvedPart | undefined,
+  padding: string | number,
 ) {
   const Content = sections?.get(id);
   if (!Content) throw new Error(`Missing title section: ${id}`);
@@ -123,9 +131,17 @@ function renderSection(
     <div
       key={id}
       data-title-section={id}
-      style={{ position: 'relative', ...style, backgroundColor: background }}
+      style={{
+        ...style,
+        padding,
+        display: 'grid',
+        gridTemplate: 'minmax(0, 1fr) / minmax(0, 1fr)',
+        backgroundColor: background,
+      }}
     >
-      <Content insetPercent={insetPercent} thumbnail={thumbnail} />
+      <div data-title-content={id} style={{ position: 'relative', minWidth: 0, minHeight: 0 }}>
+        <Content insetPercent={insetPercent} thumbnail={thumbnail} table={table} />
+      </div>
     </div>
   );
 }
@@ -134,7 +150,10 @@ function renderStack(
   { top, remainder }: TitleStack,
   style: CSSProperties,
   thumbnail: ResolvedPart | undefined,
+  spacing: number,
+  right: number,
 ) {
+  const half = spacing / 2;
   return (
     <div
       key={top.id}
@@ -149,15 +168,23 @@ function renderStack(
       {renderSection(
         top,
         {
-          width: '100%',
+          // The visible cover keeps the aspect ratio; the fixed edge space is outside it.
+          boxSizing: 'content-box',
+          width: `calc(100% - ${spacing + right}px)`,
           aspectRatio: top.aspectRatio,
           flex: 'none',
           minHeight: 0,
           overflow: 'hidden',
         },
         thumbnail,
+        `${spacing}px ${right}px ${half}px ${spacing}px`,
       )}
-      {renderSection(remainder, { flex: '1 0 0px', minHeight: 0, overflow: 'hidden' }, thumbnail)}
+      {renderSection(
+        remainder,
+        { flex: '1 0 0px', minHeight: 0, overflow: 'hidden' },
+        thumbnail,
+        `${half}px ${right}px ${spacing}px ${spacing}px`,
+      )}
     </div>
   );
 }
@@ -171,6 +198,7 @@ export default function TitleScreen({
   thumbnail?: ResolvedPart;
 }) {
   const surface = useRef<HTMLElement>(null);
+  const spacing = config.spacingPx ?? 0;
   useLayoutEffect(() => {
     surface.current?.focus({ preventScroll: true });
   }, []);
@@ -184,11 +212,13 @@ export default function TitleScreen({
     >
       {config.sections.map((placement) => {
         const position: CSSProperties = { position: 'absolute', ...boundsStyle(placement.bounds) };
-        if (!('stack' in placement)) return renderSection(placement, position, thumbnail);
+        if (!('stack' in placement)) return renderSection(placement, position, thumbnail, spacing);
         const { stack, columnSplit } = placement;
-        if (!columnSplit) return renderStack(stack, position, thumbnail);
-        // Leave room below the cover even when the window is wide and short.
-        const heightLimit = `calc(${100 - columnSplit.minRemainderPercent}cqh * ${stack.top.aspectRatio})`;
+        if (!columnSplit) return renderStack(stack, position, thumbnail, spacing, spacing);
+        // The top-left child has one outside edge and one half-seam on each axis.
+        const half = spacing / 2;
+        const edgeSpace = spacing + half;
+        const heightLimit = `calc((${100 - columnSplit.minRemainderPercent}cqh - ${edgeSpace}px) * ${stack.top.aspectRatio} + ${edgeSpace}px)`;
         const width = `min(${columnSplit.maxWidthPercent}%, ${heightLimit})`;
         return (
           <div key={stack.top.id} style={{ ...position, display: 'flex', containerType: 'size' }}>
@@ -196,8 +226,15 @@ export default function TitleScreen({
               stack,
               { width, maxWidth: columnSplit.preferredWidthPx, flex: 'none' },
               thumbnail,
+              spacing,
+              half,
             )}
-            {renderSection(columnSplit.fill, { flex: 1, minWidth: 0 }, thumbnail)}
+            {renderSection(
+              columnSplit.fill,
+              { flex: 1, minWidth: 0 },
+              thumbnail,
+              `${spacing}px ${spacing}px ${spacing}px ${half}px`,
+            )}
           </div>
         );
       })}

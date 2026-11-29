@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { _electron } from 'playwright-core';
 import { verifyLibrarySettingCard } from './library-setting-card.mjs';
 import { verifyLibraryStartup } from './library-startup.mjs';
+import { verifyTitleChildSpacing, verifyTitleTable } from './library-title-children.mjs';
 
 // CONFIG AND CONTRACT — real Library layout, divider drag and remembered state proof.
 const root = path.resolve(fileURLToPath(new URL('../', import.meta.url)));
@@ -293,7 +294,7 @@ const measureTitle = async (name) => {
       id: child.dataset.titleSection,
       rect: child.getBoundingClientRect().toJSON(),
       color: getComputedStyle(child).backgroundColor,
-      empty: !child.hasChildNodes(),
+      empty: !child.querySelector('[data-title-content]').hasChildNodes(),
     })),
   );
   assert.equal(sections.length, 3);
@@ -303,11 +304,12 @@ const measureTitle = async (name) => {
   ).titleScreen;
   const [{ stack, columnSplit }] = titleConfig.sections;
   const reservedHeight = (frame.height * columnSplit.minRemainderPercent) / 100;
+  const edgeSpace = titleConfig.spacingPx * 1.5;
   const stackWidth = Math.min(
     (frame.width * columnSplit.maxWidthPercent) / 100,
-    (frame.height - reservedHeight) * stack.top.aspectRatio,
+    (frame.height - reservedHeight - edgeSpace) * stack.top.aspectRatio + edgeSpace,
   );
-  const coverHeight = stackWidth / stack.top.aspectRatio;
+  const coverHeight = (stackWidth - edgeSpace) / stack.top.aspectRatio + edgeSpace;
   const expected = {
     section1: { x: frame.x, y: frame.y, width: stackWidth, height: coverHeight },
     section2: {
@@ -326,7 +328,7 @@ const measureTitle = async (name) => {
   const palette = [stack.top, stack.remainder, columnSplit.fill];
   for (const { id, rect, color, empty } of sections) {
     const { background } = palette.find((section) => section.id === id);
-    assert.equal(empty, id !== 'section1');
+    assert.equal(empty, id === 'section2');
     const rgb = background
       .slice(1)
       .match(/../g)
@@ -341,15 +343,8 @@ const measureTitle = async (name) => {
   }
   const cover = surface.locator('[data-title-section="section1"] [data-thumbnail]');
   assert.equal(await cover.getAttribute('aria-hidden'), 'true');
-  assert.equal(await surface.getByRole('button', { includeHidden: true }).count(), 0);
-  const box = await cover.boundingBox();
-  assert.ok(box);
-  const section = expected.section1;
-  const inset = stack.top.insetPercent / 100;
-  assert.ok(Math.abs(box.x - section.x - section.width * inset) < 0.1);
-  assert.ok(Math.abs(box.y - section.y - section.height * inset) < 0.1);
-  assert.ok(Math.abs(box.width - section.width * (1 - 2 * inset)) < 0.1);
-  assert.ok(Math.abs(box.height - section.height * (1 - 2 * inset)) < 0.1);
+  assert.equal(await surface.locator('[data-title-section="section1"] button').count(), 0);
+  await verifyTitleChildSpacing(surface);
   assert.equal(await workspace.locator('[data-workspace-region]').count(), 0);
   titleMeasurements.push({ name, frame, sections });
   await page.screenshot({ path: path.join(evidence, `title-${name}.png`) });
@@ -484,6 +479,7 @@ try {
   await page.getByRole('button', { name: entries[0].label, exact: true }).click();
   await save('minimum-workspace1', 'expanded', width, entries[0]);
   await openTitle('minimum', 'Enter');
+  await verifyTitleTable(titleSurface());
   await page.getByRole('button', { name: entries[2].label, exact: true }).click();
   await save('minimum-expanded', 'expanded', width, entries[2]);
   await setMode('collapsed', width);

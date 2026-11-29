@@ -233,6 +233,7 @@
           "openTitleLabel": "Open title screen",
           "titleScreen": {
             "label": "Title screen",
+            "spacingPx": 12,
             "sections": [
               {
                 "bounds": { "x": 0, "y": 0, "width": 100, "height": 100 },
@@ -240,15 +241,70 @@
                   "top": {
                     "id": "section1",
                     "background": "#634454",
-                    "aspectRatio": 0.75,
-                    "insetPercent": 1.5
+                    "aspectRatio": 0.75
                   },
                   "remainder": { "id": "section2", "background": "#314c59" }
                 },
                 "columnSplit": {
                   "maxWidthPercent": 50,
                   "minRemainderPercent": 20,
-                  "fill": { "id": "section3", "background": "#594c32" }
+                  "fill": {
+                    "id": "section3",
+                    "background": "#594c32",
+                    "table": {
+                      "label": "Chapter preview",
+                      "rowHeightPx": 40,
+                      "cellPaddingPx": 12,
+                      "colors": {
+                        "header": "#302a20",
+                        "row": "#423a2b",
+                        "alternate": "#4b4232",
+                        "text": "#f4f0e9"
+                      },
+                      "columns": [
+                        { "label": "Chapter name", "ascending": "A–Z", "descending": "Z–A" },
+                        {
+                          "label": "Chapter number",
+                          "ascending": "Low to high",
+                          "descending": "High to low"
+                        }
+                      ],
+                      "rows": [
+                        ["First Light", "1"],
+                        ["A New Arrival", "2"],
+                        ["The Map", "3"],
+                        ["Downstream", "4"],
+                        ["Quiet Hours", "5"],
+                        ["Old Letters", "6"],
+                        ["Blue Lanterns", "7"],
+                        ["Crossroads", "8"],
+                        ["After the Rain", "9"],
+                        ["Night Market", "10"],
+                        ["Silver Thread", "11"],
+                        ["Homeward", "12"],
+                        ["Second Wind", "13"],
+                        ["The Orchard", "14"],
+                        ["Footprints", "15"],
+                        ["Distant Bells", "16"],
+                        ["Sunrise", "17"],
+                        ["Echoes", "18"],
+                        ["Open Water", "19"],
+                        ["Turning Point", "20"],
+                        ["The Crossing", "21"],
+                        ["Hidden Garden", "22"],
+                        ["Westbound", "23"],
+                        ["Morning Star", "24"],
+                        ["A Promise", "25"],
+                        ["Paper Boats", "26"],
+                        ["Winter Road", "27"],
+                        ["Reunion", "28"],
+                        ["Daybreak", "29"],
+                        ["Between Worlds", "30"],
+                        ["Last Stop", "31"],
+                        ["New Horizons", "32"]
+                      ]
+                    }
+                  }
                 }
               }
             ]

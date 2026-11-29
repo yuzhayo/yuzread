@@ -398,7 +398,8 @@ test('title sections match the three local children with valid, nonoverlapping c
   } = layout.columnSplit;
   assert.deepEqual([preferredWidthPx, maxWidthPercent, minRemainderPercent], [undefined, 50, 20]);
   assert.equal(top.aspectRatio, 3 / 4);
-  assert.equal(top.insetPercent, 1.5);
+  assert.equal(config.spacingPx, 12);
+  assert.equal(top.insetPercent, undefined);
   assert.deepEqual([top.id, remainder.id, right.id], ['section1', 'section2', 'section3']);
   assert.equal(new Set([top.background, remainder.background, right.background]).size, 3);
   for (const aspectRatio of [0, -1, Infinity, NaN, '3:4', null, undefined]) {
@@ -416,6 +417,8 @@ test('title sections match the three local children with valid, nonoverlapping c
     (c) => (c.sections[0].stack.remainder.id = 'section3'),
     (c) => delete c.sections[0].stack.remainder,
     (c) => (c.sections[0].stack.top.insetPercent = 50),
+    (c) => (c.spacingPx = -1),
+    (c) => c.sections[0].columnSplit.fill.table.rows[0].pop(),
     (c) => c.sections.push({ ...right, bounds: layout.bounds }),
     (c) => c.sections[0].bounds.width++,
     (c) => (c.sections[0].columnSplit.preferredWidthPx = 0),
