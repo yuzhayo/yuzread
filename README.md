@@ -577,3 +577,13 @@ Workspaces contain only their labels; catalog behavior remains unimplemented.
 **Why:** A title stays attached to its cover when it moves, and a future catalog can supply real records through the same navigation.
 
 **Result:** Development and portable checks opened all 15 covers of a 5 × 3 grid and verified their individual IDs. Auto Fill moved a cover to another row without changing its destination; restoring manual sizing brought back the original 15 IDs. Two named test records rendered the correct headings in both source orders. Code checks passed and seven portable data, log and crash files matched before and after packaging and QA. Screenshot: `.runtime/grid-preview-1795947484762-portable/selected-title.png`.
+
+## 2026-11-29 19:18 +07:00 - Library selection, groups and folder settings
+
+**Summary:** One click selects a manga and displays its name; a Windows double-click opens it. The browse row filters by group and sorts in four orders. The shorter 5% caption still reveals from the top 1%, and the first sidebar entry aligns with the title cover at 12 px.
+
+**Done:** PATH uses a real Windows folder picker. GROUP creates and removes groups, and the title screen can assign a manga to several. Folder choice, title IDs and memberships survive restart. The Group editor's Save and Cancel buttons are 88 px wide each and wrap together on narrow windows. Refresh/Scan and Resume remain visible placeholders.
+
+**Why:** Keep navigation tied to the selected manga as the grid changes, and let the operator organize titles before a scanner or reading history is connected.
+
+**Result:** Code checks, 24 focused Library tests and four package checks passed. Packaged UI checks verified selection, sorts, folder confirmation/cancellation, group assignment, deletion and restart (`.runtime/collection-1795954489533-portable/`). The final width adjustment used the editor-only check at normal and minimum sizes; eight existing portable files kept their hashes. Screenshot: `.runtime/collection-1795954721564-portable/group-editor.png`.

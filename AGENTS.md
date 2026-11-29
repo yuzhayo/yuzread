@@ -6,13 +6,13 @@ must not have to retell the project history to each agent.
 
 ## Workspace checkpoint
 
-- **Last documentation update:** 2026-11-29 17:18 +07:00
-- **Documented implementation HEAD:** `9f8cbcfa4781c2967550b522a50574450f0df21d`
-- **Commit time:** 2026-11-29T17:18:45+07:00
-- **Commit subject:** `feat: open each Library cover by its title identity`
+- **Last documentation update:** 2026-11-29 19:18 +07:00
+- **Documented implementation HEAD:** `67fa90162bf0e7ce6491d2fef69850a886d6f3d0`
+- **Commit time:** 2026-11-29T19:18:56+07:00
+- **Commit subject:** `feat: add Library browse selection, folder settings and title groups`
 - **Branch/upstream:** `main` → `origin/main`
-- **Previous baseline:** `3397694` (docs) / `0ffcacd` (previous implementation)
-- **Relationship:** Every Workspace 1 cover opens its own title record in the reusable title screen.
+- **Previous baseline:** `a753438` (docs) / `9f8cbcf` (previous implementation)
+- **Relationship:** Browse uses single selection and double-click opening; Library saves its folder, titles, groups and memberships.
 
 Required preflight:
 
@@ -284,7 +284,7 @@ the **Current unfinished work** section below.
   and 12 px gaps. Extra space stays on the right or bottom. Every browse cover opens the title
   screen for its record; the miniature in `Setting` is passive. Only Workspace 2 has a visible workspace heading.
 - Both panes always use the full window height. Entering the top 1% reveals the
-  8%-tall draggable caption over them; leaving the full caption hides it. Its
+  5%-tall draggable caption over them; leaving the full caption hides it. Its
   hidden frame takes no clicks. The hamburger toggles the sidebar; the middle
   window button maximizes or restores the previous size and position. Its icon,
   tooltip and accessible name follow native window state.
@@ -293,7 +293,8 @@ the **Current unfinished work** section below.
   in one flex row (`flow`): it starts at 200px, can be dragged between 200px and
   420px, and collapses to a 56px rail. The workspace pane fills the remaining
   width, so native window resizing never stretches the sidebar. Each navigation entry occupies
-  4% of navigation height. Rows start at 0%, 5% and 10%, leaving 1% between them.
+  4% of navigation height. Navigation starts 12 px below the top, level with the title cover.
+  Rows start at 0%, 5% and 10% within navigation, leaving 1% between them.
 - Each Library launch selects `Setting` (`startupWorkspaceId: workspace3`) with the sidebar
   expanded at 200 px. Interactive changes are still written to Library's `library-layout.json`,
   but the shipped screen does not connect that saved snapshot to the startup layout.
@@ -323,7 +324,7 @@ the **Current unfinished work** section below.
   toggles Auto Fill; it spans the last three columns. Rows are at least 46 px tall and
   allow labels to wrap when space is tight. The right
   half scales the whole browse body, including padding and unused space,
-  from the same layout snapshot. The preview is available before first visiting Library.
+  from the same layout snapshot, with the current filtered cover count and selection outline. The preview is available before first visiting Library.
   `screen/library/config.json` owns the labels, limits and visual parts.
 - The Library card header uses `paddingY: 1` (1% of workspace height above and below
   the label). At 760 px high, the header measured 33.375 px. Screenshot and measurements:
@@ -331,14 +332,20 @@ the **Current unfinished work** section below.
 - In the 1350 × 1103 workspace, portable verification measured 20.25 px on each side and
   a 132.36 px top offset, unchanged when the card expanded. Each sidebar row was 43.23 px
   high. Screenshots and preservation evidence: `.runtime/library-setting-spacing-20261129-135333/`.
-- `LibraryBodyWorkspace1` discovers its bands and `LibraryBodyWorkspace1View` in
-  `body/workspace1/`. Click, Enter or Space on any browse cover opens `TitleScreen`
-  in place of both bands. Clicking the highlighted `Library` entry returns to the
-  grid in one click. Other entries open their own main views directly.
-- `LibraryBodyWorkspace1Titles.ts` supplies the session's demo records. A record gets its ID once,
-  independently of grid position. Changing density only changes which records are visible.
-  `LibraryBodyWorkspace1View` resolves the selected ID against the full collection and passes
-  that record to `TitleScreen` and its sections. A future catalog supplies its own stored IDs here.
+- A single click or Space selects one cover and fills the action-row title. Double-click or Enter
+  opens that title by its ID. Hover/focus alone does not select. Returning to browse keeps a visible
+  selection; removing it from the visible results clears it. Clicking `Library` returns home.
+- `LibraryBodyWorkspace1Browse.ts` filters and sorts the full collection before fitting visible
+  covers. Filter shows All titles or one group. Sort offers newest/oldest added and A–Z/Z–A.
+  Refresh/Scan is a visible disabled placeholder. Selection, filter and sort are session state.
+- Below GRID THUMBNAIL, the initially collapsed PATH and GROUP cards share the scrollable settings
+  area. PATH chooses a directory through the Windows picker. GROUP adds named rows and toggles
+  row trash buttons. Save and Cancel are 88 px each (`groupEditorButtonWidthPx`) and wrap as a pair
+  below the input when narrow. Deleting a group removes only its memberships and definition.
+- `electron/library/LibraryCollectionState.cts` owns `library-collection.json` in Library userData.
+  It seeds demo title IDs and addition order once, saves the folder and group memberships atomically,
+  and preserves unsupported files. Read/write failures are reported; canceled folder picks retain the
+  current path. The native capability is Library-only; screens never enumerate folders.
 - `WorkspaceFrame` tracks one typed nested screen selection and clears it as a unit. Each
   workspace owns its screen names and arguments; Library opens `{ screenId: 'title', titleId }`.
   Only the visible frame handles `openWorkspaceHome` from the sidebar. It clears
@@ -356,7 +363,7 @@ the **Current unfinished work** section below.
   activation closes the nested screen and focuses the Library workspace. The bottom half has no action.
 - Section 2 displays the selected record's name, falling back to `Manga title` for unnamed
   demo records, above two rows of equal-sized `LibraryButton` controls. `Open folder` and `Check updates`
-  are UI-only. Two null labels in the lower row reserve blank, disabled buttons. Placeholder text,
+  are UI-only. The lower Group button edits any number of memberships for the open title; Resume is disabled. Action IDs, placeholder text,
   labels, visuals and the 6 px gap are declared in `screen/library/config.json`.
   Default- and minimum-size portable checks and screenshot: `.runtime/library-title-actions-20261129-151733/`.
 - Section 3 has a UI-only table of sample chapters with one `Chapter name` column. Its
@@ -372,8 +379,7 @@ the **Current unfinished work** section below.
   widened and space for the cover border. Focused portable evidence, including matching preview
   and browse screenshots: `.runtime/grid-preview-1795942688345-portable/`. Seven persistent
   files matched before and after rebuilding and QA: `.runtime/library-thumbnail-grid-20261129-155024/`.
-- No folder picker, catalog scan, cover artwork loading, search, groups or Reader handoff has
-  been added. Reader and Downloader remain separate applications.
+- Catalog scanning, cover artwork loading, search and Reader handoff remain unimplemented.
 - Fixed-spacing portable check: child bounds at 1350 × 1103 and 650 × 760, table sorting,
   sticky scroll and seven matching persistent-file hashes: `.runtime/library-title-child-gaps-20261129-144255/`.
 - Sidebar home navigation: `check:code` and a focused packaged Library check passed.
@@ -452,8 +458,8 @@ still uses `portable/Yuzread/data/reader/`.
 - A physical outside-window wheel gesture in the portable product is still the
   operator's confirmation step; the automated check covers the helper-to-reader
   direction contract, not the physical mouse.
-- The lower cover action, the two blank buttons, folder/update commands, actual manga title and artwork,
-  and Section 3's catalog data have not been defined.
+- The lower cover action, resume/history, folder/update commands, scan/import, real manga metadata
+  and artwork, and Section 3's catalog data have not been defined.
   The sidebar provides the return to the workspace. Workspace 2 is heading-only.
 - Downloader acquisition/business behavior is not implemented.
 - Downloader-to-Library completed-file layout and Library-to-Reader handoff require
@@ -531,6 +537,8 @@ C:\Apps\yuzread\
 │   │   ├── .gitkeep                       Repository marker; no runtime behavior.
 │   │   ├── application.json               Library identity/process/config declaration.
 │   │   ├── config.json                    Library native window configuration.
+│   │   ├── LibraryCollectionState.cts     Durable folder, title identities, groups and memberships.
+│   │   ├── LibraryFolderPicker.cts        Parented Windows directory chooser.
 │   │   └── LibraryLayoutState.cts         Validated atomic Library layout persistence.
 │   └── downloader\                        [native/source Downloader owner]
 │       ├── .gitkeep                       Repository marker; no runtime behavior.
@@ -572,6 +580,7 @@ C:\Apps\yuzread\
 │   │       ├── AreaLayoutState.ts         Named layout modes and horizontal flow bindings.
 │   │       ├── ConfigValidation.ts        Validates hierarchy, layout, flow and connections.
 │   │       ├── Diagnostics.ts             Structured issue collection and deduplication.
+│   │       ├── LibraryCollectionPorts.ts  Validated collection snapshot and command ports.
 │   │       ├── NumberPreference.ts        Reusable numeric preference validation mechanics.
 │   │       ├── ParentConnections.ts       Parent-scoped typed ports and cleanup.
 │   │       ├── SidebarSizePorts.ts        Width clamping and validated layout snapshot codecs.
@@ -614,6 +623,7 @@ C:\Apps\yuzread\
 │   │   ├── config.json                    Library local screen plan.
 │   │   ├── shared/components/
 │   │   │   ├── LibraryButton.tsx          Configured Library text button with optional pressed state.
+│   │   │   ├── LibraryGroupPicker.tsx     In-window group filter or multi-membership picker.
 │   │   │   ├── ThumbnailGrid.tsx          Render the same browse plane at real or preview scale.
 │   │   │   ├── ThumbnailGridContract.ts   Grid state, count commands and bounded configuration contracts.
 │   │   │   └── SettingScreenSectionCard.tsx Library-owned collapsible card with an optional body.
@@ -622,16 +632,18 @@ C:\Apps\yuzread\
 │   │   │   ├── LibraryBodyContract.ts     Workspace identity/layout ports and local region contract.
 │   │   │   ├── LibraryBodyWorkspace1.tsx  Local parent: connect the view and browse bands.
 │   │   │   ├── LibraryBodyWorkspace2.tsx  Independently registered empty Workspace 2.
-│   │   │   ├── LibraryBodyWorkspace3.tsx  Setting workspace: place the inset section card.
+│   │   │   ├── LibraryBodyWorkspace3.tsx  Setting workspace: place and connect the three settings cards.
 │   │   │   ├── workspace1\                [screen/source Workspace 1 local features]
 │   │   │   │   ├── LibraryBodyWorkspace1Regions.ts Local region discovery registry.
 │   │   │   │   ├── LibraryBodyWorkspace1Action.tsx Configured top action band.
 │   │   │   │   ├── LibraryBodyWorkspace1Body.tsx  Render the browse grid and forward activation.
 │   │   │   │   ├── LibraryBodyWorkspace1Grid.ts  Measure the body, fit covers and own session density.
-│   │   │   │   ├── LibraryBodyWorkspace1Titles.ts Supply individual demo title records for the session.
+│   │   │   │   ├── LibraryBodyWorkspace1Browse.ts Select, filter and sort durable records into the visible grid.
 │   │   │   │   └── LibraryBodyWorkspace1View.tsx Resolve the selected title ID and switch between browse and title.
 │   │   │   └── workspace3\
-│   │   │       └── LibraryBodyWorkspace3GridThumbnail.tsx Grid controls and live preview.
+│   │   │       ├── LibraryBodyWorkspace3GridThumbnail.tsx Grid controls and live preview.
+│   │   │       ├── LibraryBodyWorkspace3Path.tsx Show the saved folder and request the native picker.
+│   │   │       └── LibraryBodyWorkspace3Groups.tsx Group list, add form and remove mode.
 │   │   ├── sidebar\
 │   │   │   ├── LibrarySidebar.tsx         Sidebar parent: discovery and one layout writer.
 │   │   │   ├── LibrarySidebarContract.ts  Narrow navigation and layout relay ports.
@@ -660,6 +672,9 @@ C:\Apps\yuzread\
 │   ├── contract.test.mjs                  Screen schema, discovery and contract tests.
 │   ├── library-layout.test.mjs            Layout profiles, flow, pairing and navigation checks.
 │   ├── library-layout-state.test.mjs      Native Library layout store round-trip and validation.
+│   ├── library-collection-state.test.mjs  Durable group changes, restart, failure/retry and pending picker checks.
+│   ├── library-collection-smoke.mjs       Library collection workflow; --editor-only checks Save/Cancel sizing and actions.
+│   ├── library-folder-picker.ps1         Drive the native directory dialog of the identified QA Library process.
 │   ├── library-layout-smoke.mjs           Real development/portable Library layout, drag and restart proof.
 │   ├── library-setting-card.mjs           Focused Setting selection, placement and card toggle assertions.
 │   ├── library-startup.mjs                Checks the native launch bounds and initial Library view.
