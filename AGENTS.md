@@ -6,13 +6,13 @@ must not have to retell the project history to each agent.
 
 ## Workspace checkpoint
 
-- **Last documentation update:** 2026-11-29 21:01 +07:00
-- **Documented implementation HEAD:** `07605b5817cad6d8e57e761c0d3348866b0ad3d0`
-- **Commit time:** 2026-11-29T21:01:00+07:00
-- **Commit subject:** `feat: add Library sidebar artwork and live font and color settings`
+- **Last documentation update:** 2026-11-29 21:11 +07:00
+- **Documented implementation HEAD:** `c2dc581538532370b8252d433809522be8e7eded`
+- **Commit time:** 2026-11-29T21:11:09+07:00
+- **Commit subject:** `style: make Library sidebar badges slightly smaller`
 - **Branch/upstream:** `main` → `origin/main`
-- **Previous baseline:** `d4ddc5e` (docs) / `10935f1` (previous implementation)
-- **Relationship:** The Library sidebar uses local artwork; FONT SIZE and COLORS preview and save per-part appearance.
+- **Previous baseline:** `935b4cf` (docs) / `07605b5` (previous implementation)
+- **Relationship:** Sidebar badges and their live preview use the same smaller rendering size.
 
 Required preflight:
 
@@ -280,7 +280,8 @@ the **Current unfinished work** section below.
 
 - `LIBRARY`, `HISTORY` and `SETTING` open the three workspaces in the same window.
   The default label size is 18 px. Books, history clock and gear badges appear to their left and
-  stay centered in the collapsed rail. The artwork is bundled, not loaded from Downloads; legacy
+  stay centered in the collapsed rail. Badges use 80% of their container height, capped at 32 px,
+  in navigation and the live preview. The artwork is bundled, not loaded from Downloads; legacy
   text-marker declarations are still accepted. The buttons retain their accessible names.
   In Workspace 1 the 9% action band meets the 91% body directly: different fills,
   no horizontal divider. The body fits a grid of 3:4 covers with 12 px perimeter padding

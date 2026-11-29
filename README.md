@@ -607,3 +607,13 @@ Workspaces contain only their labels; catalog behavior remains unimplemented.
 **Why:** Let the operator adjust individual parts of Library and see each change without leaving the settings workspace.
 
 **Result:** Code and storage checks passed. Portable QA checked icon transparency, all font previews, color preview subjects, actual sidebar, cover, chapter and popup styles, persistence, reset and the collapsed rail. Reader and Downloader both rejected Library appearance writes. Screenshots: `.runtime/appearance-1795960772852-portable/fonts.png` and `.runtime/appearance-1795960772852-portable/colors.png`.
+
+## 2026-11-29 21:11 +07:00 - Smaller sidebar icons
+
+**Summary:** Reduced the Library, History and Setting icons slightly.
+
+**Done:** Changed the shared badge height from 90% to 80% and its size cap from 36 px to 32 px.
+
+**Why:** Leave a little more space around the artwork within each navigation row.
+
+**Result:** Code checks passed. The portable sidebar measured 32 px at launch, with smaller centered icons in the minimum-size rail and a matching live preview. Screenshot: `.runtime/badge-size-1795961457916/sidebar.png`.
