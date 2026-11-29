@@ -101,7 +101,7 @@ try {
   await page.locator('#workspace2:visible').waitFor();
   await capture('sidebar');
   await button('SETTING').click();
-  assert.equal(await page.locator('[data-setting-section]').count(), 5);
+  assert.equal(await page.locator('[data-setting-section]').count(), 6);
   assert.equal(await page.locator('[data-setting-section-body]:visible').count(), 0);
   await button('GRID THUMBNAIL').click();
   const increment = button('INCREASE HORIZONTAL');
@@ -115,6 +115,27 @@ try {
   const fontCount = await font.getByRole('group').count();
   const fonts = definitions.filter((role) => role.defaults.size !== undefined);
   assert.equal(fontCount, fonts.length);
+  const colorIds = definitions.flatMap((role) =>
+    Object.entries(role.defaults)
+      .filter(([, value]) => typeof value === 'string')
+      .map(([field]) => `${role.id}.${field}`),
+  );
+  const readVars = (selector) =>
+    page.evaluate(
+      ([ids, target]) => {
+        const element = document.querySelector(target);
+        if (!element) return null;
+        const style = getComputedStyle(element);
+        return Object.fromEntries(
+          ids.map((id) => [id, style.getPropertyValue(`--yr-${id.replace('.', '-')}`).trim()]),
+        );
+      },
+      [colorIds, selector],
+    );
+  const rgb = (hex) => {
+    const value = hex.replace('#', '').slice(0, 6);
+    return `rgb(${Number.parseInt(value.slice(0, 2), 16)}, ${Number.parseInt(value.slice(2, 4), 16)}, ${Number.parseInt(value.slice(4, 6), 16)})`;
+  };
   for (const role of fonts) {
     await font.getByRole('group', { name: role.label, exact: true }).locator('output').focus();
     await css(
@@ -192,7 +213,7 @@ try {
   });
   await capture('colors');
   await saveColors.click();
-  const saved = (await page.evaluate(() => window.shellHost.bootstrap())).libraryAppearance.snapshot
+  let saved = (await page.evaluate(() => window.shellHost.bootstrap())).libraryAppearance.snapshot
     .values;
   await button('LIBRARY').click();
   const cover = page.locator('[data-thumbnail-grid] button').first();
@@ -212,6 +233,55 @@ try {
   await css('[data-table-scroll] tbody tr:nth-child(2)', 'background-color', 'rgb(101, 67, 33)');
   await css('[data-table-scroll] th button', 'font-size', '13px');
   await button('SETTING').click();
+  await button('AUTO PALETTE').click();
+  const palette = page.locator('[data-palette]'),
+    generateTheme = palette.getByRole('button', { name: 'Generate', exact: true }),
+    saveTheme = palette.getByRole('button', { name: 'Save theme', exact: true });
+  await palette.getByText('Add a color to generate a theme').waitFor();
+  assert.equal(await generateTheme.isDisabled(), true);
+  assert.equal(await saveTheme.isDisabled(), true);
+  const liveBefore = await readVars('#root');
+  assert.equal(Object.keys(liveBefore).length, colorIds.length);
+  for (const [index, value] of ['#3d7bd1', '#b545e1', '#f2a900'].entries()) {
+    await page.getByLabel('Add color', { exact: true }).fill(value);
+    await palette.locator('[data-palette-swatch]').nth(index).waitFor();
+  }
+  assert.equal(await palette.locator('[data-palette-swatch]').count(), 3);
+  await palette.getByRole('button', { name: 'Remove color 3', exact: true }).click();
+  assert.equal(await palette.locator('[data-palette-swatch]').count(), 2);
+  assert.equal(await saveTheme.isDisabled(), true);
+  await generateTheme.click();
+  await palette.getByText('Preview ready').waitFor();
+  const staged = await readVars('[data-palette-preview]');
+  assert.deepEqual(await readVars('#root'), liveBefore, 'Generate does not touch the live Library');
+  assert.deepEqual(
+    (await page.evaluate(() => window.shellHost.bootstrap())).libraryAppearance.snapshot.values,
+    saved,
+    'Generate does not persist a theme',
+  );
+  assert.notDeepEqual(staged, liveBefore, 'the preview shows the generated theme');
+  assert.equal(staged['nav.activeFill'], '#3d7bd1');
+  await capture('palette-preview');
+  await saveTheme.click();
+  await palette.getByText('Theme saved').waitFor();
+  const applied = await readVars('#root');
+  assert.deepEqual(applied, staged, 'Save theme applies every generated color');
+  await css('#root', '--yr-sidebar-fill', staged['sidebar.fill']);
+  await page.waitForFunction(
+    ([expected]) =>
+      getComputedStyle(document.querySelector('#librarySidebar')).backgroundColor === expected,
+    [rgb(staged['sidebar.fill'])],
+  );
+  await css('#root', '--yr-nav-size', '19px');
+  await css('#root', '--yr-chapterRow-size', '14px');
+  const sizes = (values) =>
+    Object.fromEntries(Object.entries(values).filter(([id]) => id.endsWith('.size')));
+  const themeSaved = (await page.evaluate(() => window.shellHost.bootstrap())).libraryAppearance
+    .snapshot.values;
+  assert.deepEqual(sizes(themeSaved), sizes(saved), 'Save theme leaves font sizes alone');
+  saved = themeSaved;
+  await capture('palette-saved');
+  await button('AUTO PALETTE').click();
   await button('GRID THUMBNAIL').click();
   assert.equal(await page.locator('output[aria-label="HORIZONTAL"]').innerText(), count);
   await button('GRID THUMBNAIL').click();
@@ -223,6 +293,7 @@ try {
     (await page.evaluate(() => window.shellHost.bootstrap())).libraryAppearance.snapshot.values,
     saved,
   );
+  assert.deepEqual(await readVars('#root'), staged, 'the generated theme survives restart');
   await button('FONT SIZE').click();
   font = page.locator('[data-editor=font]');
   await font.getByRole('group', { name: 'Sidebar labels', exact: true }).locator('output').focus();

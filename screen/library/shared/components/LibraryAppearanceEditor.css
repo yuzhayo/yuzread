@@ -197,11 +197,218 @@
 [data-edit-row] [data-step-label] {
   padding: 2px;
 }
+.library-palette-editor {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: 100%;
+  align-items: start;
+}
+.palette-controls {
+  display: grid;
+  align-content: start;
+  min-width: 0;
+}
+.palette-add {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  min-height: 36px;
+  padding: 3px 10px 3px 4px;
+  border: 1px solid;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.palette-add input {
+  width: 44px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid;
+  border-radius: 3px;
+  background: transparent;
+  cursor: pointer;
+}
+.palette-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+}
+.palette-swatch {
+  display: grid;
+  grid-template-columns: 44px auto 24px;
+  align-items: center;
+  gap: 6px;
+}
+.palette-swatch [data-swatch] {
+  position: relative;
+  display: block;
+  width: 44px;
+  height: 32px;
+  border: 1px solid;
+  border-radius: 4px;
+  overflow: hidden;
+  background: repeating-conic-gradient(#bababa 0 25%, #eee 0 50%) 0 0 / 12px 12px;
+}
+.palette-swatch [data-swatch] span {
+  position: absolute;
+  inset: 0;
+}
+.palette-swatch input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.palette-swatch output {
+  font-variant-numeric: tabular-nums;
+  text-transform: uppercase;
+}
+.palette-swatch button {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.palette-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.palette-actions > button {
+  flex: 1 1 120px;
+  min-height: 36px;
+}
+[data-palette-empty] {
+  opacity: 0.75;
+}
+.palette-preview-column {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.palette-preview-column > strong {
+  text-align: left;
+}
+.palette-preview {
+  border: 1px solid;
+  border-color: var(--yr-previewSurface-border, #888888);
+  border-radius: 5px;
+  padding: 8px;
+  overflow: auto;
+  min-width: 0;
+  color: var(--yr-previewSurface-text, inherit);
+  background-color: var(--yr-previewSurface-fill, transparent);
+}
+.palette-window {
+  display: grid;
+  min-width: 260px;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.palette-caption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 3px 7px;
+  font-size: 11px;
+}
+.palette-layout {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  min-height: 230px;
+}
+.palette-sidebar {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  padding: 8px 6px;
+}
+.palette-nav {
+  display: block;
+  padding: 5px 6px;
+  border-radius: 3px;
+  font-size: 10px;
+  overflow-wrap: anywhere;
+}
+.palette-divider {
+  display: grid;
+  place-items: center;
+  width: 8px;
+  height: 36px;
+  margin-left: auto;
+}
+.palette-grip {
+  width: 3px;
+  height: 20px;
+}
+.palette-main {
+  display: grid;
+  grid-template-rows: auto auto 1fr;
+  min-width: 0;
+}
+.palette-action {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  font-size: 10px;
+}
+.palette-action [data-sample='selectedTitle'] {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.palette-button {
+  padding: 3px 6px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  font-size: 9px;
+}
+.palette-browse {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: start;
+  gap: 6px;
+  padding: 8px;
+}
+.palette-cover {
+  display: block;
+  width: 38px;
+  aspect-ratio: 2/3;
+  border: 1px solid transparent;
+  border-radius: 3px;
+}
+.palette-chapters {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  padding: 6px 8px;
+}
+.palette-row {
+  display: block;
+  padding: 3px 5px;
+  font-size: 10px;
+}
 @container (max-width:650px) {
   .library-appearance-editor {
     grid-template-columns: minmax(0, 1fr);
   }
   .appearance-controls {
     max-height: 32cqh;
+  }
+  .library-palette-editor {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

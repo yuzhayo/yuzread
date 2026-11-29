@@ -9,7 +9,7 @@ export async function verifyLibraryStartup(application, page) {
     .getByRole('button', { name: 'GRID THUMBNAIL', expanded: false, exact: true })
     .waitFor();
   assert.equal(await workspace.locator('[data-setting-section-body]:visible').count(), 0);
-  assert.equal(await workspace.locator('[data-setting-section]').count(), 5);
+  assert.equal(await workspace.locator('[data-setting-section]').count(), 6);
   await page.locator('[data-sidebar-mode="expanded"]').waitFor();
   assert.equal((await page.locator('#librarySidebar').boundingBox()).width, 200);
 

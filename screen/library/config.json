@@ -485,6 +485,25 @@
               "label": "COLORS",
               "expanded": false,
               "options": "color"
+            },
+            {
+              "id": "autoPalette",
+              "componentId": "palette",
+              "label": "AUTO PALETTE",
+              "expanded": false,
+              "options": {
+                "labels": {
+                  "add": "Add color",
+                  "generate": "Generate",
+                  "save": "Save theme",
+                  "preview": "LIVE THEME PREVIEW",
+                  "empty": "Add a color to generate a theme",
+                  "remove": "Remove color",
+                  "saved": "Theme saved",
+                  "ready": "Preview ready",
+                  "colors": "Palette colors"
+                }
+              }
             }
           ],
           "enabled": true,
