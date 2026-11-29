@@ -537,3 +537,13 @@ Workspaces contain only their labels; catalog behavior remains unimplemented.
 **Why:** Keep the axis name beside its controls while retaining full-width alignment.
 
 **Result:** Code checks and portable verification passed at the launch and minimum window sizes. Screenshot: `.runtime/grid-preview-1795943606117-portable/setting.png`.
+
+## 2026-11-29 16:25 +07:00 - Equal Grid Thumbnail columns and Auto Fill state button
+
+**Summary:** Horizontal, Vertical and Auto Fill are plain labels in the first of four equal columns.
+
+**Done:** The Auto Fill state button reads `Off` or `On` and spans the three control columns. All three rows have a 38 px minimum height and retain the 8 px gaps without dividers.
+
+**Why:** Make the state clear and keep all labels and controls aligned.
+
+**Result:** Code checks passed. The portable check verified the equal columns, gaps, heights, toggle span and On/Off behavior at launch and minimum window sizes. Screenshot: `.runtime/grid-preview-1795944283373-portable/setting.png`.
