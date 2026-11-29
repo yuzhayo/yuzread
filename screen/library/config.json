@@ -234,14 +234,11 @@
             "label": "Title screen",
             "sections": [
               {
-                "id": "section1",
-                "bounds": { "x": 0, "y": 0, "width": 50, "height": 65 },
-                "background": "#634454"
-              },
-              {
-                "id": "section2",
-                "bounds": { "x": 0, "y": 65, "width": 50, "height": 35 },
-                "background": "#314c59"
+                "bounds": { "x": 0, "y": 0, "width": 50, "height": 100 },
+                "stack": {
+                  "top": { "id": "section1", "background": "#634454", "aspectRatio": 0.75 },
+                  "remainder": { "id": "section2", "background": "#314c59" }
+                }
               },
               {
                 "id": "section3",

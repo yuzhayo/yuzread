@@ -293,20 +293,55 @@ const measureTitle = async (name) => {
   );
   assert.equal(sections.length, 3);
   assert.equal(new Set(sections.map((section) => section.color)).size, 3);
-  const expected = bodyConfig.children.find((child) => child.workspaceId === 'workspace1')
+  const halfWidth = frame.width / 2;
+  const coverHeight = (halfWidth * 4) / 3;
+  const expected = {
+    section1: { x: frame.x, y: frame.y, width: halfWidth, height: coverHeight },
+    section2: {
+      x: frame.x,
+      y: frame.y + coverHeight,
+      width: halfWidth,
+      height: Math.max(0, frame.height - coverHeight),
+    },
+    section3: { x: frame.x + halfWidth, y: frame.y, width: halfWidth, height: frame.height },
+  };
+  const placements = bodyConfig.children.find((child) => child.workspaceId === 'workspace1')
     .titleScreen.sections;
+  const palette = placements.flatMap((placement) =>
+    placement.stack ? [placement.stack.top, placement.stack.remainder] : [placement],
+  );
   for (const { id, rect, color, empty } of sections) {
-    const { bounds, background } = expected.find((section) => section.id === id);
+    const { background } = palette.find((section) => section.id === id);
     assert.equal(empty, true);
     const rgb = background
       .slice(1)
       .match(/../g)
       .map((hex) => parseInt(hex, 16));
     assert.equal(color, `rgb(${rgb.join(', ')})`);
-    assert.ok(Math.abs(rect.x - (frame.x + (frame.width * bounds.x) / 100)) < 0.1);
-    assert.ok(Math.abs(rect.y - (frame.y + (frame.height * bounds.y) / 100)) < 0.1);
-    assert.ok(Math.abs(rect.width - (frame.width * bounds.width) / 100) < 0.1);
-    assert.ok(Math.abs(rect.height - (frame.height * bounds.height) / 100) < 0.1);
+    for (const [axis, target] of Object.entries(expected[id])) {
+      assert.ok(
+        Math.abs(rect[axis] - target) < 0.1,
+        `${name}: ${id} ${axis} ${rect[axis]}, expected ${target}`,
+      );
+    }
+  }
+  if (coverHeight > frame.height + 1) {
+    const scroll = await surface.evaluate((node) => {
+      const top = node.querySelector('[data-title-section="section1"]');
+      const column = top.parentElement;
+      const right = node.querySelector('[data-title-section="section3"]');
+      const before = right.getBoundingClientRect().top;
+      column.scrollTop = column.scrollHeight;
+      const result = {
+        offset: column.scrollTop,
+        bottom: top.getBoundingClientRect().bottom,
+        rightShift: right.getBoundingClientRect().top - before,
+      };
+      column.scrollTop = 0;
+      return result;
+    });
+    assert.ok(scroll.offset > 0 && Math.abs(scroll.bottom - (frame.y + frame.height)) <= 1);
+    assert.equal(scroll.rightShift, 0);
   }
   assert.equal(await workspace.locator('[data-workspace-region], [data-thumbnail]').count(), 0);
   titleMeasurements.push({ name, frame, sections });

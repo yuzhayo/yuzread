@@ -1,17 +1,22 @@
 import { useLayoutEffect, useRef } from 'react';
-import type { ComponentType } from 'react';
+import type { ComponentType, CSSProperties } from 'react';
 import { boundsStyle } from '@logic/Appearance.ts';
 import { boundsOverlap, isId, isObject, validBounds } from '@logic/VisualConfig.ts';
 import type { Bounds } from '@logic/VisualConfig.ts';
 
 interface TitleSection {
   id: string;
-  bounds: Bounds;
   background: string;
 }
+type TitlePlacement = { bounds: Bounds } & (
+  | TitleSection
+  | {
+      stack: { top: TitleSection & { aspectRatio: number }; remainder: TitleSection };
+    }
+);
 export interface TitleScreenConfig {
   label: string;
-  sections: TitleSection[];
+  sections: TitlePlacement[];
 }
 interface SectionModule {
   sectionId: string;
@@ -50,21 +55,42 @@ export function isTitleScreenConfig(
   const seen = new Set<string>();
   const placed: Bounds[] = [];
   for (const item of value.sections) {
-    if (
-      !isObject(item) ||
-      !isId(item.id) ||
-      seen.has(item.id) ||
-      (registered && !registered.has(item.id)) ||
-      typeof item.background !== 'string' ||
-      !/^#[0-9a-f]{6}$/i.test(item.background)
-    )
-      return false;
+    if (!isObject(item)) return false;
     const bounds = item.bounds;
     if (!validBounds(bounds) || placed.some((other) => boundsOverlap(bounds, other))) return false;
-    seen.add(item.id);
     placed.push(bounds);
+    let members: unknown[] = [item];
+    if ('stack' in item) {
+      const stack = item.stack;
+      if ('id' in item || !isObject(stack) || !isObject(stack.top)) return false;
+      const ratio = stack.top.aspectRatio;
+      if (typeof ratio !== 'number' || !Number.isFinite(ratio) || ratio <= 0) return false;
+      members = [stack.top, stack.remainder];
+    }
+    for (const member of members) {
+      if (
+        !isObject(member) ||
+        !isId(member.id) ||
+        seen.has(member.id) ||
+        (registered && !registered.has(member.id)) ||
+        typeof member.background !== 'string' ||
+        !/^#[0-9a-f]{6}$/i.test(member.background)
+      )
+        return false;
+      seen.add(member.id);
+    }
   }
   return !registered || registered.size === seen.size;
+}
+
+function renderSection({ id, background }: TitleSection, style: CSSProperties) {
+  const Content = sections?.get(id);
+  if (!Content) throw new Error(`Missing title section: ${id}`);
+  return (
+    <div key={id} data-title-section={id} style={{ ...style, backgroundColor: background }}>
+      <Content />
+    </div>
+  );
 }
 
 // UI — the host owns navigation; this screen places section contents in its own rectangle.
@@ -81,16 +107,29 @@ export default function TitleScreen({ config }: { config: TitleScreenConfig }) {
       className="fill"
       style={{ position: 'relative' }}
     >
-      {config.sections.map(({ id, bounds, background }) => {
-        const Content = sections?.get(id);
-        if (!Content) throw new Error(`Missing title section: ${id}`);
+      {config.sections.map((placement) => {
+        const position: CSSProperties = { position: 'absolute', ...boundsStyle(placement.bounds) };
+        if (!('stack' in placement)) return renderSection(placement, position);
+        const { top, remainder } = placement.stack;
         return (
           <div
-            key={id}
-            data-title-section={id}
-            style={{ position: 'absolute', ...boundsStyle(bounds), backgroundColor: background }}
+            key={top.id}
+            style={{
+              ...position,
+              display: 'flex',
+              flexDirection: 'column',
+              overflowY: 'auto',
+              scrollbarWidth: 'none',
+            }}
           >
-            <Content />
+            {renderSection(top, {
+              width: '100%',
+              aspectRatio: top.aspectRatio,
+              flex: 'none',
+              minHeight: 0,
+              overflow: 'hidden',
+            })}
+            {renderSection(remainder, { flex: '1 0 0px', minHeight: 0, overflow: 'hidden' })}
           </div>
         );
       })}

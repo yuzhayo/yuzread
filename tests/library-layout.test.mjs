@@ -367,15 +367,18 @@ test('title sections match the three local children with valid, nonoverlapping c
   const registry = discoverTitleSections(modules);
   const config = library.areas.find((item) => item.id === 'libraryBody').children[0].titleScreen;
   assert.equal(isTitleScreenConfig(config, registry), true);
-  assert.deepEqual(
-    config.sections.map(({ id, bounds }) => [id, bounds.x, bounds.y, bounds.width, bounds.height]),
-    [
-      ['section1', 0, 0, 50, 65],
-      ['section2', 0, 65, 50, 35],
-      ['section3', 50, 0, 50, 100],
-    ],
-  );
-  assert.equal(new Set(config.sections.map((item) => item.background.toLowerCase())).size, 3);
+  const [left, right] = config.sections;
+  assert.deepEqual(left.bounds, { x: 0, y: 0, width: 50, height: 100 });
+  assert.deepEqual(right.bounds, { x: 50, y: 0, width: 50, height: 100 });
+  const { top, remainder } = left.stack;
+  assert.equal(top.aspectRatio, 3 / 4);
+  assert.deepEqual([top.id, remainder.id, right.id], ['section1', 'section2', 'section3']);
+  assert.equal(new Set([top.background, remainder.background, right.background]).size, 3);
+  for (const aspectRatio of [0, -1, Infinity, NaN, '3:4', null, undefined]) {
+    const invalid = structuredClone(config);
+    invalid.sections[0].stack.top.aspectRatio = aspectRatio;
+    assert.equal(isTitleScreenConfig(invalid, registry), false);
+  }
   assert.throws(
     () => discoverTitleSections({ ...modules, duplicate: first }),
     /Duplicate title section/,
@@ -383,10 +386,11 @@ test('title sections match the three local children with valid, nonoverlapping c
   assert.equal(isTitleScreenConfig(config, discoverTitleSections({ first, third })), false);
   for (const change of [
     (c) => c.sections.pop(),
-    (c) => (c.sections[0].id = 'section3'),
-    (c) => c.sections[1].bounds.y--,
-    (c) => c.sections[2].bounds.width++,
-    (c) => (c.sections[0].background = 'no-color'),
+    (c) => (c.sections[0].stack.remainder.id = 'section3'),
+    (c) => delete c.sections[0].stack.remainder,
+    (c) => c.sections[1].bounds.x--,
+    (c) => c.sections[1].bounds.width++,
+    (c) => (c.sections[0].stack.top.background = 'no-color'),
   ]) {
     const invalid = structuredClone(config);
     change(invalid);
