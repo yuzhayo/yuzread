@@ -1,18 +1,25 @@
 import { useLayoutEffect, useRef } from 'react';
 import type { ComponentType, CSSProperties } from 'react';
 import { boundsStyle } from '@logic/Appearance.ts';
-import { boundsOverlap, isId, isObject, validBounds } from '@logic/VisualConfig.ts';
+import { boundsOverlap, finite, isId, isObject, validBounds } from '@logic/VisualConfig.ts';
 import type { Bounds } from '@logic/VisualConfig.ts';
 
 interface TitleSection {
   id: string;
   background: string;
 }
+interface TitleStack {
+  top: TitleSection & { aspectRatio: number };
+  remainder: TitleSection;
+}
+interface ColumnSplit {
+  preferredWidthPx: number;
+  maxWidthPercent: number;
+  minRemainderPercent: number;
+  fill: TitleSection;
+}
 type TitlePlacement = { bounds: Bounds } & (
-  | TitleSection
-  | {
-      stack: { top: TitleSection & { aspectRatio: number }; remainder: TitleSection };
-    }
+  TitleSection | { stack: TitleStack; columnSplit?: ColumnSplit }
 );
 export interface TitleScreenConfig {
   label: string;
@@ -66,6 +73,19 @@ export function isTitleScreenConfig(
       const ratio = stack.top.aspectRatio;
       if (typeof ratio !== 'number' || !Number.isFinite(ratio) || ratio <= 0) return false;
       members = [stack.top, stack.remainder];
+      if (item.columnSplit !== undefined) {
+        const split = item.columnSplit;
+        if (
+          !isObject(split) ||
+          !finite(split.preferredWidthPx, 1, Number.MAX_SAFE_INTEGER) ||
+          !finite(split.maxWidthPercent, 0.01, 99.99) ||
+          !finite(split.minRemainderPercent, 0.01, 99.99)
+        )
+          return false;
+        members.push(split.fill);
+      }
+    } else if (item.columnSplit !== undefined) {
+      return false;
     }
     for (const member of members) {
       if (
@@ -93,6 +113,30 @@ function renderSection({ id, background }: TitleSection, style: CSSProperties) {
   );
 }
 
+function renderStack({ top, remainder }: TitleStack, style: CSSProperties) {
+  return (
+    <div
+      key={top.id}
+      style={{
+        ...style,
+        display: 'flex',
+        flexDirection: 'column',
+        overflowY: 'auto',
+        scrollbarWidth: 'none',
+      }}
+    >
+      {renderSection(top, {
+        width: '100%',
+        aspectRatio: top.aspectRatio,
+        flex: 'none',
+        minHeight: 0,
+        overflow: 'hidden',
+      })}
+      {renderSection(remainder, { flex: '1 0 0px', minHeight: 0, overflow: 'hidden' })}
+    </div>
+  );
+}
+
 // UI — the host owns navigation; this screen places section contents in its own rectangle.
 export default function TitleScreen({ config }: { config: TitleScreenConfig }) {
   const surface = useRef<HTMLElement>(null);
@@ -110,26 +154,15 @@ export default function TitleScreen({ config }: { config: TitleScreenConfig }) {
       {config.sections.map((placement) => {
         const position: CSSProperties = { position: 'absolute', ...boundsStyle(placement.bounds) };
         if (!('stack' in placement)) return renderSection(placement, position);
-        const { top, remainder } = placement.stack;
+        const { stack, columnSplit } = placement;
+        if (!columnSplit) return renderStack(stack, position);
+        // Leave room below the cover even when the window is wide and short.
+        const heightLimit = `calc(${100 - columnSplit.minRemainderPercent}cqh * ${stack.top.aspectRatio})`;
+        const width = `min(${columnSplit.preferredWidthPx}px, ${columnSplit.maxWidthPercent}%, ${heightLimit})`;
         return (
-          <div
-            key={top.id}
-            style={{
-              ...position,
-              display: 'flex',
-              flexDirection: 'column',
-              overflowY: 'auto',
-              scrollbarWidth: 'none',
-            }}
-          >
-            {renderSection(top, {
-              width: '100%',
-              aspectRatio: top.aspectRatio,
-              flex: 'none',
-              minHeight: 0,
-              overflow: 'hidden',
-            })}
-            {renderSection(remainder, { flex: '1 0 0px', minHeight: 0, overflow: 'hidden' })}
+          <div key={stack.top.id} style={{ ...position, display: 'flex', containerType: 'size' }}>
+            {renderStack(stack, { width, flex: 'none' })}
+            {renderSection(columnSplit.fill, { flex: 1, minWidth: 0 })}
           </div>
         );
       })}

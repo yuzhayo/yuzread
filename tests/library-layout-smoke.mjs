@@ -293,23 +293,33 @@ const measureTitle = async (name) => {
   );
   assert.equal(sections.length, 3);
   assert.equal(new Set(sections.map((section) => section.color)).size, 3);
-  const halfWidth = frame.width / 2;
-  const coverHeight = (halfWidth * 4) / 3;
+  const titleConfig = bodyConfig.children.find(
+    (child) => child.workspaceId === 'workspace1',
+  ).titleScreen;
+  const [{ stack, columnSplit }] = titleConfig.sections;
+  const reservedHeight = (frame.height * columnSplit.minRemainderPercent) / 100;
+  const stackWidth = Math.min(
+    columnSplit.preferredWidthPx,
+    (frame.width * columnSplit.maxWidthPercent) / 100,
+    (frame.height - reservedHeight) * stack.top.aspectRatio,
+  );
+  const coverHeight = stackWidth / stack.top.aspectRatio;
   const expected = {
-    section1: { x: frame.x, y: frame.y, width: halfWidth, height: coverHeight },
+    section1: { x: frame.x, y: frame.y, width: stackWidth, height: coverHeight },
     section2: {
       x: frame.x,
       y: frame.y + coverHeight,
-      width: halfWidth,
-      height: Math.max(0, frame.height - coverHeight),
+      width: stackWidth,
+      height: frame.height - coverHeight,
     },
-    section3: { x: frame.x + halfWidth, y: frame.y, width: halfWidth, height: frame.height },
+    section3: {
+      x: frame.x + stackWidth,
+      y: frame.y,
+      width: frame.width - stackWidth,
+      height: frame.height,
+    },
   };
-  const placements = bodyConfig.children.find((child) => child.workspaceId === 'workspace1')
-    .titleScreen.sections;
-  const palette = placements.flatMap((placement) =>
-    placement.stack ? [placement.stack.top, placement.stack.remainder] : [placement],
-  );
+  const palette = [stack.top, stack.remainder, columnSplit.fill];
   for (const { id, rect, color, empty } of sections) {
     const { background } = palette.find((section) => section.id === id);
     assert.equal(empty, true);
@@ -324,24 +334,6 @@ const measureTitle = async (name) => {
         `${name}: ${id} ${axis} ${rect[axis]}, expected ${target}`,
       );
     }
-  }
-  if (coverHeight > frame.height + 1) {
-    const scroll = await surface.evaluate((node) => {
-      const top = node.querySelector('[data-title-section="section1"]');
-      const column = top.parentElement;
-      const right = node.querySelector('[data-title-section="section3"]');
-      const before = right.getBoundingClientRect().top;
-      column.scrollTop = column.scrollHeight;
-      const result = {
-        offset: column.scrollTop,
-        bottom: top.getBoundingClientRect().bottom,
-        rightShift: right.getBoundingClientRect().top - before,
-      };
-      column.scrollTop = 0;
-      return result;
-    });
-    assert.ok(scroll.offset > 0 && Math.abs(scroll.bottom - (frame.y + frame.height)) <= 1);
-    assert.equal(scroll.rightShift, 0);
   }
   assert.equal(await workspace.locator('[data-workspace-region], [data-thumbnail]').count(), 0);
   titleMeasurements.push({ name, frame, sections });

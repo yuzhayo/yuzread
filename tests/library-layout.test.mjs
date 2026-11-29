@@ -367,10 +367,16 @@ test('title sections match the three local children with valid, nonoverlapping c
   const registry = discoverTitleSections(modules);
   const config = library.areas.find((item) => item.id === 'libraryBody').children[0].titleScreen;
   assert.equal(isTitleScreenConfig(config, registry), true);
-  const [left, right] = config.sections;
-  assert.deepEqual(left.bounds, { x: 0, y: 0, width: 50, height: 100 });
-  assert.deepEqual(right.bounds, { x: 50, y: 0, width: 50, height: 100 });
-  const { top, remainder } = left.stack;
+  const [layout] = config.sections;
+  assert.deepEqual(layout.bounds, { x: 0, y: 0, width: 100, height: 100 });
+  const { top, remainder } = layout.stack;
+  const {
+    fill: right,
+    preferredWidthPx,
+    maxWidthPercent,
+    minRemainderPercent,
+  } = layout.columnSplit;
+  assert.deepEqual([preferredWidthPx, maxWidthPercent, minRemainderPercent], [358, 75, 10]);
   assert.equal(top.aspectRatio, 3 / 4);
   assert.deepEqual([top.id, remainder.id, right.id], ['section1', 'section2', 'section3']);
   assert.equal(new Set([top.background, remainder.background, right.background]).size, 3);
@@ -388,8 +394,12 @@ test('title sections match the three local children with valid, nonoverlapping c
     (c) => c.sections.pop(),
     (c) => (c.sections[0].stack.remainder.id = 'section3'),
     (c) => delete c.sections[0].stack.remainder,
-    (c) => c.sections[1].bounds.x--,
-    (c) => c.sections[1].bounds.width++,
+    (c) => c.sections.push({ ...right, bounds: layout.bounds }),
+    (c) => c.sections[0].bounds.width++,
+    (c) => (c.sections[0].columnSplit.preferredWidthPx = 0),
+    (c) => (c.sections[0].columnSplit.maxWidthPercent = 101),
+    (c) => (c.sections[0].columnSplit.minRemainderPercent = 0),
+    (c) => delete c.sections[0].columnSplit.fill,
     (c) => (c.sections[0].stack.top.background = 'no-color'),
   ]) {
     const invalid = structuredClone(config);
