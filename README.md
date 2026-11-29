@@ -427,3 +427,13 @@ Workspaces contain only their labels; catalog behavior remains unimplemented.
 **Why:** This lets the 3:4 cover grow to 80% of the height before only Section 3 gets wider.
 
 **Result:** Code checks passed. In a 760 px-high portable workspace, Section 2 measured 152 px at its minimum.
+
+## 2026-11-29 11:53 +07:00 - Inset cover in Library title Section 1
+
+**Summary:** Section 1 displays the shared 3:4 thumbnail, centered with a narrow purple margin.
+
+**Done:** The title view supplies the same thumbnail part as browse. Section 1 fits it inside a 1.5% inset on all four sides and supplies no click action.
+
+**Why:** The cover should occupy the marked area without changing the outer section layout.
+
+**Result:** Code checks passed. A focused portable check measured a 347.25 × 463 cover in a 358 × 477.33 section and confirmed all four gaps. Screenshot: `.runtime/library-title-cover-20261129-114943/title.png`.

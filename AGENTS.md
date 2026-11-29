@@ -6,13 +6,13 @@ must not have to retell the project history to each agent.
 
 ## Workspace checkpoint
 
-- **Last documentation update:** 2026-11-29 11:26 +07:00
-- **Documented implementation HEAD:** `3124fae57cd52c78530909e01a8dca5d856a0ce2`
-- **Commit time:** 2026-11-29T11:26:46+07:00
-- **Commit subject:** `fix: lower the Library title lower-section minimum to 20 percent`
+- **Last documentation update:** 2026-11-29 11:53 +07:00
+- **Documented implementation HEAD:** `deb2fb5bd5198ecf270875af7b51b906c4e01762`
+- **Commit time:** 2026-11-29T11:53:11+07:00
+- **Commit subject:** `feat: show the inset cover thumbnail in title section one`
 - **Branch/upstream:** `main` → `origin/main`
-- **Previous baseline:** `c0efcb2` (docs) / `66a96b3` (previous implementation)
-- **Relationship:** the Library title screen reserves at least 20% of its height for Section 2.
+- **Previous baseline:** `fee0ea0` (docs) / `3124fae` (previous implementation)
+- **Relationship:** the Library title screen shows the shared cover inside Section 1.
 
 Required preflight:
 
@@ -319,15 +319,21 @@ the **Current unfinished work** section below.
   of the workspace height. Section 2 fills the rest, with a 20% minimum. At a
   fixed height, further widening grows only Section 3. Library declares these
   percentages in `columnSplit` and has no fixed pixel cap.
-- The thumbnail keeps one fixed 3:4 shape at every window size. The `thumbnail` part
+- Section 1 places a display-only `Thumbnail` in a centered box inset by 1.5% of
+  the section on each side (`insetPercent`). It reuses the browse cover's appearance
+  and 3:4 ratio with `fit="contain"`. The inset does not affect section boundaries.
+- The browse thumbnail keeps one fixed 3:4 shape at every window size. The `thumbnail` part
   declares `{ "width": 30, "height": 40 }`, and that pair is both the size cap and
   the shape: the component renders `width: min(30cqw, 30cqh)` with
   `aspectRatio: 30 / 40` and `height: auto`, so the box shrinks with the body band
   but never stretches. The declared pair must stay a 3:4 ratio; the unit suite
   asserts it. The body band is a size container, so `cqw`/`cqh` measure the body,
   not the window.
-- No folder picker, catalog scan, covers, search, groups or Reader handoff has
+- No folder picker, catalog scan, cover artwork loading, search, groups or Reader handoff has
   been added. Reader and Downloader remain separate applications.
+- Section 1 cover: `check:code` passed. At 358 × 477.33 the packaged section contained a
+  passive 347.25 × 463 thumbnail, with 1.5% gaps on all four sides. Screenshot, geometry
+  and matching persistent-file hashes: `.runtime/library-title-cover-20261129-114943/`.
 - Sidebar home navigation: `check:code` and a focused packaged Library check passed.
   It covered reselection from TitleScreen, preserving the already-open browse view,
   and direct navigation to Workspace 2 and back. Evidence and the seven matching
@@ -404,7 +410,7 @@ still uses `portable/Yuzread/data/reader/`.
 - A physical outside-window wheel gesture in the portable product is still the
   operator's confirmation step; the automated check covers the helper-to-reader
   direction contract, not the physical mouse.
-- Library title-section content and catalog/business behavior have not been defined.
+- Sections 2 and 3 remain empty. Cover artwork and catalog/business behavior have not been defined.
   The sidebar provides the return to the workspace. Workspaces 2 and 3 remain empty apart from their headings.
 - Downloader acquisition/business behavior is not implemented.
 - Downloader-to-Library completed-file layout and Library-to-Reader handoff require
@@ -508,7 +514,7 @@ C:\Apps\yuzread\
 │   │   │   ├── screen\
 │   │   │   │   ├── TitleScreen.tsx        Discover, validate and place the configured sections.
 │   │   │   │   └── title-screen\
-│   │   │   │       ├── TitleScreenSection1.tsx Upper-left placeholder child.
+│   │   │   │       ├── TitleScreenSection1.tsx Center the display-only cover inside its inset.
 │   │   │   │       ├── TitleScreenSection2.tsx Lower-left placeholder child.
 │   │   │   │       └── TitleScreenSection3.tsx Full-height right placeholder child.
 │   │   │   ├── Thumbnail.tsx              Fixed-shape cover, optionally an accessible button.
