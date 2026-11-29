@@ -387,3 +387,13 @@ Workspaces contain only their labels; catalog behavior remains unimplemented.
 **Why:** The cover's width should determine its height when the workspace changes size.
 
 **Result:** Code checks passed. In one 716 × 760 portable workspace, the left sections measured 358 × 477.33 and 358 × 282.67. All seven persistent files kept their hashes. Evidence: `.runtime/library-title-ratio-preservation-20261129-102616/`.
+
+## 2026-11-29 11:00 +07:00 - Clamp the title screen's left column
+
+**Summary:** Widening Library from its normal size gives the added width to Section 3. The 3:4 cover and the section beneath it stay in place.
+
+**Done:** Set a 358 px preferred width in Library config. On narrow or short windows the left stack shrinks to keep both neighboring sections visible. Section 2 receives the height below the cover.
+
+**Why:** The previous live 50/50 split made the cover grow taller during a horizontal resize and could squeeze Section 2 out of view.
+
+**Result:** Code checks passed. A single portable resize check measured the full 200 px increase in Section 3; Section 2 stayed 282.67 px high and retained 50 px when the window was shortened to 500 px. All seven persistent files kept their hashes. Evidence: `.runtime/library-title-clamp-20261129-105419/`.

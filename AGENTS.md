@@ -6,14 +6,14 @@ must not have to retell the project history to each agent.
 
 ## Workspace checkpoint
 
-- **Last documentation update:** 2026-11-29 10:29 +07:00
-- **Documented implementation HEAD:** `91929cda07f57857cb5fc60a6a2bc76c306dd54f`
-- **Commit time:** 2026-11-29T10:29:01+07:00
-- **Commit subject:** `fix: size the first title section from its half-width column`
+- **Last documentation update:** 2026-11-29 11:00 +07:00
+- **Documented implementation HEAD:** `03182fb6aee919999dc8a007014550520c0708ac`
+- **Commit time:** 2026-11-29T11:00:11+07:00
+- **Commit subject:** `fix: keep Library title cover width steady as the window widens`
 - **Branch/upstream:** `main` → `origin/main`
-- **Previous baseline:** `f888a90` (docs) / `755b183` (previous implementation)
-- **Relationship:** the thumbnail-activated TitleScreen now sizes its upper-left
-  section from its width; the lower-left section fills the remaining height.
+- **Previous baseline:** `689c71d` (docs) / `91929cd` (previous implementation)
+- **Relationship:** TitleScreen keeps the left stack at its normal width when space
+  permits; the right-hand section fills the rest of the window.
 
 Required preflight:
 
@@ -312,10 +312,11 @@ the **Current unfinished work** section below.
   switching to another workspace and returning to Library starts a fresh browse view.
 - `screen/shared/components/screen/TitleScreen.tsx` discovers its local section
   children. `screen/library/config.json` declares their IDs, colors and placement.
-  The left column is 50% of the available width. Section 1 fills that width and
-  has a 3:4 aspect ratio (height = width × 4/3). Section 2 starts directly below
-  it and fills the remaining height. If none remains, Section 2 shrinks to zero
-  and the left column can scroll. Section 3 fills the full-height right half.
+  The left column's preferred width is 358 px (half the standard 716 px workspace).
+  Section 1 keeps a 3:4 ratio and Section 2 fills the remaining height beneath it.
+  On constrained windows the stack narrows to leave at least 10% of the height
+  for Section 2 and 25% of the width for Section 3. At normal width and wider,
+  only Section 3 stretches horizontally. The limits live in `columnSplit`.
 - The thumbnail keeps one fixed 3:4 shape at every window size. The `thumbnail` part
   declares `{ "width": 30, "height": 40 }`, and that pair is both the size cap and
   the shape: the component renders `width: min(30cqw, 30cqh)` with
@@ -325,10 +326,11 @@ the **Current unfinished work** section below.
   not the window.
 - No folder picker, catalog scan, covers, search, groups or Reader handoff has
   been added. Reader and Downloader remain separate applications.
-- For the width-driven ratio, `check:code` passed. One rebuilt portable window
-  measured Section 1 at 358 × 477.33, Section 2 at 358 × 282.67 and Section 3 at
-  358 × 760. Geometry, screenshot and seven matching persistent-file hashes:
-  `.runtime/library-title-ratio-preservation-20261129-102616/`.
+- For the clamped title layout, `check:code` passed. In one rebuilt portable window,
+  adding 200 px to the width grew Section 3 from 358 to 558 px. Section 1 stayed
+  358 × 477.33 and Section 2 stayed 282.67 px high. At 500 px window height,
+  Section 2 retained 50 px. Measurements, screenshot and seven matching persistent-file
+  hashes: `.runtime/library-title-clamp-20261129-105419/`.
 - Previous dashboard baseline (`755b183`): `check:code` passed (94 production files), 93/93 unit tests,
   three-window isolation proof and 4/4 post-build portable-package checks passed.
   Development and portable Library proofs cover the caption and restored bounds,
