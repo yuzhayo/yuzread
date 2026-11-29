@@ -6,13 +6,13 @@ must not have to retell the project history to each agent.
 
 ## Workspace checkpoint
 
-- **Last documentation update:** 2026-11-29 15:58 +07:00
-- **Documented implementation HEAD:** `4dbcbe96887e409ad5032ff9e0afc73e225a6939`
-- **Commit time:** 2026-11-29T15:58:56+07:00
-- **Commit subject:** `feat: add session thumbnail grid controls, Auto Fill and live preview`
+- **Last documentation update:** 2026-11-29 16:04 +07:00
+- **Documented implementation HEAD:** `0b4baa49814632b4fcfc2978bf167940e14a933a`
+- **Commit time:** 2026-11-29T16:04:44+07:00
+- **Commit subject:** `fix: align thumbnail grid controls with Auto Fill`
 - **Branch/upstream:** `main` → `origin/main`
-- **Previous baseline:** `a024305` (docs) / `a241f86` (previous implementation)
-- **Relationship:** The Grid Thumbnail settings card controls the browse grid and displays its scaled live preview.
+- **Previous baseline:** `952f3a4` (docs) / `4dbcbe9` (previous implementation)
+- **Relationship:** Each Grid Thumbnail count row divides the width of Auto Fill into three equal controls.
 
 Required preflight:
 
@@ -316,7 +316,9 @@ the **Current unfinished work** section below.
 - `Setting` uses `WorkspaceFrame` directly. `Workspace 3` is its accessible region name only.
   Its initially collapsed `Grid Thumbnail` card begins 12% down the workspace with 1.5% insets
   on each side. The left half contains horizontal/vertical count controls and the Auto Fill
-  toggle. The right half scales the whole browse body, including padding and unused space,
+  toggle. Each label sits above its minus/value/plus row. The three cells share the available
+  width equally with the configured gaps and align to the two edges of Auto Fill. The right
+  half scales the whole browse body, including padding and unused space,
   from the same layout snapshot. The preview is available before first visiting Library.
   `screen/library/config.json` owns the labels, limits and visual parts.
 - The Library card header uses `paddingY: 1` (1% of workspace height above and below

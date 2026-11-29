@@ -517,3 +517,13 @@ Workspaces contain only their labels; catalog behavior remains unimplemented.
 **Why:** The operator can see the actual grid while adjusting it, including on first launch before visiting Library.
 
 **Result:** Code checks, geometry and configuration tests, and focused portable verification passed. At the captured launch size the grid seeded at 4 × 2; the 5 × 3 manual preview matched browse. After a resize and sidebar drag Auto Fill showed 2 × 2; turning it off restored 5 × 3. Screenshots: `.runtime/grid-preview-1795942688345-portable/`.
+
+## 2026-11-29 16:04 +07:00 - Full-width thumbnail grid controls
+
+**Summary:** The Horizontal and Vertical controls each span the same width as Auto Fill.
+
+**Done:** Placed each label above a row with equal-width minus, value and plus cells.
+
+**Why:** Use the available settings width and align both rows to the button below.
+
+**Result:** Code checks passed. Portable verification confirmed equal cell widths and gaps and matching outer edges at launch and minimum window sizes. Screenshot: `.runtime/grid-preview-1795943062314-portable/setting.png`.
