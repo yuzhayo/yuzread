@@ -1,6 +1,8 @@
 import type {
   LibraryCollectionCommand,
   LibraryCollectionResult,
+  LibraryTitleRequest,
+  LibraryTitleResult,
   Result,
 } from '../../../ShellHost.js';
 import {
@@ -25,6 +27,8 @@ function snapshot(v: unknown): v is LibraryCollectionResult | null {
     v.ok === true &&
     isObject(c) &&
     c.version === 1 &&
+    (c.catalog === undefined ||
+      (isObject(c.catalog) && typeof c.catalog.root === 'string' && ordinal(c.catalog.revision))) &&
     ordinal(c.revision) &&
     typeof c.folder === 'string' &&
     Array.isArray(c.groups) &&
@@ -46,6 +50,7 @@ function command(v: unknown): v is LibraryCollectionCommand {
   if (!isObject(v)) return false;
   switch (v.action) {
     case 'chooseFolder':
+    case 'scan':
       return true;
     case 'addGroup':
       return typeof v.name === 'string';
@@ -64,6 +69,35 @@ function command(v: unknown): v is LibraryCollectionCommand {
 export function createLibraryCollectionPorts(initial: LibraryCollectionResult | null = null) {
   return {
     collection: createState(contract('library.collection', snapshot), initial),
+    readTitle: createRequest(
+      contract(
+        'library.title.request',
+        (v: unknown): v is LibraryTitleRequest =>
+          isObject(v) &&
+          typeof v.titleId === 'string' &&
+          /^[\w.-]{1,128}$/.test(v.titleId) &&
+          ordinal(v.revision) &&
+          (v.kind === 'cover' || v.kind === 'chapters' || v.kind === 'releaseChapters'),
+      ),
+      contract(
+        'library.title.result',
+        (v: unknown): v is LibraryTitleResult =>
+          isObject(v) &&
+          (v.ok === false
+            ? typeof v.error === 'string'
+            : v.ok === true &&
+              typeof v.titleId === 'string' &&
+              ordinal(v.revision) &&
+              (v.kind === 'releaseChapters' ||
+                (v.kind === 'cover' &&
+                  (v.image === null ||
+                    (typeof v.image === 'string' &&
+                      v.image.length <= 350000 &&
+                      /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(v.image)))) ||
+                (v.kind === 'chapters' && strings(v.chapters) && v.chapters.length <= 10000))),
+      ),
+      { ok: false, error: 'Library title is unavailable' },
+    ),
     changeCollection: createRequest(
       contract('library.collection.command', command),
       contract(
@@ -78,4 +112,5 @@ export function createLibraryCollectionPorts(initial: LibraryCollectionResult | 
 export type LibraryCollectionPorts = ReturnType<typeof createLibraryCollectionPorts>;
 export const hasCollectionPorts = (v: unknown): v is LibraryCollectionPorts =>
   hasStatePort(v, 'collection', 'library.collection') &&
-  hasRequestPort(v, 'changeCollection', 'library.collection.command', 'ui.result');
+  hasRequestPort(v, 'changeCollection', 'library.collection.command', 'ui.result') &&
+  hasRequestPort(v, 'readTitle', 'library.title.request', 'library.title.result');

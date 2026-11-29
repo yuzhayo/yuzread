@@ -19,7 +19,7 @@ import type { GridPorts } from '../shared/components/ThumbnailGridContract.ts';
 import { useThumbnailGrid } from './workspace1/LibraryBodyWorkspace1Grid.ts';
 import type { GridOwnerInput } from './workspace1/LibraryBodyWorkspace1Grid.ts';
 import { discoverWorkspaceRegions } from './workspace1/LibraryBodyWorkspace1Regions.ts';
-import { useWorkspaceBrowse } from './workspace1/LibraryBodyWorkspace1Browse.ts';
+import { useWorkspaceBrowse, previewWindow } from './workspace1/LibraryBodyWorkspace1Browse.ts';
 import type {
   LibraryBodyWorkspace1Region,
   LibraryBodyWorkspace1RegionConfig,
@@ -127,11 +127,13 @@ export default function LibraryBodyWorkspace1({
     result,
     grid ? grid.columns * grid.rows : 0,
     titlePlaceholder(config.titleScreen),
+    input.changeCollection.request,
+    input.readTitle.request,
   );
-  const selectedIndex = browse.selected ? browse.visible.indexOf(browse.selected) : -1;
+  const { count, selectedIndex } = previewWindow(browse, grid);
   useLayoutEffect(
-    () => input.publishPreview({ count: browse.visible.length, selectedIndex }),
-    [input.publishPreview, browse.visible.length, selectedIndex],
+    () => input.publishPreview({ count, selectedIndex }),
+    [input.publishPreview, count, selectedIndex],
   );
   const { size } = config.parts.body;
   return (
@@ -188,6 +190,7 @@ export const child = defineChild(
     registerGridCommand: ports.gridCommand.register,
     collection: ports.collection,
     changeCollection: ports.changeCollection,
+    readTitle: ports.readTitle,
     publishPreview: ports.gridPreview.publish,
   }),
 );

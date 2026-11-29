@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { createLibraryCollectionState } from '../electron-built/library/LibraryCollectionState.cjs';
+import { catalogFixture } from './library-catalog-fixture.mjs';
+import sharp from 'sharp';
+import { execFileSync } from 'node:child_process';
 
 test('Library preserves independent memberships, IDs and folder through failures, edits and restart', async () => {
   const scratch = path.resolve('.agents-temp');
@@ -59,4 +62,165 @@ test('Library preserves independent memberships, IDs and folder through failures
   } finally {
     await fs.rm(dir, { recursive: true, force: true });
   }
+});
+
+test('first scan preserves legacy bytes; rescans bind folders, not slots, across roots and restarts', async (t) => {
+  const base = path.resolve('.agents-temp');
+  await fs.mkdir(base, { recursive: true });
+  const dir = await fs.mkdtemp(path.join(base, 'catalog-'));
+  t.after(() => fs.rm(dir, { recursive: true, force: true }));
+  const { root, archive, pages } = await catalogFixture(dir);
+  const file = path.join(dir, 'library-collection.json');
+  const legacy = {
+    version: 1,
+    revision: 4,
+    folder: root,
+    groups: [
+      { id: 'g', name: 'A' },
+      { id: 'h', name: 'B' },
+    ],
+    titles: [
+      { id: 'unbound', name: 'Manga 1', addedOrder: 0, groupIds: ['g', 'h'] },
+      { id: 'demo', addedOrder: 1, groupIds: [] },
+    ],
+  };
+  const original = JSON.stringify(legacy, null, 2);
+  await fs.writeFile(file, original);
+  let store = await createLibraryCollectionState(dir, 513);
+  const scan = () => store.change({ action: 'scan' });
+  const pick = (folder) => store.change({ action: 'chooseFolder' }, async () => folder);
+  const snap = () => store.snapshot().collection;
+  assert.deepEqual(snap(), legacy);
+  const backup = path.join(dir, 'library-collection.v1-4.json');
+  await fs.writeFile(backup, 'do not overwrite');
+  assert.equal((await scan()).ok, false);
+  assert.equal(await fs.readFile(file, 'utf8'), original);
+  assert.equal(await fs.readFile(backup, 'utf8'), 'do not overwrite');
+  await fs.unlink(backup);
+  const nested = path.join(root, 'nested', 'sub');
+  await fs.mkdir(nested, { recursive: true });
+  await fs.copyFile(archive, path.join(nested, 'ignored.cbz'));
+  await fs.writeFile(path.join(root, 'nested', 'bad.cbz'), 'not a zip');
+  assert.ok((await scan()).ok);
+  assert.equal(await fs.readFile(backup, 'utf8'), original);
+  const [a, b] = snap().titles;
+  assert.deepEqual(
+    snap().titles.map((x) => x.name),
+    ['Manga 1', 'Manga 2'],
+  );
+  assert.notEqual(a.id, 'unbound');
+  assert.deepEqual(a.groupIds, []);
+  assert.deepEqual(
+    JSON.parse(await fs.readFile(file, 'utf8')).titles.find((x) => x.id === 'unbound'),
+    legacy.titles[0],
+  );
+  const read = (titleId, kind) =>
+    store.readTitle({ titleId, kind, revision: snap().catalog.revision });
+  assert.deepEqual((await read(a.id, 'chapters')).chapters, ['Chapter 2', 'Chapter 10']);
+  const pixel = async (id) => {
+    const { image } = await read(id, 'cover');
+    return [
+      ...(
+        await sharp(Buffer.from(image.split(',')[1], 'base64'))
+          .raw()
+          .toBuffer()
+      ).subarray(0, 3),
+    ];
+  };
+  assert.ok((await pixel(a.id))[0] > 240);
+  assert.ok((await pixel(b.id))[2] > 240);
+  const art = path.join(root, 'Manga 1', 'cover.png');
+  await fs.copyFile(path.join(pages, '2.png'), art);
+  assert.ok((await pixel(a.id))[2] > 240);
+  await fs.writeFile(art, 'invalid');
+  await fs.copyFile(path.join(pages, '10.png'), path.join(root, 'Manga 1', 'cover.jpg'));
+  assert.ok((await pixel(a.id))[0] > 240);
+  assert.equal((await read('../outside', 'chapters')).ok, false);
+  const interrupted = read(a.id, 'chapters');
+  assert.equal((await read(a.id, 'releaseChapters')).kind, 'releaseChapters');
+  assert.equal((await interrupted).ok, false);
+  assert.deepEqual((await read(b.id, 'chapters')).chapters, ['Chapter 2']);
+  const brokenPages = path.join(dir, 'broken-pages.zip');
+  await fs.writeFile(path.join(pages, 'invalid.png'), 'unreadable image');
+  execFileSync('tar.exe', ['-a', '-cf', brokenPages, '-C', pages, 'invalid.png']);
+  await fs.copyFile(brokenPages, path.join(root, 'Manga 2', 'Chapter 2.cbz'));
+  assert.equal((await read(b.id, 'cover')).image, null);
+  assert.deepEqual((await read(b.id, 'chapters')).chapters, ['Chapter 2']);
+  await store.change({ action: 'membership', titleId: a.id, groupId: 'g', included: true });
+  await fs.rename(path.join(root, 'Manga 1'), path.join(root, 'Renamed'));
+  await fs.copyFile(archive, path.join(root, 'Renamed', 'Chapter 3.cbz'));
+  await scan();
+  const renamed = snap().titles.find((t) => t.id === a.id);
+  assert.equal(renamed.name, 'Renamed');
+  assert.deepEqual(renamed.groupIds, ['g']);
+  assert.equal(renamed.addedOrder, a.addedOrder);
+  const other = path.join(dir, 'other');
+  await fs.mkdir(other);
+  await pick(other);
+  assert.equal(snap().catalog.root, root);
+  await scan();
+  assert.deepEqual(snap().titles, []);
+  await fs.mkdir(path.join(other, 'Renamed'));
+  await fs.copyFile(archive, path.join(other, 'Renamed', 'part.cbz'));
+  await scan();
+  assert.notEqual(snap().titles[0].id, a.id);
+  await pick(root);
+  await scan();
+  assert.deepEqual(
+    snap().titles.find((t) => t.id === a.id),
+    renamed,
+  );
+  await fs.rename(root, `${root}.offline`);
+  const last = snap();
+  assert.equal((await scan()).ok, false);
+  assert.deepEqual(snap(), last);
+  await store.close();
+  store = await createLibraryCollectionState(dir, 513);
+  assert.deepEqual(snap(), last);
+  await fs.rename(`${root}.offline`, root);
+  await fs.rename(path.join(root, 'Manga 2'), path.join(dir, 'held'));
+  await scan();
+  assert.ok(!snap().titles.some((t) => t.id === b.id));
+  await fs.rename(path.join(dir, 'held'), path.join(root, 'Manga 2'));
+  await scan();
+  assert.ok(snap().titles.some((t) => t.id === b.id));
+  await store.close();
+});
+
+test('superseded scan A→B→A cannot commit and simultaneous membership changes survive', async (t) => {
+  const base = path.resolve('.agents-temp');
+  await fs.mkdir(base, { recursive: true });
+  const dir = await fs.mkdtemp(path.join(base, 'scan-race-'));
+  t.after(() => fs.rm(dir, { recursive: true, force: true }));
+  let gate = Promise.withResolvers(),
+    calls = 0;
+  const store = await createLibraryCollectionState(dir, 1, undefined, async () => {
+    calls++;
+    return gate.promise;
+  });
+  const pick = (folder) => store.change({ action: 'chooseFolder' }, async () => folder);
+  await pick(dir);
+  const stale = store.change({ action: 'scan' });
+  const duplicate = store.change({ action: 'scan' });
+  await pick(path.join(dir, 'B'));
+  await pick(dir);
+  gate.resolve([]);
+  assert.equal((await stale).ok, false);
+  assert.equal((await duplicate).ok, false);
+  assert.equal(calls, 1);
+  gate = Promise.withResolvers();
+  const pending = store.change({ action: 'scan' });
+  await store.change({ action: 'addGroup', name: 'Kept' });
+  const state = store.snapshot().collection;
+  await store.change({
+    action: 'membership',
+    titleId: state.titles[0].id,
+    groupId: state.groups[0].id,
+    included: true,
+  });
+  gate.resolve([]);
+  assert.ok((await pending).ok);
+  const disk = JSON.parse(await fs.readFile(path.join(dir, 'library-collection.json'), 'utf8'));
+  assert.deepEqual(disk.titles[0].groupIds, [state.groups[0].id]);
+  await store.close();
 });

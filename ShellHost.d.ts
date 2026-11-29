@@ -75,6 +75,7 @@ export interface LibraryTitleRecord {
 }
 export interface LibraryCollection {
   version: 1;
+  catalog?: { root: string; revision: number };
   revision: number;
   folder: string;
   groups: { id: string; name: string }[];
@@ -82,10 +83,23 @@ export interface LibraryCollection {
 }
 export type LibraryCollectionCommand =
   | { action: 'chooseFolder' }
+  | { action: 'scan' }
   | { action: 'addGroup'; name: string }
   | { action: 'removeGroup'; groupId: string }
   | { action: 'membership'; titleId: string; groupId: string; included: boolean };
 export type LibraryCollectionResult = { ok: true; collection: LibraryCollection } | Failure;
+export interface LibraryTitleRequest {
+  titleId: string;
+  revision: number;
+  kind: 'chapters' | 'cover' | 'releaseChapters';
+}
+export type LibraryTitleResult =
+  | Failure
+  | ({ ok: true; titleId: string; revision: number } & (
+      | { kind: 'chapters'; chapters: string[] }
+      | { kind: 'cover'; image: string | null }
+      | { kind: 'releaseChapters' }
+    ));
 export interface LibraryAppearanceRole {
   id: string;
   area: string;
@@ -252,6 +266,7 @@ export interface InvokeChannels {
   'shell:diagnostics': { args: [records: DiagnosticRecord[]]; result: Result };
   'shell:startup-error': { args: [message: string]; result: Result };
   'library:layout': { args: [layout: LibraryLayoutSnapshot]; result: Result };
+  'library:title': { args: [request: LibraryTitleRequest]; result: LibraryTitleResult };
   'library:collection': {
     args: [command: LibraryCollectionCommand];
     result: LibraryCollectionResult;
@@ -297,6 +312,7 @@ export interface ShellHost {
     setAppearance(change: LibraryAppearanceChange): Promise<LibraryAppearanceResult>;
     setLayout(layout: LibraryLayoutSnapshot): Promise<Result>;
     changeCollection(command: LibraryCollectionCommand): Promise<LibraryCollectionResult>;
+    readTitle(request: LibraryTitleRequest): Promise<LibraryTitleResult>;
   };
   reader: {
     open(options: ReaderOpenOptions): Promise<ReaderOpenResult>;

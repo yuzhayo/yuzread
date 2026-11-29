@@ -6,6 +6,7 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { _electron } from 'playwright-core';
 import { verifyLibraryStartup } from './library-startup.mjs';
+import { catalogFixture } from './library-catalog-fixture.mjs';
 
 const root = path.resolve(fileURLToPath(new URL('../', import.meta.url)));
 const portable = process.argv.includes('--portable'),
@@ -100,8 +101,9 @@ async function checkEditorWidths(narrow) {
   else assert.equal(save.y, field.y);
 }
 async function verifyCollection() {
+  const fixture = await catalogFixture(scratch, 36);
   await btn('PATH').click();
-  for (const choice of [scratch, null]) {
+  for (const choice of [fixture.root, null]) {
     await btn('Browse…').click();
     await promisify(execFile)(
       'powershell.exe',
@@ -121,7 +123,7 @@ async function verifyCollection() {
         document.querySelector('input[aria-label="Library folder"]').value === folder &&
         !document.querySelector('[data-setting-section="path"] [data-setting-section-body] button')
           .disabled,
-      scratch,
+      fixture.root,
     );
   }
   await btn('GROUP').click();
@@ -139,7 +141,7 @@ async function verifyCollection() {
   await draft.press('Escape');
   await capture('settings');
   await btn('LIBRARY').click();
-  const sort = page.getByRole('combobox', { name: 'SORT' });
+  let sort = page.getByRole('combobox', { name: 'SORT' });
   await sort.press('Alt+ArrowDown');
   await page.waitForFunction(() =>
     document.querySelector('select[aria-label="SORT"]').matches(':open'),
@@ -199,10 +201,99 @@ async function verifyCollection() {
   app = undefined;
   await launch();
   await btn('PATH').click();
-  assert.equal(await page.getByRole('textbox', { name: 'Library folder' }).inputValue(), scratch);
+  assert.equal(
+    await page.getByRole('textbox', { name: 'Library folder' }).inputValue(),
+    fixture.root,
+  );
   await btn('LIBRARY').click();
   await filter('Reading');
   assert.deepEqual(await ids(), ['cedar']);
+  await filter('All titles');
+  await btn('SETTING').click();
+  await btn('GROUP').click();
+  await add('Keep');
+  await btn('LIBRARY').click();
+  sort = page.getByRole('combobox', { name: 'SORT' });
+  await btn('REFRESH/SCAN').click();
+  await sort.selectOption('ascending');
+  let grid = page.locator('#workspace1 [data-thumbnail-grid]');
+  const book = (name) =>
+    grid
+      .locator('button')
+      .filter({ has: page.locator('img') })
+      .and(page.getByRole('button', { name: new RegExp(`: ${name}$`) }));
+  await book('Manga 1').waitFor();
+  await book('Manga 1').press('Space');
+  const titleOutput = page.locator('output[aria-label="Selected title"]');
+  assert.equal(await titleOutput.innerText(), 'Manga 1');
+  await book('Manga 1').click();
+  await new Promise((resolve) => setTimeout(resolve, 1100));
+  await book('Manga 1').click();
+  assert.equal(await page.locator('[data-title-section]').count(), 0);
+  await book('Manga 1').press('Enter');
+  const chapters = page.locator('[data-title-section="section3"] tbody td');
+  await page.getByRole('cell', { name: 'Chapter 10', exact: true }).waitFor();
+  assert.deepEqual(await chapters.allTextContents(), ['Chapter 2', 'Chapter 10']);
+  await page.getByRole('columnheader').getByRole('button').click();
+  await page.getByRole('columnheader').getByRole('button').click();
+  assert.deepEqual(await chapters.allTextContents(), ['Chapter 10', 'Chapter 2']);
+  await page.locator('[data-title-section="section1"] img').waitFor();
+  await capture('catalog-title-chapters');
+  await btn('Return to Library').click();
+  await grid.evaluate((el) => {
+    el.scrollTop = el.scrollHeight;
+  });
+  await book('Manga 36').waitFor();
+  const last = await book('Manga 36').locator('..').getAttribute('data-title-id');
+  await book('Manga 36').click();
+  assert.ok(
+    await book('Manga 36').evaluate(
+      (el) =>
+        getComputedStyle(el, '::after').boxShadow.includes('inset') &&
+        getComputedStyle(el, '::after').content !== 'none',
+    ),
+  );
+  await capture('catalog-last-viewport');
+  await sort.selectOption('descending');
+  assert.equal(await titleOutput.innerText(), 'Manga 36');
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(960, 780));
+  await page.waitForFunction(() => innerWidth === 960);
+  assert.equal(await titleOutput.innerText(), 'Manga 36');
+  await grid.evaluate((el) => {
+    el.scrollTop = 0;
+  });
+  await book('Manga 36').dblclick();
+  await page.getByRole('cell', { name: 'Chapter 2', exact: true }).waitFor();
+  assert.deepEqual(await chapters.allTextContents(), ['Chapter 2']);
+  await btn('Group').click();
+  const groups = page.getByRole('dialog', { name: 'Group', exact: true });
+  await check(groups, 'Reading', true);
+  await check(groups, 'Keep', true);
+  await groups.press('Escape');
+  await btn('Return to Library').click();
+  await filter('Reading');
+  assert.deepEqual(await ids(), [last]);
+  await app.close();
+  app = undefined;
+  await launch();
+  await btn('LIBRARY').click();
+  grid = page.locator('#workspace1 [data-thumbnail-grid]');
+  await filter('Keep');
+  assert.deepEqual(await ids(), [last]);
+  await filter('Reading');
+  assert.deepEqual(await ids(), [last]);
+  const cacheDir = portable
+    ? path.join(qa, 'library/cache/archive/library-covers')
+    : path.join(data, 'cover-cache');
+  await book('Manga 36').waitFor();
+  const generated = (await fs.readdir(cacheDir)).filter((n) => n.endsWith('.jpg')).length;
+  assert.ok(generated > 0 && generated < 36, 'only viewed covers are generated');
+  console.log({
+    catalogTitles: 36,
+    lastId: last,
+    naturalChapters: true,
+    coverCacheFiles: generated,
+  });
   console.log({
     verdict: 'PASS',
     sorts: 4,

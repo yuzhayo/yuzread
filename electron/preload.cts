@@ -88,6 +88,10 @@ const preloadCollectionResult = (
   const c = v.collection;
   return (
     c.version === 1 &&
+    (c.catalog === undefined ||
+      (preloadRecord(c.catalog) &&
+        typeof c.catalog.root === 'string' &&
+        preloadCount(c.catalog.revision))) &&
     preloadCount(c.revision) &&
     typeof c.folder === 'string' &&
     Array.isArray(c.groups) &&
@@ -105,6 +109,19 @@ const preloadCollectionResult = (
     )
   );
 };
+const preloadTitleResult = (v: unknown): v is import('../ShellHost.js').LibraryTitleResult =>
+  preloadFailure(v) ||
+  (preloadRecord(v) &&
+    v.ok === true &&
+    typeof v.titleId === 'string' &&
+    preloadCount(v.revision) &&
+    (v.kind === 'releaseChapters' ||
+      (v.kind === 'chapters' && preloadStrings(v.chapters) && v.chapters.length <= 10000) ||
+      (v.kind === 'cover' &&
+        (v.image === null ||
+          (typeof v.image === 'string' &&
+            v.image.length <= 350000 &&
+            /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(v.image))))));
 const preloadAppearanceValues = (v: unknown): v is Record<string, string | number> =>
   preloadRecord(v) &&
   Object.values(v).every(
@@ -333,6 +350,7 @@ const shellHost = {
       ),
     changeCollection: (command) =>
       preloadInvoke('library:collection', [command], preloadCollectionResult),
+    readTitle: (request) => preloadInvoke('library:title', [request], preloadTitleResult),
     setLayout: (layout) => preloadInvoke('library:layout', [layout], preloadResult),
   },
   reader: {

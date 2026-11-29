@@ -495,6 +495,7 @@ async function start() {
       host.reader.reserveRender(owner, bytes, limit),
     ),
     ports.saveReaderPreference.register(host.reader.setPreference),
+    ports.readTitle.register(host.library.readTitle),
     ports.changeCollection.register(async (command): Promise<Result> => {
       try {
         const reply = await host.library.changeCollection(command);

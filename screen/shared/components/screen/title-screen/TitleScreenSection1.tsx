@@ -3,7 +3,12 @@ import type { TitleSectionProps } from '../TitleScreen.tsx';
 
 export const sectionId = 'section1';
 
-export default function TitleScreenSection1({ section, thumbnail, onClose }: TitleSectionProps) {
+export default function TitleScreenSection1({
+  section,
+  thumbnail,
+  onClose,
+  image,
+}: TitleSectionProps) {
   if (!thumbnail) return null;
   return (
     <div
@@ -16,7 +21,7 @@ export default function TitleScreenSection1({ section, thumbnail, onClose }: Tit
       }}
     >
       <div style={{ position: 'relative' }}>
-        <Thumbnail part={thumbnail} fit="contain" />
+        <Thumbnail part={thumbnail} fit="contain" image={image} />
         {section.backLabel && onClose && (
           <button
             type="button"

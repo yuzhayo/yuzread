@@ -65,7 +65,12 @@ const action: LibraryBodyWorkspace1RegionDefinition = {
           empty={labels.empty}
           closeLabel={labels.close}
         />
-        <LibraryButton label={labels.scan} part={parts.titleButton} disabled />
+        <LibraryButton
+          label={browse.scanning ? 'Scanning…' : labels.scan}
+          part={parts.titleButton}
+          disabled={!browse.canScan || browse.scanning}
+          onClick={browse.scan}
+        />
         <Box
           component="label"
           sx={{

@@ -34,6 +34,9 @@ export function titlePlaceholder(config: TitleScreenConfig) {
 }
 interface TitleScreenContent {
   title: TitleScreenItem;
+  image?: string | undefined;
+  tableRows?: string[][] | undefined;
+  tableStatus?: string | undefined;
   thumbnail?: ResolvedPart;
   onClose?: () => void;
   headingPart?: ResolvedPart;

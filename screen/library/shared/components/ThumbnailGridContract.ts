@@ -19,6 +19,20 @@ export interface GridSnapshot extends GridSizing {
   autoFill: boolean;
 }
 export type GridCommand = 'addColumn' | 'removeColumn' | 'addRow' | 'removeRow' | 'toggleAuto';
+// Keep the unused space of a width-limited manual grid at the end of each viewport.
+export function browseWindow(grid: GridSnapshot, count: number, offset: number) {
+  const capacity = grid.columns * grid.rows,
+    stride = grid.coverHeight + grid.spacingPx;
+  const totalHeight = Math.max(1, Math.ceil(count / capacity)) * grid.height;
+  const top = Math.min(Math.max(0, offset), totalHeight - grid.height);
+  const page = Math.floor(top / grid.height),
+    local = top - page * grid.height;
+  const row = Math.min(grid.rows, Math.floor(local / stride));
+  const nextRows = Math.min(grid.rows, Math.max(0, Math.ceil((local - grid.spacingPx) / stride)));
+  const first = Math.min(count, page * capacity + row * grid.columns);
+  const end = Math.min(count, (page + 1) * capacity + nextRows * grid.columns);
+  return { first, end, top, totalHeight };
+}
 const count = (v: unknown, max: number): v is number => Number.isInteger(v) && finite(v, 1, max);
 export const isGridSizing = (v: unknown): v is GridSizing =>
   isObject(v) &&

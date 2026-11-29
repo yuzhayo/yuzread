@@ -3,6 +3,8 @@ import type {
   LibraryCollection,
   LibraryTitleRecord,
   LibraryCollectionCommand,
+  LibraryTitleRequest,
+  LibraryTitleResult,
   LibraryAppearanceData,
   LibraryAppearanceChange,
   Result,
@@ -80,6 +82,14 @@ export type BrowseLabels = Record<
 >;
 export interface LibraryBrowse {
   visible: readonly LibraryTitleRecord[];
+  catalogRevision: number | undefined;
+  readTitle(request: LibraryTitleRequest): Promise<LibraryTitleResult>;
+  scan(): void;
+  canScan: boolean;
+  scanning: boolean;
+  status: string;
+  scrollTop: number;
+  setScrollTop(value: number): void;
   groups: LibraryCollection['groups'];
   selected: LibraryTitleRecord | null;
   filter: string | null;

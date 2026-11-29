@@ -8,11 +8,13 @@ export default function Thumbnail({
   action,
   onSelect,
   selected,
+  image,
   fit = 'configured',
 }: {
   part: ResolvedPart;
   action?: { label: string; activate(): void };
   selected?: boolean;
+  image?: string | undefined;
   onSelect?(): void;
   fit?: 'configured' | 'contain';
 }) {
@@ -26,7 +28,38 @@ export default function Thumbnail({
     aspectRatio: `${width} / ${height}`,
     height: 'auto',
     flexShrink: 0,
+    position: 'relative' as const,
+    overflow: 'hidden',
+    padding: 0,
+    // Paint the configured inset selection ring above the artwork, including color overrides.
+    ...(image && selected
+      ? {
+          '&::after': {
+            content: '""',
+            position: 'absolute',
+            inset: 0,
+            pointerEvents: 'none',
+            borderRadius: 'inherit',
+            boxShadow: 'inherit',
+          },
+        }
+      : {}),
   };
+  const artwork = image ? (
+    <img
+      src={image}
+      alt=""
+      draggable={false}
+      style={{
+        position: 'absolute',
+        inset: 0,
+        width: '100%',
+        height: '100%',
+        objectFit: 'contain',
+        pointerEvents: 'none',
+      }}
+    />
+  ) : null;
   return action ? (
     <Box
       component="button"
@@ -45,8 +78,12 @@ export default function Thumbnail({
         }
       }}
       sx={{ ...sx, cursor: 'pointer' }}
-    />
+    >
+      {artwork}
+    </Box>
   ) : (
-    <Box aria-hidden="true" data-thumbnail data-selected={selected || undefined} sx={sx} />
+    <Box aria-hidden="true" data-thumbnail data-selected={selected || undefined} sx={sx}>
+      {artwork}
+    </Box>
   );
 }

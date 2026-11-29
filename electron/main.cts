@@ -66,6 +66,7 @@ const channels = [
   'shell:startup-error',
   'library:layout',
   'library:collection',
+  'library:title',
   'library:appearance',
   'reader:open',
   'reader:external-open',
@@ -196,6 +197,9 @@ else {
           ? await createLibraryCollectionState(
               app.getPath('userData'),
               libraryDemoCapacity(screenConfig),
+              portableStorage
+                ? path.join(portableStorage.readerCache, 'library-covers')
+                : undefined,
             )
           : undefined;
       const roles = application.id === 'library' ? loadLibraryAppearanceCatalog(root, config) : [];
@@ -300,6 +304,11 @@ else {
           collectionStore?.change(cmd, (folder) => chooseLibraryFolder(currentWindow, folder)) ?? {
             ok: false,
             error: 'Library collection is unavailable',
+          },
+        'library:title': (request: unknown) =>
+          collectionStore?.readTitle(request) ?? {
+            ok: false,
+            error: 'Library title is unavailable',
           },
         'library:layout': (value: unknown) =>
           currentLibraryLayout?.update(value) ?? {

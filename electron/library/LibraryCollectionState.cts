@@ -5,18 +5,44 @@ import type {
   LibraryCollection,
   LibraryCollectionResult,
   LibraryTitleRecord,
+  LibraryTitleResult,
 } from '../../ShellHost.js';
 import { errorText, isRecord } from '../WindowConfig.cjs';
+import { directName, scanFolders, titleFiles } from './collection/LibraryCollectionTitleFiles.cjs';
+import type { TitleFolder } from './collection/LibraryCollectionTitleFiles.cjs';
+import { createCoverCache } from './collection/LibraryCollectionCover.cjs';
+
+interface StoredTitle extends LibraryTitleRecord {
+  binding?: { root: string; identity: string; available: boolean };
+}
+interface StoredCollection extends Omit<LibraryCollection, 'version' | 'titles'> {
+  version: 1 | 2;
+  titles: StoredTitle[];
+}
+const sameRoot = (left: string, right: string) => path.relative(left, right) === '';
+function active(title: StoredTitle, state: StoredCollection) {
+  return state.catalog
+    ? !!title.binding?.available && sameRoot(title.binding.root, state.catalog.root)
+    : !title.binding;
+}
 
 const id = (v: unknown): v is string => typeof v === 'string' && /^[\w.-]{1,128}$/.test(v);
 const name = (v: unknown): v is string =>
   typeof v === 'string' && v.trim().length > 0 && v.length <= 256;
 const natural = (v: unknown): v is number =>
   typeof v === 'number' && Number.isSafeInteger(v) && v >= 0;
-function storedCollection(v: unknown): v is LibraryCollection {
+function storedCollection(v: unknown): v is StoredCollection {
   if (
     !isRecord(v) ||
-    v.version !== 1 ||
+    (v.version !== 1 && v.version !== 2) ||
+    (v.version === 1
+      ? v.catalog !== undefined
+      : !isRecord(v.catalog) ||
+        typeof v.catalog.root !== 'string' ||
+        !path.isAbsolute(v.catalog.root) ||
+        !natural(v.catalog.revision) ||
+        !natural(v.revision) ||
+        v.catalog.revision > v.revision) ||
     !natural(v.revision) ||
     typeof v.folder !== 'string' ||
     (v.folder && !path.isAbsolute(v.folder)) ||
@@ -46,6 +72,14 @@ function storedCollection(v: unknown): v is LibraryCollection {
       !id(title.id) ||
       titleIds.has(title.id) ||
       !natural(title.addedOrder) ||
+      (title.binding !== undefined &&
+        (v.version !== 2 ||
+          !directName(title.name) ||
+          !isRecord(title.binding) ||
+          typeof title.binding.root !== 'string' ||
+          !path.isAbsolute(title.binding.root) ||
+          typeof title.binding.identity !== 'string' ||
+          typeof title.binding.available !== 'boolean')) ||
       (title.name !== undefined && !name(title.name)) ||
       !Array.isArray(title.groupIds) ||
       !title.groupIds.every((g: unknown) => id(g) && groupIds.has(g)) ||
@@ -83,9 +117,9 @@ export function libraryDemoCapacity(config: unknown): number {
 }
 
 function changeGroups(
-  collection: LibraryCollection,
+  collection: StoredCollection,
   cmd: Record<string, unknown>,
-): LibraryCollection {
+): StoredCollection {
   if (cmd.action === 'addGroup') {
     const label = typeof cmd.name === 'string' ? cmd.name.trim() : '';
     if (!name(label)) throw new Error('Enter a group name of 1–256 characters.');
@@ -108,7 +142,7 @@ function changeGroups(
   if (cmd.action !== 'membership' || typeof cmd.included !== 'boolean')
     throw new Error('Invalid membership change.');
   const title = collection.titles.find((t) => t.id === cmd.titleId);
-  if (!title) throw new Error('Title not found.');
+  if (!title || !active(title, collection)) throw new Error('Title not found.');
   if (title.groupIds.includes(groupId) === cmd.included) return collection;
   const groupIds = cmd.included
     ? [...title.groupIds, groupId]
@@ -120,17 +154,113 @@ function changeGroups(
 }
 
 // Publish only after atomic replacement. Every command starts from the last committed state.
-export async function createLibraryCollectionState(directory: string, capacity: number) {
+function reconcile(state: StoredCollection, folders: TitleFolder[]): StoredCollection {
+  const root = state.folder;
+  const previous = state.titles.filter((t) => t.binding && sameRoot(t.binding.root, root));
+  const matches = new Map<string, StoredTitle[]>();
+  function key(identity: string, name: string) {
+    return identity ? `id:${identity}` : `name:${name.toLowerCase()}`;
+  }
+  for (const t of previous) {
+    if (!t.binding || !t.name || (!t.binding.identity && !t.binding.available)) continue;
+    const k = key(t.binding.identity, t.name);
+    const values = matches.get(k) ?? [];
+    values.push(t);
+    matches.set(k, values);
+  }
+  const seen = new Set<string>();
+  let nextOrder = state.titles.reduce((next, t) => Math.max(next, t.addedOrder + 1), 0);
+  const updated = folders.map(({ name, identity }): StoredTitle => {
+    const k = key(identity, name);
+    if (seen.has(k)) throw new Error('Ambiguous folder identity; previous catalog retained.');
+    seen.add(k);
+    const candidates = matches.get(k);
+    if (candidates && candidates.length > 1) throw new Error('Ambiguous saved folder identity.');
+    const existing = candidates?.[0];
+    return {
+      ...(existing ?? { id: randomUUID(), addedOrder: nextOrder++, groupIds: [] }),
+      name,
+      binding: { root, identity, available: true },
+    };
+  });
+  const found = new Set(updated.map((t) => t.id));
+  const retained = state.titles
+    .filter((t) => !found.has(t.id))
+    .map((t) =>
+      t.binding?.available && sameRoot(t.binding.root, root)
+        ? { ...t, binding: { ...t.binding, available: false } }
+        : t,
+    );
+  return {
+    ...state,
+    version: 2,
+    catalog: { root, revision: state.revision + 1 },
+    titles: [...retained, ...updated],
+  };
+}
+
+export async function createLibraryCollectionState(
+  directory: string,
+  capacity: number,
+  cacheDirectory = path.join(directory, 'cover-cache'),
+  enumerate = scanFolders,
+) {
   const file = path.join(directory, 'library-collection.json');
-  let current: LibraryCollectionResult;
-  const save = async (collection: LibraryCollection) => {
+  const covers = createCoverCache(cacheDirectory);
+  const verifiedArchives = new Set<string>();
+  let chapters: { titleId: string; revision: number; abort: AbortController } | undefined;
+  let current: { ok: true; collection: StoredCollection } | { ok: false; error: string };
+  let scan: { abort: AbortController; task: Promise<LibraryCollectionResult> } | undefined;
+  function snapshot(): LibraryCollectionResult {
+    if (!current.ok) return current;
+    const state = current.collection;
+    return {
+      ok: true,
+      collection: {
+        version: 1,
+        revision: state.revision,
+        folder: state.folder,
+        groups: state.groups,
+        ...(state.catalog
+          ? { catalog: { root: state.catalog.root, revision: state.catalog.revision } }
+          : {}),
+        titles: state.titles
+          .filter((t) => active(t, state))
+          .map(({ id, name, addedOrder, groupIds }) => ({
+            id,
+            ...(name !== undefined ? { name } : {}),
+            addedOrder,
+            groupIds,
+          })),
+      },
+    };
+  }
+  const save = async (collection: StoredCollection) => {
     await fs.mkdir(directory, { recursive: true });
     const temporary = `${file}.${randomUUID()}.tmp`;
     try {
       await fs.writeFile(temporary, JSON.stringify(collection), { flag: 'wx' });
+      if (current?.ok && current.collection.version === 1 && collection.version === 2) {
+        const original = await fs.readFile(file);
+        const backup = path.join(
+          directory,
+          `library-collection.v1-${current.collection.revision}.json`,
+        );
+        try {
+          await fs.copyFile(file, backup, fs.constants.COPYFILE_EXCL);
+        } catch (error) {
+          if (!isRecord(error) || error.code !== 'EEXIST') throw error;
+        }
+        if (!(await fs.readFile(backup)).equals(original))
+          throw new Error('Library migration backup does not match.');
+      }
       await fs.rename(temporary, file);
     } finally {
       await fs.rm(temporary, { force: true });
+    }
+    if (current?.ok && current.collection.folder !== collection.folder) {
+      scan?.abort.abort();
+      scan = undefined;
     }
     current = { ok: true, collection };
   };
@@ -154,21 +284,27 @@ export async function createLibraryCollectionState(directory: string, capacity: 
       await save({ version: 1, revision: 0, folder: '', titles, groups: [] });
     }
   } catch (error) {
-    current = { ok: false, error: `Cannot load Library collection: ${errorText(error)}` };
+    current = { ok: false, error: 'Cannot load Library collection. The saved file was kept.' };
   }
 
   let pending = Promise.resolve();
   let closing = false;
   function commit(
-    update: (state: LibraryCollection) => LibraryCollection,
+    update: (state: StoredCollection) => StoredCollection,
   ): Promise<LibraryCollectionResult> {
     if (closing) return Promise.resolve({ ok: false, error: 'Library is closing' });
     const task = pending.then(async () => {
       if (!current.ok) return current;
       const previous = current.collection,
         next = update(previous);
-      if (next !== previous) await save({ ...next, revision: previous.revision + 1 });
-      return current;
+      if (next !== previous) {
+        try {
+          await save({ ...next, revision: previous.revision + 1 });
+        } catch {
+          throw new Error('Cannot save Library collection. Previous catalog retained.');
+        }
+      }
+      return snapshot();
     });
     pending = task.then(
       () => undefined,
@@ -177,7 +313,56 @@ export async function createLibraryCollectionState(directory: string, capacity: 
     return task;
   }
   return {
-    snapshot: () => current,
+    snapshot,
+    async readTitle(request: unknown): Promise<LibraryTitleResult> {
+      if (
+        closing ||
+        !current.ok ||
+        !isRecord(request) ||
+        !id(request.titleId) ||
+        !natural(request.revision) ||
+        (request.kind !== 'cover' &&
+          request.kind !== 'chapters' &&
+          request.kind !== 'releaseChapters')
+      )
+        return { ok: false, error: 'Invalid title request.' };
+      const result = { ok: true, titleId: request.titleId, revision: request.revision } as const;
+      if (request.kind === 'releaseChapters') {
+        if (chapters?.titleId === request.titleId && chapters.revision === request.revision)
+          chapters.abort.abort();
+        return { ...result, kind: 'releaseChapters' };
+      }
+      const state = current.collection;
+      const title = state.titles.find((t) => t.id === request.titleId && active(t, state));
+      if (!title?.binding || !title.name || state.catalog?.revision !== request.revision)
+        return { ok: false, error: 'Title is unavailable. Refresh the Library.' };
+      const { root, identity } = title.binding;
+      const folder = { name: title.name, identity };
+      try {
+        if (request.kind === 'cover')
+          return {
+            ...result,
+            kind: 'cover',
+            image: await covers.read(title.id, root, folder, request.revision),
+          };
+        chapters?.abort.abort();
+        const abort = new AbortController();
+        chapters = { titleId: title.id, revision: request.revision, abort };
+        try {
+          const files = await titleFiles(root, folder, false, abort.signal, verifiedArchives);
+          abort.signal.throwIfAborted();
+          return {
+            ...result,
+            kind: 'chapters',
+            chapters: files.chapters.map((n) => n.slice(0, -4)),
+          };
+        } finally {
+          if (chapters?.abort === abort) chapters = undefined;
+        }
+      } catch {
+        return { ok: false, error: 'Title files are unavailable. Refresh the Library.' };
+      }
+    },
     async change(
       command: unknown,
       pick: (folder: string) => Promise<string | null>,
@@ -187,20 +372,49 @@ export async function createLibraryCollectionState(directory: string, capacity: 
         if (!isRecord(command)) throw new Error('Invalid Library command');
         if (command.action === 'chooseFolder') {
           const folder = await pick(current.collection.folder);
-          if (folder === null) return current;
+          if (folder === null) return snapshot();
           if (!path.isAbsolute(folder)) throw new Error('Expected an absolute folder path');
           return await commit((previous) =>
             previous.folder === folder ? previous : { ...previous, folder },
           );
+        }
+        if (command.action === 'scan') {
+          if (closing || !current.collection.folder)
+            throw new Error('Choose a Library folder first.');
+          if (scan) return await scan.task;
+          const root = current.collection.folder;
+          const abort = new AbortController();
+          const task = enumerate(root, abort.signal, verifiedArchives)
+            .then((folders) =>
+              commit((state) => {
+                abort.signal.throwIfAborted();
+                return reconcile(state, folders);
+              }),
+            )
+            .catch((): LibraryCollectionResult => ({
+              ok: false,
+              error: abort.signal.aborted
+                ? 'Scan superseded.'
+                : 'Scan could not finish. The previous catalog was kept.',
+            }));
+          scan = { abort, task };
+          try {
+            return await task;
+          } finally {
+            if (scan?.abort === abort) scan = undefined;
+          }
         }
         return await commit((previous) => changeGroups(previous, command));
       } catch (error) {
         return { ok: false, error: errorText(error) };
       }
     },
-    close: () => {
+    close: async () => {
       closing = true;
-      return pending;
+      scan?.abort.abort();
+      chapters?.abort.abort();
+      verifiedArchives.clear();
+      await Promise.all([pending, scan?.task, covers.close()]);
     },
   };
 }

@@ -53,6 +53,14 @@ async function noSettings() {
   const saved = '{"version":1,"values":{"nav.size":21,"mangaTitle.size":28,"titleButton.size":24}}';
   const themeFile = path.join(userData, 'library-appearance.json');
   await fs.writeFile(themeFile, saved);
+  const { catalogFixture } = await import('./library-catalog-fixture.mjs');
+  const { createLibraryCollectionState } =
+    await import('../electron-built/library/LibraryCollectionState.cjs');
+  const manga = await catalogFixture(scratch, 1);
+  const store = await createLibraryCollectionState(userData, 1);
+  await store.change({ action: 'chooseFolder' }, async () => manga.root);
+  assert.ok((await store.change({ action: 'scan' })).ok);
+  await store.close();
   await withApp(
     {
       executablePath: path.join(root, 'node_modules/electron/dist/electron.exe'),
@@ -72,6 +80,8 @@ async function noSettings() {
       await page.locator('[data-thumbnail-grid] button').first().dblclick();
       const panel = page.locator('[data-title-content="section2"] > div');
       await panel.waitFor();
+      assert.equal(await panel.locator('h2').innerText(), 'Manga 1');
+      await page.getByRole('cell', { name: 'Chapter 10', exact: true }).waitFor();
       assert.equal(
         await panel.locator('h2').evaluate((el) => getComputedStyle(el).fontSize),
         '28px',

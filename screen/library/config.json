@@ -529,6 +529,10 @@
       "to": { "area": "native", "port": "changeCollection" }
     },
     {
+      "from": { "area": "libraryBody", "port": "readTitle" },
+      "to": { "area": "native", "port": "readTitle" }
+    },
+    {
       "from": { "area": "libraryWindowsBar", "port": "toggleSidebar" },
       "to": { "area": "librarySidebar", "port": "toggleSidebar" }
     },

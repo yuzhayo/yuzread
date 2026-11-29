@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createThumbnailGrid } from '../screen/library/body/workspace1/LibraryBodyWorkspace1Grid.ts';
+import {
+  browseWindow,
+  previewContract,
+} from '../screen/library/shared/components/ThumbnailGridContract.ts';
+import { projectTitles } from '../screen/library/body/workspace1/LibraryBodyWorkspace1Browse.ts';
 import { readFile } from 'node:fs/promises';
 const load = async (p) => JSON.parse(await readFile(new URL(p, import.meta.url), 'utf8'));
 const config = await load('../screen/library/config.json');
@@ -11,6 +16,25 @@ const grid = () =>
     ws.parts.thumbnail.size,
     config.presets.thumbnail.geometry.borderWidth,
   );
+test('sorting and filtering reach records beyond the preview bound', () => {
+  const model = grid();
+  model.resize(1000, 700);
+  const geom = model.getSnapshot();
+  const records = Array.from({ length: 1500 }, (_, i) => ({
+    id: `id-${i}`,
+    name: `Manga ${i}`,
+    addedOrder: i,
+    groupIds: i % 2 === 0 ? ['g'] : [],
+  }));
+  const sorted = projectTitles(records, null, 'ascending', 'Manga title');
+  assert.equal(sorted.length, 1500);
+  assert.equal(sorted.at(-1).id, 'id-1499');
+  const last = browseWindow(geom, sorted.length, Number.MAX_SAFE_INTEGER);
+  assert.equal(last.end, 1500);
+  assert.ok(last.first > 1024);
+  assert.ok(previewContract.accept({ count: last.end - last.first, selectedIndex: 0 }));
+  assert.equal(projectTitles(records, 'g', 'descending', 'Manga title')[0].id, 'id-1498');
+});
 test('manual counts seed once, fit both axes and obey drawable limits', async () => {
   const m = grid();
   m.resize(0, 0);
