@@ -9,6 +9,9 @@ import LibraryNumberRow from '../../shared/components/LibraryNumberRow.tsx';
 import LibraryButton from '../../shared/components/LibraryButton.tsx';
 import LibraryAppearancePreview from '../../shared/components/LibraryAppearancePreview.tsx';
 import { appearanceFields } from '../../shared/components/LibraryAppearanceSheet.tsx';
+import type { LibrarySettingsSectionDefinition } from '../LibraryBodyContract.ts';
+import { hasParts } from '@logic/ConfigValidation.ts';
+if (import.meta.env) void import('../../shared/components/LibraryAppearanceEditor.css');
 
 interface Props {
   kind: 'font' | 'color';
@@ -144,3 +147,25 @@ export default function LibraryBodyWorkspace3Appearance({
     </div>
   );
 }
+const partKeys = ['gridButton', 'gridValue'] as const;
+export const settingSection: LibrarySettingsSectionDefinition = {
+  componentId: 'appearance',
+  partKeys,
+  lazy: true,
+  bind(kind, host) {
+    if ((kind !== 'font' && kind !== 'color') || !hasParts(host, partKeys)) return null;
+    return (ctx) =>
+      ctx.appearance ? (
+        <LibraryBodyWorkspace3Appearance
+          kind={kind}
+          data={ctx.appearance}
+          change={ctx.changeAppearance}
+          parts={host.parts}
+          height={ctx.row.heightPx}
+          gap={ctx.row.gapPx}
+        />
+      ) : (
+        <span role="alert">Library appearance unavailable</span>
+      );
+  },
+};

@@ -1,7 +1,6 @@
 import { useMemo, useSyncExternalStore } from 'react';
 import type { LibraryAppearanceData, LibraryAppearanceRole } from '../../../../ShellHost.js';
 import type { AppearancePorts } from '@logic/LibraryAppearancePorts.ts';
-if (import.meta.env) void import('./LibraryAppearanceEditor.css');
 
 // Trusted rendering targets, separate from the editable values on disk. Selectors are scoped
 // to the Library root; samples receive the very same property and interaction-state rules.

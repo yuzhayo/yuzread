@@ -24,6 +24,7 @@ export interface ChildMetadata {
   componentId: string;
   configKeys?: readonly string[];
   partKeys?: readonly string[];
+  optionalPartKeys?: readonly string[];
 }
 export interface ChildDefinition<P> extends ChildMetadata {
   fileName: string;
@@ -122,6 +123,7 @@ export function bindArea<P extends Record<string, ParentPort>>(
       fileName: registration.fileName,
       ...(registration.configKeys ? { configKeys: registration.configKeys } : {}),
       ...(registration.partKeys ? { partKeys: registration.partKeys } : {}),
+      ...(registration.optionalPartKeys ? { optionalPartKeys: registration.optionalPartKeys } : {}),
       bind(config, report, issues) {
         const render = registration.bind(config, report, issues);
         return render ? (parentPorts: P) => render(parentPorts) : null;
@@ -192,6 +194,8 @@ function validChild(value: unknown): value is ChildRegistration {
         value.configKeys.every((key) => typeof key === 'string'))) &&
     (value.partKeys === undefined ||
       (Array.isArray(value.partKeys) && value.partKeys.every((key) => typeof key === 'string'))) &&
+    (value.optionalPartKeys === undefined ||
+      (Array.isArray(value.optionalPartKeys) && value.optionalPartKeys.every(isId))) &&
     typeof value.bind === 'function'
   );
 }

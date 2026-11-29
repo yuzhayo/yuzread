@@ -24,7 +24,7 @@ import {
   libraryDemoCapacity,
 } from './library/LibraryCollectionState.cjs';
 import { chooseLibraryFolder } from './library/LibraryFolderPicker.cjs';
-import { libraryAppearanceCatalog } from './library/LibraryAppearanceCatalog.cjs';
+import { loadLibraryAppearanceCatalog } from './library/LibraryPresentation.cjs';
 import { createLibraryAppearanceState } from './library/LibraryAppearanceState.cjs';
 import {
   assertPortableDependencies,
@@ -172,7 +172,6 @@ else {
       const nativeConfig: unknown = JSON.parse(
         fs.readFileSync(path.join(root, application.windowConfig), 'utf8'),
       );
-      if (!isRecord(screenConfig)) throw new Error('Screen configuration must be an object');
       const config = { ...screenConfig, window: validateWindowConfig(nativeConfig) };
       const entry = path.join(root, 'screen-built', 'index.html');
       if (!fs.existsSync(entry))
@@ -199,7 +198,7 @@ else {
               libraryDemoCapacity(screenConfig),
             )
           : undefined;
-      const roles = application.id === 'library' ? libraryAppearanceCatalog(config) : [];
+      const roles = application.id === 'library' ? loadLibraryAppearanceCatalog(root, config) : [];
       appearanceStore =
         application.id === 'library'
           ? await createLibraryAppearanceState(app.getPath('userData'), roles)

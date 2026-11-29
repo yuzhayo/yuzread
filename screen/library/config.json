@@ -57,7 +57,51 @@
           "geometry": { "outlineWidth": 2, "outlineStyle": "solid", "outlineOffset": -2 }
         }
       }
-    }
+    },
+    "libraryTitleHeading": {
+      "preset": "title",
+      "colors": { "background": "#273e49" },
+      "geometry": { "fontSize": 16, "radius": 4 },
+      "content": { "horizontalAlign": "center", "textAlign": "center" }
+    },
+    "libraryTitleButton": {
+      "preset": "captionButton",
+      "colors": { "background": "#223641", "border": "#526b77" },
+      "geometry": { "radius": 4, "borderWidth": 1 },
+      "content": { "whiteSpace": "normal", "textAlign": "center" },
+      "states": {
+        "disabled": { "colors": { "foreground": "#abb9c7" }, "geometry": { "opacity": 0.7 } }
+      }
+    },
+    "libraryCardHeader": {
+      "preset": "sectionCardHeader",
+      "geometry": { "paddingY": 1 },
+      "states": {
+        "focusVisible": {
+          "colors": { "outline": "#8eb8fb" },
+          "geometry": { "outlineWidth": 2, "outlineOffset": -2 }
+        }
+      }
+    },
+    "libraryValue": {
+      "preset": "base",
+      "colors": { "background": "#202932" },
+      "geometry": { "radius": 4 },
+      "content": { "horizontalAlign": "center" }
+    },
+    "librarySettingButton": {
+      "preset": "captionButton",
+      "colors": { "background": "#283440" },
+      "states": { "active": { "colors": { "background": "#455b75" } } }
+    },
+    "libraryCoverPanelFill": { "preset": "base", "colors": { "background": "#634454" } },
+    "libraryDetailPanelFill": { "preset": "base", "colors": { "background": "#314c59" } },
+    "libraryChapterPanelFill": { "preset": "base", "colors": { "background": "#594c32" } },
+    "libraryChapterHeadText": { "preset": "base", "colors": { "foreground": "#f4f0e9" } },
+    "libraryChapterHeadFill": { "preset": "base", "colors": { "background": "#302a20" } },
+    "libraryChapterRowFill": { "preset": "base", "colors": { "background": "#423a2b" } },
+    "libraryChapterStripeFill": { "preset": "base", "colors": { "background": "#4b4232" } },
+    "libraryFieldLabelBorder": { "preset": "base", "colors": { "border": "#536b82" } }
   },
   "areas": [
     {
@@ -148,9 +192,7 @@
         "rail": 56,
         "mode": "layoutMode"
       },
-      "handles": {
-        "sidebar": { "port": "sidebarWidth", "initial": 200, "min": 200, "max": 420 }
-      },
+      "handles": { "sidebar": { "port": "sidebarWidth", "initial": 200, "min": 200, "max": 420 } },
       "preset": "sidebar",
       "children": [
         {
@@ -263,13 +305,13 @@
                 "stack": {
                   "top": {
                     "id": "section1",
-                    "background": "#634454",
+                    "background": { "libraryColor": "libraryCoverPanelFill.colors.background" },
                     "backLabel": "Return to Library",
                     "aspectRatio": 0.75
                   },
                   "remainder": {
                     "id": "section2",
-                    "background": "#314c59",
+                    "background": { "libraryColor": "libraryDetailPanelFill.colors.background" },
                     "details": {
                       "title": "Manga title",
                       "buttons": [
@@ -287,16 +329,18 @@
                   "minRemainderPercent": 20,
                   "fill": {
                     "id": "section3",
-                    "background": "#594c32",
+                    "background": { "libraryColor": "libraryChapterPanelFill.colors.background" },
                     "table": {
                       "label": "Chapter preview",
                       "rowHeightPx": 40,
                       "cellPaddingPx": 12,
                       "colors": {
-                        "header": "#302a20",
-                        "row": "#423a2b",
-                        "alternate": "#4b4232",
-                        "text": "#f4f0e9"
+                        "header": { "libraryColor": "libraryChapterHeadFill.colors.background" },
+                        "row": { "libraryColor": "libraryChapterRowFill.colors.background" },
+                        "alternate": {
+                          "libraryColor": "libraryChapterStripeFill.colors.background"
+                        },
+                        "text": { "libraryColor": "libraryChapterHeadText.colors.foreground" }
                       },
                       "columns": [{ "label": "Chapter name" }],
                       "rows": [
@@ -350,24 +394,12 @@
             "body": { "preset": "workspaceBody", "size": { "width": 100, "height": 91 } },
             "thumbnail": { "preset": "thumbnail", "size": { "width": 30, "height": 40 } },
             "titleHeading": {
-              "preset": "title",
-              "size": { "width": 100, "height": 100 },
-              "colors": { "background": "#273e49" },
-              "geometry": { "fontSize": 16, "radius": 4 },
-              "content": { "horizontalAlign": "center", "textAlign": "center" }
+              "preset": "libraryTitleHeading",
+              "size": { "width": 100, "height": 100 }
             },
             "titleButton": {
-              "preset": "captionButton",
-              "size": { "width": 100, "height": 100 },
-              "colors": { "background": "#223641", "border": "#526b77" },
-              "geometry": { "radius": 4, "borderWidth": 1 },
-              "content": { "whiteSpace": "normal", "textAlign": "center" },
-              "states": {
-                "disabled": {
-                  "colors": { "foreground": "#abb9c7" },
-                  "geometry": { "opacity": 0.7 }
-                }
-              }
+              "preset": "libraryTitleButton",
+              "size": { "width": 100, "height": 100 }
             }
           }
         },
@@ -392,558 +424,86 @@
           "parentId": "libraryBody",
           "label": "Workspace 3",
           "cardArea": { "x": 1.5, "y": 12, "width": 97, "height": 88 },
-          "settingSection": { "id": "section1", "label": "GRID THUMBNAIL", "expanded": false },
-          "pathSection": { "id": "path", "label": "PATH", "expanded": false },
-          "groupSection": { "id": "groups", "label": "GROUP", "expanded": false },
-          "fontSection": { "id": "fontSize", "label": "FONT SIZE", "expanded": false },
-          "colorSection": { "id": "colors", "label": "COLORS", "expanded": false },
-          "appearanceRoles": [
+          "controlRow": { "heightPx": 46, "gapPx": 8 },
+          "sections": [
             {
-              "id": "window",
-              "area": "Window",
-              "label": "Window background",
-              "sample": "Library window",
-              "source": "window",
-              "fields": ["fill"],
-              "defaults": { "fill": "@window.background" }
-            },
-            {
-              "id": "caption",
-              "area": "Window",
-              "label": "Auto-hide caption",
-              "sample": "Window bar",
-              "source": "titleBar",
-              "fields": ["fill"]
-            },
-            {
-              "id": "captionButton",
-              "area": "Window",
-              "label": "Menu and window buttons",
-              "sample": "☰   −   □",
-              "source": "captionButton",
-              "fields": ["text", "fill", "hoverText", "hoverFill", "activeFill", "focus"]
-            },
-            {
-              "id": "closeButton",
-              "area": "Window",
-              "label": "Close window button",
-              "sample": "×",
-              "source": "closeButton",
-              "fields": ["text", "fill", "hoverText", "hoverFill", "activeFill", "focus"]
-            },
-            {
-              "id": "sidebar",
-              "area": "Sidebar",
-              "label": "Sidebar surface",
-              "sample": "LIBRARY",
-              "source": "sidebar",
-              "fields": ["fill"]
-            },
-            {
-              "id": "nav",
-              "area": "Sidebar",
-              "label": "Sidebar labels",
-              "sample": "LIBRARY",
-              "source": "navigationEntry",
-              "maxSize": 32,
-              "fields": [
-                "size",
-                "text",
-                "fill",
-                "hoverText",
-                "hoverFill",
-                "activeFill",
-                "activeText",
-                "focus",
-                "disabledText",
-                "disabledFill"
-              ]
-            },
-            {
-              "id": "divider",
-              "area": "Sidebar",
-              "label": "Resize handle",
-              "sample": "Resize sidebar",
-              "source": "sidebarHandle",
-              "fields": ["fill", "hoverFill", "activeFill", "focus"]
-            },
-            {
-              "id": "grip",
-              "area": "Sidebar",
-              "label": "Divider grip",
-              "sample": "Grip",
-              "source": "sidebarHandleGrip",
-              "fields": ["fill"]
-            },
-            {
-              "id": "actionBand",
-              "area": "Browse",
-              "label": "Action band",
-              "sample": "FILTER",
-              "source": "workspaceAction",
-              "fields": ["fill"]
-            },
-            {
-              "id": "selectedTitle",
-              "area": "Browse",
-              "label": "Selected title box",
-              "sample": "Manga title",
-              "source": "workspace1.parts.titleHeading",
-              "maxSize": 28,
-              "fields": ["size", "text", "fill"]
-            },
-            {
-              "id": "actionButton",
-              "area": "Browse",
-              "label": "Toolbar buttons",
-              "sample": "FILTER",
-              "source": "workspace1.parts.titleButton",
-              "maxSize": 24,
-              "fields": [
-                "size",
-                "text",
-                "fill",
-                "border",
-                "hoverText",
-                "hoverFill",
-                "activeFill",
-                "focus",
-                "disabledText",
-                "disabledFill"
-              ]
-            },
-            {
-              "id": "sortOption",
-              "area": "Browse",
-              "label": "Sort menu choices",
-              "sample": "Newest added",
-              "source": "base",
-              "fields": ["size", "text", "fill", "hoverFill", "activeFill"],
-              "defaults": {
-                "text": "#111111",
-                "fill": "#ffffff",
-                "hoverFill": "#e6edfa",
-                "activeFill": "#bad3ff"
+              "id": "section1",
+              "componentId": "gridThumbnail",
+              "label": "GRID THUMBNAIL",
+              "expanded": false,
+              "options": {
+                "labelOutline": {
+                  "color": { "libraryColor": "libraryFieldLabelBorder.colors.border" },
+                  "widthPx": 1
+                },
+                "labels": {
+                  "horizontal": "HORIZONTAL",
+                  "vertical": "VERTICAL",
+                  "increase": "INCREASE",
+                  "decrease": "DECREASE",
+                  "autoFill": "AUTO FILL",
+                  "on": "ON",
+                  "off": "OFF",
+                  "preview": "BROWSE GRID PREVIEW"
+                }
               }
             },
             {
-              "id": "browseBody",
-              "area": "Browse",
-              "label": "Browse background",
-              "sample": "Cover grid",
-              "source": "workspaceBody",
-              "fields": ["fill"]
+              "id": "path",
+              "componentId": "path",
+              "label": "PATH",
+              "expanded": false,
+              "options": { "folder": "Library folder", "browse": "Browse…" }
             },
             {
-              "id": "browseCover",
-              "area": "Browse",
-              "label": "Thumbnail",
-              "sample": "Cover",
-              "source": "thumbnail",
-              "fields": ["fill", "border", "ring", "focus"]
-            },
-            {
-              "id": "history",
-              "area": "History",
-              "label": "Workspace background",
-              "sample": "HISTORY",
-              "source": "workspace",
-              "fields": ["fill"]
-            },
-            {
-              "id": "historyTitle",
-              "area": "History",
-              "label": "Workspace heading",
-              "sample": "Workspace 2",
-              "source": "workspaceHeading",
-              "fields": ["size", "text"]
-            },
-            {
-              "id": "coverPanel",
-              "area": "Title screen",
-              "label": "Cover section",
-              "sample": "Cover",
-              "source": "base",
-              "fields": ["fill"],
-              "defaults": { "fill": "@workspace1.titleScreen.sections.0.stack.top.background" }
-            },
-            {
-              "id": "titleCover",
-              "area": "Title screen",
-              "label": "Large cover",
-              "sample": "Cover",
-              "source": "thumbnail",
-              "fields": ["fill", "border", "focus"]
-            },
-            {
-              "id": "detailPanel",
-              "area": "Title screen",
-              "label": "Details section",
-              "sample": "Manga title",
-              "source": "base",
-              "fields": ["fill"],
-              "defaults": {
-                "fill": "@workspace1.titleScreen.sections.0.stack.remainder.background"
+              "id": "groups",
+              "componentId": "groups",
+              "label": "GROUP",
+              "expanded": false,
+              "options": {
+                "buttonWidthPx": 88,
+                "labels": {
+                  "add": "Add",
+                  "remove": "Remove",
+                  "name": "Group name",
+                  "save": "Save",
+                  "cancel": "Cancel",
+                  "empty": "No groups yet"
+                }
               }
             },
             {
-              "id": "mangaTitle",
-              "area": "Title screen",
-              "label": "Manga heading",
-              "sample": "Manga title",
-              "source": "workspace1.parts.titleHeading",
-              "maxSize": 28,
-              "fields": ["size", "text", "fill"]
+              "id": "fontSize",
+              "componentId": "appearance",
+              "label": "FONT SIZE",
+              "expanded": false,
+              "options": "font"
             },
             {
-              "id": "titleButton",
-              "area": "Title screen",
-              "label": "Title actions",
-              "sample": "Open folder",
-              "source": "workspace1.parts.titleButton",
-              "maxSize": 24,
-              "fields": [
-                "size",
-                "text",
-                "fill",
-                "border",
-                "hoverText",
-                "hoverFill",
-                "activeFill",
-                "focus",
-                "disabledText",
-                "disabledFill"
-              ]
-            },
-            {
-              "id": "chapterPanel",
-              "area": "Chapters",
-              "label": "Table section",
-              "sample": "Chapter name",
-              "source": "base",
-              "fields": ["fill"],
-              "defaults": {
-                "fill": "@workspace1.titleScreen.sections.0.columnSplit.fill.background"
-              }
-            },
-            {
-              "id": "chapterHead",
-              "area": "Chapters",
-              "label": "Column header",
-              "sample": "Chapter name",
-              "source": "base",
-              "fields": ["size", "text", "fill", "focus"],
-              "defaults": {
-                "text": "@workspace1.titleScreen.sections.0.columnSplit.fill.table.colors.text",
-                "fill": "@workspace1.titleScreen.sections.0.columnSplit.fill.table.colors.header",
-                "focus": "@captionButton.states.focusVisible.colors.outline"
-              }
-            },
-            {
-              "id": "chapterRow",
-              "area": "Chapters",
-              "label": "Chapter names",
-              "sample": "First Light",
-              "source": "base",
-              "fields": ["size", "text", "fill"],
-              "defaults": {
-                "text": "@workspace1.titleScreen.sections.0.columnSplit.fill.table.colors.text",
-                "fill": "@workspace1.titleScreen.sections.0.columnSplit.fill.table.colors.row"
-              }
-            },
-            {
-              "id": "chapterStripe",
-              "area": "Chapters",
-              "label": "Alternate rows",
-              "sample": "The Map",
-              "source": "base",
-              "fields": ["fill"],
-              "defaults": {
-                "fill": "@workspace1.titleScreen.sections.0.columnSplit.fill.table.colors.alternate"
-              }
-            },
-            {
-              "id": "chapterScroll",
-              "area": "Chapters",
-              "label": "Chapter scrollbar",
-              "sample": "Chapter names",
-              "source": "base",
-              "fields": ["text"],
-              "defaults": {
-                "text": "@workspace1.titleScreen.sections.0.columnSplit.fill.table.colors.text"
-              }
-            },
-            {
-              "id": "settings",
-              "area": "Settings",
-              "label": "Workspace background",
-              "sample": "SETTING",
-              "source": "workspace",
-              "fields": ["fill"]
-            },
-            {
-              "id": "card",
-              "area": "Settings",
-              "label": "Section card",
-              "sample": "GRID THUMBNAIL",
-              "source": "sectionCard",
-              "fields": ["fill", "border"]
-            },
-            {
-              "id": "cardHeader",
-              "area": "Settings",
-              "label": "Card headers",
-              "sample": "GRID THUMBNAIL",
-              "source": "workspace3.parts.header",
-              "fields": ["size", "text", "fill", "hoverFill", "focus"]
-            },
-            {
-              "id": "cardBody",
-              "area": "Settings",
-              "label": "Card body",
-              "sample": "Settings",
-              "source": "sectionCardBody",
-              "fields": ["fill"]
-            },
-            {
-              "id": "fieldLabel",
-              "area": "Settings",
-              "label": "Row labels",
-              "sample": "HORIZONTAL",
-              "source": "sectionCardBody",
-              "fields": ["size", "text", "fill", "border"],
-              "defaults": {
-                "fill": "transparent",
-                "border": "@workspace3.gridControls.labelOutline.color"
-              }
-            },
-            {
-              "id": "fieldValue",
-              "area": "Settings",
-              "label": "Value boxes",
-              "sample": "18 px",
-              "source": "workspace3.parts.gridValue",
-              "fields": ["size", "text", "fill"]
-            },
-            {
-              "id": "settingsButton",
-              "area": "Settings",
-              "label": "Buttons and toggles",
-              "sample": "Save",
-              "source": "workspace3.parts.gridButton",
-              "fields": [
-                "size",
-                "text",
-                "fill",
-                "hoverText",
-                "hoverFill",
-                "activeFill",
-                "activeText",
-                "focus",
-                "disabledText",
-                "disabledFill"
-              ]
-            },
-            {
-              "id": "settingsInput",
-              "area": "Settings",
-              "label": "Path and text inputs",
-              "sample": "Library folder",
-              "source": "workspace3.parts.gridValue",
-              "fields": ["size", "text", "fill", "focus"],
-              "defaults": { "focus": "@captionButton.states.focusVisible.colors.outline" }
-            },
-            {
-              "id": "groupHeading",
-              "area": "Settings",
-              "label": "Group table header",
-              "sample": "Group name",
-              "source": "sectionCardBody",
-              "fields": ["size", "text", "fill"],
-              "defaults": { "fill": "transparent" }
-            },
-            {
-              "id": "groupNames",
-              "area": "Settings",
-              "label": "Group names",
-              "sample": "Favorites",
-              "source": "sectionCardBody",
-              "fields": ["size", "text", "fill"],
-              "defaults": { "fill": "transparent" }
-            },
-            {
-              "id": "emptyMessage",
-              "area": "Messages",
-              "label": "Empty list message",
-              "sample": "No groups yet",
-              "source": "sectionCardBody",
-              "fields": ["size", "text"]
-            },
-            {
-              "id": "errorMessage",
-              "area": "Messages",
-              "label": "Error message",
-              "sample": "Could not save",
-              "source": "sectionCardBody",
-              "fields": ["size", "text"]
-            },
-            {
-              "id": "dialog",
-              "area": "Popups",
-              "label": "Group and filter popup",
-              "sample": "Favorites",
-              "source": "workspace1.parts.titleButton",
-              "fields": ["fill", "border", "shadow", "backdrop"],
-              "defaults": { "shadow": "#00000088", "backdrop": "#00000073" }
-            },
-            {
-              "id": "dialogHeading",
-              "area": "Popups",
-              "label": "Popup headings",
-              "sample": "Group",
-              "source": "workspace1.parts.titleButton",
-              "fields": ["size", "text"]
-            },
-            {
-              "id": "dialogChoice",
-              "area": "Popups",
-              "label": "Membership choices",
-              "sample": "Favorites",
-              "source": "workspace1.parts.titleButton",
-              "fields": ["size", "text", "accent"],
-              "defaults": { "accent": "#0078d4" }
-            },
-            {
-              "id": "dialogButton",
-              "area": "Popups",
-              "label": "Filter choices and buttons",
-              "sample": "All titles",
-              "source": "workspace1.parts.titleButton",
-              "fields": [
-                "size",
-                "text",
-                "fill",
-                "border",
-                "hoverText",
-                "hoverFill",
-                "activeFill",
-                "focus"
-              ]
-            },
-            {
-              "id": "editorHeading",
-              "area": "Appearance editor",
-              "label": "Area headings",
-              "sample": "Sidebar",
-              "source": "sectionCardBody",
-              "fields": ["size", "text"]
-            },
-            {
-              "id": "previewSurface",
-              "area": "Appearance editor",
-              "label": "Preview panel",
-              "sample": "Preview",
-              "source": "sectionCard",
-              "fields": ["size", "text", "fill", "border"]
-            },
-            {
-              "id": "editSelection",
-              "area": "Appearance editor",
-              "label": "Current editing row",
-              "sample": "Sidebar labels",
-              "source": "navigationEntry",
-              "fields": ["ring"],
-              "defaults": { "ring": "@captionButton.states.focusVisible.colors.outline" }
-            },
-            {
-              "id": "swatch",
-              "area": "Appearance editor",
-              "label": "Color swatch edge",
-              "sample": "Color value",
-              "source": "sectionCard",
-              "fields": ["border", "focus"],
-              "defaults": { "focus": "@captionButton.states.focusVisible.colors.outline" }
-            },
-            {
-              "id": "opacityControl",
-              "area": "Appearance editor",
-              "label": "Opacity control",
-              "sample": "Opacity",
-              "source": "sectionCardBody",
-              "fields": ["size", "text", "accent"],
-              "defaults": { "accent": "#0078d4" }
-            },
-            {
-              "id": "scrollbar",
-              "area": "Appearance editor",
-              "label": "Settings and popup scrollbars",
-              "sample": "Scroll",
-              "source": "base",
-              "fields": ["track", "thumb"],
-              "defaults": { "track": "#f1f1f1", "thumb": "#888888" }
+              "id": "colors",
+              "componentId": "appearance",
+              "label": "COLORS",
+              "expanded": false,
+              "options": "color"
             }
           ],
-          "groupEditorButtonWidthPx": 88,
-          "collectionLabels": {
-            "folder": "Library folder",
-            "browse": "Browse…",
-            "add": "Add",
-            "remove": "Remove",
-            "name": "Group name",
-            "save": "Save",
-            "cancel": "Cancel",
-            "empty": "No groups yet"
-          },
-          "gridControls": {
-            "buttonSizePx": 46,
-            "gapPx": 8,
-            "labelOutline": { "color": "#536b82", "widthPx": 1 },
-            "labels": {
-              "horizontal": "HORIZONTAL",
-              "vertical": "VERTICAL",
-              "increase": "INCREASE",
-              "decrease": "DECREASE",
-              "autoFill": "AUTO FILL",
-              "on": "ON",
-              "off": "OFF",
-              "preview": "BROWSE GRID PREVIEW"
-            }
-          },
           "enabled": true,
           "bounds": { "x": 0, "y": 0, "width": 100, "height": 100 },
           "preset": "workspace",
           "interaction": { "pointerEvents": "none" },
           "parts": {
             "card": { "preset": "sectionCard", "size": { "width": 100, "height": 100 } },
-            "header": {
-              "preset": "sectionCardHeader",
-              "size": { "width": 100, "height": 100 },
-              "geometry": { "paddingY": 1 },
-              "states": {
-                "focusVisible": {
-                  "colors": { "outline": "#8eb8fb" },
-                  "geometry": { "outlineWidth": 2, "outlineOffset": -2 }
-                }
-              }
-            },
+            "header": { "preset": "libraryCardHeader", "size": { "width": 100, "height": 100 } },
             "body": {
               "preset": "sectionCardBody",
               "size": { "width": 100, "height": 100 },
               "geometry": { "paddingY": 1.5 }
             },
             "gridButton": {
-              "preset": "captionButton",
-              "size": { "width": 100, "height": 100 },
-              "colors": { "background": "#283440" },
-              "states": { "active": { "colors": { "background": "#455b75" } } }
+              "preset": "librarySettingButton",
+              "size": { "width": 100, "height": 100 }
             },
-            "gridValue": {
-              "preset": "base",
-              "size": { "width": 100, "height": 100 },
-              "colors": { "background": "#202932" },
-              "geometry": { "radius": 4 },
-              "content": { "horizontalAlign": "center" }
-            },
+            "gridValue": { "preset": "libraryValue", "size": { "width": 100, "height": 100 } },
             "gridCover": { "preset": "thumbnail", "size": { "width": 3, "height": 4 } },
             "gridSurface": { "preset": "workspaceBody", "size": { "width": 100, "height": 100 } }
           }

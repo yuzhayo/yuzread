@@ -3,7 +3,14 @@ import Box from '@mui/material/Box';
 import DeleteOutline from '@mui/icons-material/DeleteOutlineOutlined';
 import { configuredSx } from '@logic/Appearance.ts';
 import LibraryButton from '../../shared/components/LibraryButton.tsx';
-import type { LibraryCollectionSettingsProps } from '../LibraryBodyContract.ts';
+import type {
+  LibraryCollectionSettingsProps,
+  LibrarySettingsSectionDefinition,
+} from '../LibraryBodyContract.ts';
+import { hasParts, isNamedRecord } from '@logic/ConfigValidation.ts';
+import { isObject, finite } from '@logic/VisualConfig.ts';
+const groupLabels = ['add', 'remove', 'name', 'save', 'cancel', 'empty'] as const;
+type GroupLabels = Record<(typeof groupLabels)[number], string>;
 import type { LibraryCollectionCommand } from '../../../../ShellHost.js';
 
 export default function LibraryBodyWorkspace3Groups({
@@ -12,7 +19,7 @@ export default function LibraryBodyWorkspace3Groups({
   labels,
   parts,
   buttonWidthPx,
-}: LibraryCollectionSettingsProps & { buttonWidthPx: number }) {
+}: LibraryCollectionSettingsProps<GroupLabels> & { buttonWidthPx: number }) {
   const formGap = 6;
   const [mode, setMode] = useState<'add' | 'remove' | null>(null),
     [draft, setDraft] = useState(''),
@@ -168,3 +175,31 @@ export default function LibraryBodyWorkspace3Groups({
     </div>
   );
 }
+const partKeys = ['gridButton', 'gridValue'] as const;
+export const settingSection: LibrarySettingsSectionDefinition = {
+  componentId: 'groups',
+  partKeys,
+  bind(options, host) {
+    if (!hasParts(host, partKeys) || !isObject(options) || Object.keys(options).length !== 2)
+      return null;
+    const { labels, buttonWidthPx } = options;
+    if (
+      !finite(buttonWidthPx, 48, 240) ||
+      !isNamedRecord(
+        labels,
+        groupLabels,
+        (v: unknown): v is string => typeof v === 'string' && !!v.trim(),
+      )
+    )
+      return null;
+    return (ctx) => (
+      <LibraryBodyWorkspace3Groups
+        collection={ctx.collection}
+        change={ctx.changeCollection}
+        labels={labels}
+        parts={host.parts}
+        buttonWidthPx={buttonWidthPx}
+      />
+    );
+  },
+};

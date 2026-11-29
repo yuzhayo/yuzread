@@ -1,12 +1,16 @@
 import { useId, useSyncExternalStore } from 'react';
 import type { CSSProperties } from 'react';
 import LibraryNumberRow from '../../shared/components/LibraryNumberRow.tsx';
-import { isNamedRecord } from '@logic/ConfigValidation.ts';
+import { hasParts, isNamedRecord } from '@logic/ConfigValidation.ts';
+import type {
+  LibrarySettingsSectionDefinition,
+  LibrarySettingsContext,
+} from '../LibraryBodyContract.ts';
 import type { ResolvedPart } from '@logic/ConfigValidation.ts';
 import { finite, isColor, isObject } from '@logic/VisualConfig.ts';
 import LibraryButton from '../../shared/components/LibraryButton.tsx';
 import ThumbnailGrid from '../../shared/components/ThumbnailGrid.tsx';
-import type { GridCommand, GridPorts } from '../../shared/components/ThumbnailGridContract.ts';
+import type { GridCommand } from '../../shared/components/ThumbnailGridContract.ts';
 
 const labelKeys = [
   'horizontal',
@@ -18,16 +22,13 @@ const labelKeys = [
   'off',
   'preview',
 ] as const;
-export interface GridControlsConfig {
+interface GridControlsConfig {
   labels: Record<(typeof labelKeys)[number], string>;
-  buttonSizePx: number;
-  gapPx: number;
   labelOutline?: { color: string; widthPx: number };
 }
-export const isGridControlsConfig = (v: unknown): v is GridControlsConfig =>
+const isGridControlsConfig = (v: unknown): v is GridControlsConfig =>
   isObject(v) &&
-  finite(v.buttonSizePx, 24, 64) &&
-  finite(v.gapPx, 0, 16) &&
+  Object.keys(v).every((key) => key === 'labels' || key === 'labelOutline') &&
   (v.labelOutline === undefined ||
     (isObject(v.labelOutline) &&
       isColor(v.labelOutline.color) &&
@@ -37,28 +38,26 @@ export const isGridControlsConfig = (v: unknown): v is GridControlsConfig =>
     labelKeys,
     (text: unknown): text is string => typeof text === 'string' && Boolean(text.trim()),
   );
-export type GridControlParts = Record<
+type GridControlParts = Record<
   'gridButton' | 'gridValue' | 'gridCover' | 'gridSurface',
   ResolvedPart
 >;
-export interface GridControlsInput {
-  gridPreview: Pick<GridPorts['gridPreview'], 'subscribe' | 'getSnapshot'>;
-  gridState: Pick<GridPorts['gridState'], 'subscribe' | 'getSnapshot'>;
-  send: GridPorts['gridCommand']['request'];
-}
 export default function LibraryBodyWorkspace3GridThumbnail({
   config,
   parts,
   input,
+  row,
 }: {
   config: GridControlsConfig;
   parts: GridControlParts;
-  input: GridControlsInput;
+  input: Pick<LibrarySettingsContext, 'gridPreview' | 'gridState' | 'send'>;
+  row: LibrarySettingsContext['row'];
 }) {
   const grid = useSyncExternalStore(input.gridState.subscribe, input.gridState.getSnapshot);
   const preview = useSyncExternalStore(input.gridPreview.subscribe, input.gridPreview.getSnapshot);
   const autoLabelId = useId();
-  const { labels, buttonSizePx, gapPx, labelOutline } = config;
+  const { labels, labelOutline } = config;
+  const { heightPx: buttonSizePx, gapPx } = row;
   const labelStyle: CSSProperties = {
     display: 'grid',
     placeItems: 'center',
@@ -150,3 +149,19 @@ export default function LibraryBodyWorkspace3GridThumbnail({
     </div>
   );
 }
+const partKeys = ['gridButton', 'gridValue', 'gridCover', 'gridSurface'] as const;
+export const settingSection: LibrarySettingsSectionDefinition = {
+  componentId: 'gridThumbnail',
+  partKeys,
+  bind(options, host) {
+    if (!isGridControlsConfig(options) || !hasParts(host, partKeys)) return null;
+    return (input) => (
+      <LibraryBodyWorkspace3GridThumbnail
+        config={options}
+        parts={host.parts}
+        input={input}
+        row={input.row}
+      />
+    );
+  },
+};

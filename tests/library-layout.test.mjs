@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
+import { resolveLibraryScreenLayout } from '../electron-built/library/LibraryPresentation.cjs';
 import test from 'node:test';
 import { bindArea, discoverAreas } from '../screen/shared/logic/AreaDiscovery.ts';
 import {
@@ -42,6 +43,10 @@ import * as Section3 from '../screen/shared/components/screen/title-screen/Title
 import { discoverWorkspaceRegions } from '../screen/library/body/workspace1/LibraryBodyWorkspace1Regions.ts';
 import * as Workspace2 from '../screen/library/body/LibraryBodyWorkspace2.tsx';
 import * as Workspace3 from '../screen/library/body/LibraryBodyWorkspace3.tsx';
+import {
+  discoverLibrarySettingsSections,
+  bindLibrarySettingsSections,
+} from '../screen/library/body/workspace3/LibraryBodyWorkspace3Sections.ts';
 import * as Header from '../screen/library/windows-area/LibraryWindowsArea.tsx';
 import * as Toggle from '../screen/library/windows-area/LibraryWindowsAreaBtnToggleSidebar.tsx';
 import * as Controls from '../screen/library/windows-area/LibraryWindowsAreaControls.tsx';
@@ -225,8 +230,23 @@ test('layout binding rejects an incompatible parent state contract', () => {
   fixture.close();
 });
 
-const library = JSON.parse(
+const layout = JSON.parse(
   await readFile(new URL('../screen/library/config.json', import.meta.url), 'utf8'),
+);
+const library = resolveLibraryScreenLayout({
+  ...layout,
+  presets: { ...presets, ...layout.presets },
+});
+const folder = new URL('../screen/library/body/workspace3/', import.meta.url);
+const sectionModules = Object.fromEntries(
+  await Promise.all(
+    (await readdir(folder))
+      .filter((file) => /^LibraryBodyWorkspace3.*\.tsx$/.test(file))
+      .map(async (file) => {
+        const m = await import(new URL(file, folder));
+        return [file, m['module.exports'] ?? m];
+      }),
+  ),
 );
 const libraryModules = {
   './library/sidebar/LibrarySidebar.tsx': Sidebar,
@@ -235,7 +255,9 @@ const libraryModules = {
   './library/body/LibraryBody.tsx': Body,
   './library/body/LibraryBodyWorkspace1.tsx': Workspace1,
   './library/body/LibraryBodyWorkspace2.tsx': Workspace2,
-  './library/body/LibraryBodyWorkspace3.tsx': Workspace3,
+  './library/body/LibraryBodyWorkspace3.tsx': {
+    child: Workspace3.createLibrarySettingsChild(sectionModules),
+  },
   './library/windows-area/LibraryWindowsArea.tsx': Header,
   './library/windows-area/LibraryWindowsAreaBtnToggleSidebar.tsx': Toggle,
   './library/windows-area/LibraryWindowsAreaControls.tsx': Controls,
@@ -341,13 +363,113 @@ test('real Library declarations discover three unique pairs with valid layout an
       'header',
     ]);
     assert.deepEqual(settings.cardArea, { x: 1.5, y: 12, width: 97, height: 88 });
-    assert.deepEqual(settings.settingSection, {
-      id: 'section1',
-      label: 'GRID THUMBNAIL',
-      expanded: false,
-    });
+    assert.deepEqual(
+      settings.sections.map((s) => s.label),
+      ['GRID THUMBNAIL', 'PATH', 'GROUP', 'FONT SIZE', 'COLORS'],
+    );
+    assert.ok(settings.sections.every((s) => s.expanded === false));
   } finally {
     fixture.close();
+  }
+});
+
+test('Settings discovers compatible sections, preserves instance order and rejects invalid bindings', async () => {
+  const module = {
+    settingSection: {
+      componentId: 'testCard',
+      partKeys: ['testPart'],
+      bind(options, host) {
+        return typeof options === 'string' && host.parts.testPart ? () => options : null;
+      },
+    },
+  };
+  const modules = { ...sectionModules, './LibraryBodyWorkspace3Example.tsx': module };
+  const registry = discoverLibrarySettingsSections(modules);
+  assert.throws(
+    () => discoverLibrarySettingsSections({ ...modules, duplicate: module }),
+    /Duplicate/,
+  );
+  assert.throws(
+    () => discoverLibrarySettingsSections({ broken: { settingSection: { componentId: 'bad' } } }),
+    /Invalid/,
+  );
+  const appModules = {
+    ...libraryModules,
+    './library/body/LibraryBodyWorkspace3.tsx': {
+      child: Workspace3.createLibrarySettingsChild(modules),
+    },
+  };
+  // Merely installing a section must not require its optional part on existing workspaces.
+  const unchanged = await inspectApplication(library, appModules);
+  try {
+    assert.deepEqual(unchanged.sink.getSnapshot(), []);
+  } finally {
+    unchanged.close();
+  }
+  const variant = structuredClone(library);
+  const workspace = variant.areas
+    .find((a) => a.id === 'libraryBody')
+    .children.find((c) => c.workspaceId === 'workspace3');
+  const first = {
+    id: 'example',
+    label: 'Example',
+    componentId: 'testCard',
+    expanded: false,
+    options: 'first',
+  };
+  workspace.parts.testPart = workspace.parts.gridValue;
+  workspace.sections = [first, workspace.sections[4], workspace.sections[0]];
+  const fixture = await inspectApplication(variant, appModules);
+  try {
+    assert.deepEqual(fixture.sink.getSnapshot(), []);
+  } finally {
+    fixture.close();
+  }
+  const report = () => assert.fail('valid section rejected');
+  const ordered = bindLibrarySettingsSections(
+    { ...workspace, sections: [{ ...first, id: 'other', options: 'second' }, first] },
+    registry,
+    report,
+  );
+  assert.deepEqual(
+    ordered.map((s) => s.render({})),
+    ['second', 'first'],
+  );
+  for (const invalid of [
+    [first, first],
+    [{ ...first, componentId: 'unknown' }],
+    [{ ...first, options: 42 }],
+    [{ ...first, id: '' }],
+    [{ ...first, expanded: 'yes' }],
+  ]) {
+    const errors = [];
+    assert.equal(
+      bindLibrarySettingsSections({ ...workspace, sections: invalid }, registry, (...args) =>
+        errors.push(args),
+      ),
+      null,
+    );
+    assert.equal(errors.length, 1);
+  }
+  delete workspace.parts.testPart;
+  const missing = await inspectApplication(variant, appModules);
+  try {
+    assert.ok(
+      missing.sink
+        .getSnapshot()
+        .some((issue) => issue.configPath.includes('sections[0].parts.testPart')),
+    );
+  } finally {
+    missing.close();
+  }
+  workspace.sections = workspace.sections.filter((section) => section.componentId === 'appearance');
+  delete workspace.parts.gridCover;
+  delete workspace.parts.gridSurface;
+  const appearanceOnly = await inspectApplication(variant, appModules);
+  try {
+    assert.deepEqual(appearanceOnly.sink.getSnapshot(), []);
+  } finally {
+    appearanceOnly.close();
   }
 });
 

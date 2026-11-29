@@ -193,34 +193,6 @@
 [data-edit-row] [data-step-label] {
   padding: 2px;
 }
-#root[data-appearance='library'] [data-workspace-region='action'] {
-  overflow-x: auto;
-  scrollbar-width: thin;
-}
-#root[data-appearance='library'] [data-title-content='section2'] > div {
-  overflow: auto;
-  grid-template-rows: minmax(max-content, 1.25fr) repeat(2, minmax(max-content, 1fr)) !important;
-}
-#root[data-appearance='library']
-  [role='separator']:is(:hover, :focus-visible, [data-resizing='true'])
-  > [aria-hidden] {
-  opacity: 1;
-}
-#root[data-appearance='library'] [data-workspace-region='action'] select,
-#root[data-appearance='library'] [data-workspace-region='action'] select::picker(select) {
-  appearance: base-select;
-}
-#root[data-appearance='library'] [data-workspace-region='action'] select::picker(select) {
-  background: var(--yr-sortOption-fill);
-  color: var(--yr-sortOption-text);
-  font: inherit;
-  font-size: var(--yr-sortOption-size);
-  padding: 3px;
-}
-#root[data-appearance='library'] [data-workspace-region='action'] option {
-  min-height: 1.6em;
-  padding-inline: 8px;
-}
 @container (max-width:650px) {
   .library-appearance-editor {
     grid-template-columns: minmax(0, 1fr);

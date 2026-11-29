@@ -752,7 +752,7 @@ assert.deepEqual(
 const boundaryExamples = [
   {
     file: 'screen/reader/windows-area/WindowsAreaBtnClose.tsx',
-    code: "import Card from '../../library/shared/components/SettingScreenSectionCard.tsx';",
+    code: "import LibraryButton from '../../library/shared/components/LibraryButton.tsx';",
     rule: 'SIBLING_IMPORT',
   },
   {

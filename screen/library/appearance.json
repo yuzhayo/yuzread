@@ -1,0 +1,466 @@
+[
+  {
+    "id": "window",
+    "area": "Window",
+    "label": "Window background",
+    "sample": "Library window",
+    "source": "window",
+    "fields": ["fill"],
+    "defaults": { "fill": "@window.background" }
+  },
+  {
+    "id": "caption",
+    "area": "Window",
+    "label": "Auto-hide caption",
+    "sample": "Window bar",
+    "source": "titleBar",
+    "fields": ["fill"]
+  },
+  {
+    "id": "captionButton",
+    "area": "Window",
+    "label": "Menu and window buttons",
+    "sample": "☰   −   □",
+    "source": "captionButton",
+    "fields": ["text", "fill", "hoverText", "hoverFill", "activeFill", "focus"]
+  },
+  {
+    "id": "closeButton",
+    "area": "Window",
+    "label": "Close window button",
+    "sample": "×",
+    "source": "closeButton",
+    "fields": ["text", "fill", "hoverText", "hoverFill", "activeFill", "focus"]
+  },
+  {
+    "id": "sidebar",
+    "area": "Sidebar",
+    "label": "Sidebar surface",
+    "sample": "LIBRARY",
+    "source": "sidebar",
+    "fields": ["fill"]
+  },
+  {
+    "id": "nav",
+    "area": "Sidebar",
+    "label": "Sidebar labels",
+    "sample": "LIBRARY",
+    "source": "navigationEntry",
+    "maxSize": 32,
+    "fields": [
+      "size",
+      "text",
+      "fill",
+      "hoverText",
+      "hoverFill",
+      "activeFill",
+      "activeText",
+      "focus",
+      "disabledText",
+      "disabledFill"
+    ]
+  },
+  {
+    "id": "divider",
+    "area": "Sidebar",
+    "label": "Resize handle",
+    "sample": "Resize sidebar",
+    "source": "sidebarHandle",
+    "fields": ["fill", "hoverFill", "activeFill", "focus"]
+  },
+  {
+    "id": "grip",
+    "area": "Sidebar",
+    "label": "Divider grip",
+    "sample": "Grip",
+    "source": "sidebarHandleGrip",
+    "fields": ["fill"]
+  },
+  {
+    "id": "actionBand",
+    "area": "Browse",
+    "label": "Action band",
+    "sample": "FILTER",
+    "source": "workspaceAction",
+    "fields": ["fill"]
+  },
+  {
+    "id": "selectedTitle",
+    "area": "Browse",
+    "label": "Selected title box",
+    "sample": "Manga title",
+    "source": "libraryTitleHeading",
+    "maxSize": 28,
+    "fields": ["size", "text", "fill"]
+  },
+  {
+    "id": "actionButton",
+    "area": "Browse",
+    "label": "Toolbar buttons",
+    "sample": "FILTER",
+    "source": "libraryTitleButton",
+    "maxSize": 24,
+    "fields": [
+      "size",
+      "text",
+      "fill",
+      "border",
+      "hoverText",
+      "hoverFill",
+      "activeFill",
+      "focus",
+      "disabledText",
+      "disabledFill"
+    ]
+  },
+  {
+    "id": "sortOption",
+    "area": "Browse",
+    "label": "Sort menu choices",
+    "sample": "Newest added",
+    "source": "base",
+    "fields": ["size", "text", "fill", "hoverFill", "activeFill"],
+    "defaults": {
+      "text": "#111111",
+      "fill": "#ffffff",
+      "hoverFill": "#e6edfa",
+      "activeFill": "#bad3ff"
+    }
+  },
+  {
+    "id": "browseBody",
+    "area": "Browse",
+    "label": "Browse background",
+    "sample": "Cover grid",
+    "source": "workspaceBody",
+    "fields": ["fill"]
+  },
+  {
+    "id": "browseCover",
+    "area": "Browse",
+    "label": "Thumbnail",
+    "sample": "Cover",
+    "source": "thumbnail",
+    "fields": ["fill", "border", "ring", "focus"]
+  },
+  {
+    "id": "history",
+    "area": "History",
+    "label": "Workspace background",
+    "sample": "HISTORY",
+    "source": "workspace",
+    "fields": ["fill"]
+  },
+  {
+    "id": "historyTitle",
+    "area": "History",
+    "label": "Workspace heading",
+    "sample": "Workspace 2",
+    "source": "workspaceHeading",
+    "fields": ["size", "text"]
+  },
+  {
+    "id": "coverPanel",
+    "area": "Title screen",
+    "label": "Cover section",
+    "sample": "Cover",
+    "source": "base",
+    "fields": ["fill"],
+    "defaults": { "fill": "@libraryCoverPanelFill.colors.background" }
+  },
+  {
+    "id": "titleCover",
+    "area": "Title screen",
+    "label": "Large cover",
+    "sample": "Cover",
+    "source": "thumbnail",
+    "fields": ["fill", "border", "focus"]
+  },
+  {
+    "id": "detailPanel",
+    "area": "Title screen",
+    "label": "Details section",
+    "sample": "Manga title",
+    "source": "base",
+    "fields": ["fill"],
+    "defaults": { "fill": "@libraryDetailPanelFill.colors.background" }
+  },
+  {
+    "id": "mangaTitle",
+    "area": "Title screen",
+    "label": "Manga heading",
+    "sample": "Manga title",
+    "source": "libraryTitleHeading",
+    "maxSize": 28,
+    "fields": ["size", "text", "fill"]
+  },
+  {
+    "id": "titleButton",
+    "area": "Title screen",
+    "label": "Title actions",
+    "sample": "Open folder",
+    "source": "libraryTitleButton",
+    "maxSize": 24,
+    "fields": [
+      "size",
+      "text",
+      "fill",
+      "border",
+      "hoverText",
+      "hoverFill",
+      "activeFill",
+      "focus",
+      "disabledText",
+      "disabledFill"
+    ]
+  },
+  {
+    "id": "chapterPanel",
+    "area": "Chapters",
+    "label": "Table section",
+    "sample": "Chapter name",
+    "source": "base",
+    "fields": ["fill"],
+    "defaults": { "fill": "@libraryChapterPanelFill.colors.background" }
+  },
+  {
+    "id": "chapterHead",
+    "area": "Chapters",
+    "label": "Column header",
+    "sample": "Chapter name",
+    "source": "base",
+    "fields": ["size", "text", "fill", "focus"],
+    "defaults": {
+      "text": "@libraryChapterHeadText.colors.foreground",
+      "fill": "@libraryChapterHeadFill.colors.background",
+      "focus": "@captionButton.states.focusVisible.colors.outline"
+    }
+  },
+  {
+    "id": "chapterRow",
+    "area": "Chapters",
+    "label": "Chapter names",
+    "sample": "First Light",
+    "source": "base",
+    "fields": ["size", "text", "fill"],
+    "defaults": {
+      "text": "@libraryChapterHeadText.colors.foreground",
+      "fill": "@libraryChapterRowFill.colors.background"
+    }
+  },
+  {
+    "id": "chapterStripe",
+    "area": "Chapters",
+    "label": "Alternate rows",
+    "sample": "The Map",
+    "source": "base",
+    "fields": ["fill"],
+    "defaults": { "fill": "@libraryChapterStripeFill.colors.background" }
+  },
+  {
+    "id": "chapterScroll",
+    "area": "Chapters",
+    "label": "Chapter scrollbar",
+    "sample": "Chapter names",
+    "source": "base",
+    "fields": ["text"],
+    "defaults": { "text": "@libraryChapterHeadText.colors.foreground" }
+  },
+  {
+    "id": "settings",
+    "area": "Settings",
+    "label": "Workspace background",
+    "sample": "SETTING",
+    "source": "workspace",
+    "fields": ["fill"]
+  },
+  {
+    "id": "card",
+    "area": "Settings",
+    "label": "Section card",
+    "sample": "GRID THUMBNAIL",
+    "source": "sectionCard",
+    "fields": ["fill", "border"]
+  },
+  {
+    "id": "cardHeader",
+    "area": "Settings",
+    "label": "Card headers",
+    "sample": "GRID THUMBNAIL",
+    "source": "libraryCardHeader",
+    "fields": ["size", "text", "fill", "hoverFill", "focus"]
+  },
+  {
+    "id": "cardBody",
+    "area": "Settings",
+    "label": "Card body",
+    "sample": "Settings",
+    "source": "sectionCardBody",
+    "fields": ["fill"]
+  },
+  {
+    "id": "fieldLabel",
+    "area": "Settings",
+    "label": "Row labels",
+    "sample": "HORIZONTAL",
+    "source": "sectionCardBody",
+    "fields": ["size", "text", "fill", "border"],
+    "defaults": { "fill": "transparent", "border": "@libraryFieldLabelBorder.colors.border" }
+  },
+  {
+    "id": "fieldValue",
+    "area": "Settings",
+    "label": "Value boxes",
+    "sample": "18 px",
+    "source": "libraryValue",
+    "fields": ["size", "text", "fill"]
+  },
+  {
+    "id": "settingsButton",
+    "area": "Settings",
+    "label": "Buttons and toggles",
+    "sample": "Save",
+    "source": "librarySettingButton",
+    "fields": [
+      "size",
+      "text",
+      "fill",
+      "hoverText",
+      "hoverFill",
+      "activeFill",
+      "activeText",
+      "focus",
+      "disabledText",
+      "disabledFill"
+    ]
+  },
+  {
+    "id": "settingsInput",
+    "area": "Settings",
+    "label": "Path and text inputs",
+    "sample": "Library folder",
+    "source": "libraryValue",
+    "fields": ["size", "text", "fill", "focus"],
+    "defaults": { "focus": "@captionButton.states.focusVisible.colors.outline" }
+  },
+  {
+    "id": "groupHeading",
+    "area": "Settings",
+    "label": "Group table header",
+    "sample": "Group name",
+    "source": "sectionCardBody",
+    "fields": ["size", "text", "fill"],
+    "defaults": { "fill": "transparent" }
+  },
+  {
+    "id": "groupNames",
+    "area": "Settings",
+    "label": "Group names",
+    "sample": "Favorites",
+    "source": "sectionCardBody",
+    "fields": ["size", "text", "fill"],
+    "defaults": { "fill": "transparent" }
+  },
+  {
+    "id": "emptyMessage",
+    "area": "Messages",
+    "label": "Empty list message",
+    "sample": "No groups yet",
+    "source": "sectionCardBody",
+    "fields": ["size", "text"]
+  },
+  {
+    "id": "errorMessage",
+    "area": "Messages",
+    "label": "Error message",
+    "sample": "Could not save",
+    "source": "sectionCardBody",
+    "fields": ["size", "text"]
+  },
+  {
+    "id": "dialog",
+    "area": "Popups",
+    "label": "Group and filter popup",
+    "sample": "Favorites",
+    "source": "libraryTitleButton",
+    "fields": ["fill", "border", "shadow", "backdrop"],
+    "defaults": { "shadow": "#00000088", "backdrop": "#00000073" }
+  },
+  {
+    "id": "dialogHeading",
+    "area": "Popups",
+    "label": "Popup headings",
+    "sample": "Group",
+    "source": "libraryTitleButton",
+    "fields": ["size", "text"]
+  },
+  {
+    "id": "dialogChoice",
+    "area": "Popups",
+    "label": "Membership choices",
+    "sample": "Favorites",
+    "source": "libraryTitleButton",
+    "fields": ["size", "text", "accent"],
+    "defaults": { "accent": "#0078d4" }
+  },
+  {
+    "id": "dialogButton",
+    "area": "Popups",
+    "label": "Filter choices and buttons",
+    "sample": "All titles",
+    "source": "libraryTitleButton",
+    "fields": ["size", "text", "fill", "border", "hoverText", "hoverFill", "activeFill", "focus"]
+  },
+  {
+    "id": "editorHeading",
+    "area": "Appearance editor",
+    "label": "Area headings",
+    "sample": "Sidebar",
+    "source": "sectionCardBody",
+    "fields": ["size", "text"]
+  },
+  {
+    "id": "previewSurface",
+    "area": "Appearance editor",
+    "label": "Preview panel",
+    "sample": "Preview",
+    "source": "sectionCard",
+    "fields": ["size", "text", "fill", "border"]
+  },
+  {
+    "id": "editSelection",
+    "area": "Appearance editor",
+    "label": "Current editing row",
+    "sample": "Sidebar labels",
+    "source": "navigationEntry",
+    "fields": ["ring"],
+    "defaults": { "ring": "@captionButton.states.focusVisible.colors.outline" }
+  },
+  {
+    "id": "swatch",
+    "area": "Appearance editor",
+    "label": "Color swatch edge",
+    "sample": "Color value",
+    "source": "sectionCard",
+    "fields": ["border", "focus"],
+    "defaults": { "focus": "@captionButton.states.focusVisible.colors.outline" }
+  },
+  {
+    "id": "opacityControl",
+    "area": "Appearance editor",
+    "label": "Opacity control",
+    "sample": "Opacity",
+    "source": "sectionCardBody",
+    "fields": ["size", "text", "accent"],
+    "defaults": { "accent": "#0078d4" }
+  },
+  {
+    "id": "scrollbar",
+    "area": "Appearance editor",
+    "label": "Settings and popup scrollbars",
+    "sample": "Scroll",
+    "source": "base",
+    "fields": ["track", "thumb"],
+    "defaults": { "track": "#f1f1f1", "thumb": "#888888" }
+  }
+]

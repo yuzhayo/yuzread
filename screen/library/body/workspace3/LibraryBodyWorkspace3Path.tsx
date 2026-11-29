@@ -2,14 +2,19 @@ import { useState } from 'react';
 import Box from '@mui/material/Box';
 import { configuredSx } from '@logic/Appearance.ts';
 import LibraryButton from '../../shared/components/LibraryButton.tsx';
-import type { LibraryCollectionSettingsProps } from '../LibraryBodyContract.ts';
+import type {
+  LibraryCollectionSettingsProps,
+  LibrarySettingsSectionDefinition,
+} from '../LibraryBodyContract.ts';
+import { hasParts, isNamedRecord } from '@logic/ConfigValidation.ts';
+type PathLabels = Record<'folder' | 'browse', string>;
 
 export default function LibraryBodyWorkspace3Path({
   collection,
   change,
   labels,
   parts,
-}: LibraryCollectionSettingsProps) {
+}: LibraryCollectionSettingsProps<PathLabels>) {
   const [busy, setBusy] = useState(false),
     [error, setError] = useState('');
   const choose = async () => {
@@ -59,3 +64,27 @@ export default function LibraryBodyWorkspace3Path({
     </div>
   );
 }
+const partKeys = ['gridButton', 'gridValue'] as const;
+export const settingSection: LibrarySettingsSectionDefinition = {
+  componentId: 'path',
+  partKeys,
+  bind(options, host) {
+    if (
+      !hasParts(host, partKeys) ||
+      !isNamedRecord(
+        options,
+        ['folder', 'browse'] as const,
+        (v: unknown): v is string => typeof v === 'string' && !!v.trim(),
+      )
+    )
+      return null;
+    return (ctx) => (
+      <LibraryBodyWorkspace3Path
+        collection={ctx.collection}
+        change={ctx.changeCollection}
+        labels={options}
+        parts={host.parts}
+      />
+    );
+  },
+};

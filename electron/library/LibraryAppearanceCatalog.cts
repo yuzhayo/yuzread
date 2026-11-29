@@ -51,17 +51,14 @@ function color(value: unknown): string {
     ).toLowerCase();
   throw new Error(`Invalid appearance color: ${String(value)}`);
 }
-export function libraryAppearanceCatalog(config: unknown): LibraryAppearanceRole[] {
-  if (!isRecord(config) || !isRecord(config.presets) || !Array.isArray(config.areas))
+export function libraryAppearanceCatalog(
+  config: unknown,
+  definitions: unknown,
+): LibraryAppearanceRole[] {
+  if (!isRecord(config) || !isRecord(config.presets))
     throw new Error('Missing Library visual configuration');
   const presets = config.presets,
     sources: Record<string, unknown> = { ...presets, window: config.window };
-  for (const area of config.areas) {
-    if (!isRecord(area) || !Array.isArray(area.children)) continue;
-    for (const child of area.children)
-      if (isRecord(child) && typeof child.id === 'string') sources[child.id] = child;
-  }
-  const definitions = at(sources, 'workspace3.appearanceRoles');
   if (!Array.isArray(definitions) || !definitions.length)
     throw new Error('Missing Library appearance roles');
   const seen = new Set<string>();

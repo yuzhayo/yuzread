@@ -3,14 +3,18 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { createLibraryAppearanceState } from '../electron-built/library/LibraryAppearanceState.cjs';
-import { libraryAppearanceCatalog } from '../electron-built/library/LibraryAppearanceCatalog.cjs';
+import { loadLibraryAppearanceCatalog } from '../electron-built/library/LibraryPresentation.cjs';
 
 test('Library theme derives shipped defaults and persists only valid committed overrides', async () => {
   const read = async (f) => JSON.parse(await fs.readFile(f, 'utf8'));
   const config = await read('screen/library/config.json');
   config.presets = { ...(await read('screen/config.json')).presets, ...config.presets };
   config.window = await read('electron/library/config.json');
-  const roles = libraryAppearanceCatalog(config);
+  const roles = loadLibraryAppearanceCatalog(process.cwd(), config);
+  const withoutSettings = structuredClone(config);
+  for (const area of withoutSettings.areas)
+    area.children = area.children.filter((child) => child.workspaceId !== 'workspace3');
+  assert.deepEqual(loadLibraryAppearanceCatalog(process.cwd(), withoutSettings), roles);
   assert.equal(roles.find((r) => r.id === 'nav').defaults.size, 18);
   assert.equal(roles.find((r) => r.id === 'browseCover').defaults.ring, '#8eb8fb');
   const temp = path.resolve('.agents-temp');

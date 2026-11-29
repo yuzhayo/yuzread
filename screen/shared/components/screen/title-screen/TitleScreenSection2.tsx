@@ -19,7 +19,8 @@ export default function TitleScreenSection2({
       style={{
         display: 'grid',
         gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-        gridTemplateRows: 'minmax(0, 1.25fr) repeat(2, minmax(0, 1fr))',
+        gridTemplateRows: 'minmax(max-content, 1.25fr) repeat(2, minmax(max-content, 1fr))',
+        overflow: 'auto',
         gap: details.gapPx,
       }}
     >

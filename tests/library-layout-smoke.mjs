@@ -5,6 +5,10 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { _electron } from 'playwright-core';
 import { verifyLibrarySettingCard } from './library-setting-card.mjs';
+import {
+  loadSuiteScreenConfiguration,
+  discoverSuiteApplications,
+} from '../electron-built/SuiteApplications.cjs';
 import { verifyLibraryStartup } from './library-startup.mjs';
 import {
   verifyTitleActions,
@@ -24,7 +28,10 @@ await mkdir(evidence, { recursive: true });
 await mkdir(scratch, { recursive: true });
 const env = { ...process.env, TEMP: scratch, TMP: scratch };
 delete env.ELECTRON_RUN_AS_NODE;
-const config = JSON.parse(await readFile(path.join(root, 'screen/library/config.json'), 'utf8'));
+const config = loadSuiteScreenConfiguration(
+  root,
+  discoverSuiteApplications(root).find((app) => app.id === 'library'),
+);
 const nativeConfig = JSON.parse(
   await readFile(path.join(root, 'electron/library/config.json'), 'utf8'),
 );

@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import type { ReactNode } from 'react';
 import Box from '@mui/material/Box';
 import { configuredSx } from '@logic/Appearance.ts';
 import type { ResolvedPart } from '@logic/ConfigValidation.ts';
+import { isId, isObject } from '@logic/VisualConfig.ts';
 
 // CONFIG AND CONTRACT — shared collapsible chrome; each feature supplies its own body.
 export interface SettingScreenSectionCardConfig {
@@ -15,6 +16,17 @@ export interface SettingScreenSectionCardParts {
   header: ResolvedPart;
   body: ResolvedPart;
 }
+export function isSettingScreenSectionCardConfig(
+  value: unknown,
+): value is SettingScreenSectionCardConfig {
+  return (
+    isObject(value) &&
+    isId(value.id) &&
+    typeof value.label === 'string' &&
+    !!value.label.trim() &&
+    typeof value.expanded === 'boolean'
+  );
+}
 
 // UI AND LOCAL EVENTS — collapse hides the mounted body without discarding feature state.
 export default function SettingScreenSectionCard({
@@ -24,8 +36,9 @@ export default function SettingScreenSectionCard({
 }: {
   config: SettingScreenSectionCardConfig;
   parts: SettingScreenSectionCardParts;
-  children?: ReactNode;
+  children?: ReactNode | (() => ReactNode);
 }) {
+  const bodyId = useId();
   const [expanded, setExpanded] = useState(config.expanded);
   useEffect(() => setExpanded(config.expanded), [config.id, config.expanded]);
   return (
@@ -45,6 +58,7 @@ export default function SettingScreenSectionCard({
         type="button"
         data-setting-section-header
         aria-expanded={expanded}
+        aria-controls={bodyId}
         onClick={() => setExpanded((value) => !value)}
         sx={{
           ...configuredSx(parts.header),
@@ -64,6 +78,7 @@ export default function SettingScreenSectionCard({
         </Box>
       </Box>
       <Box
+        id={bodyId}
         data-setting-section-body
         hidden={!expanded}
         sx={{
@@ -74,7 +89,7 @@ export default function SettingScreenSectionCard({
           minHeight: 0,
         }}
       >
-        {children}
+        {typeof children === 'function' ? expanded && children() : children}
       </Box>
     </Box>
   );

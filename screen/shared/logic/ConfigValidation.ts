@@ -86,10 +86,10 @@ export interface LayoutPlan {
   connections: Connection[];
   development: InspectionSettings | null;
 }
-export function hasParts<P extends string>(
-  config: ResolvedConfig,
+export function hasParts<P extends string, T extends Pick<ResolvedConfig, 'parts'>>(
+  config: T,
   keys: readonly P[],
-): config is ResolvedConfig & { parts: Record<P, ResolvedPart> } {
+): config is T & { parts: Record<P, ResolvedPart> } {
   return keys.every((key) => config.parts[key] !== undefined);
 }
 export function isNamedRecord<K extends string, V>(
@@ -233,8 +233,13 @@ export function resolveChildren<P>(
       report('INVALID_VISUALS', path, 'valid visual preset', errorText(error), meta);
       return null;
     }
-    const parts: Record<string, ResolvedPart> = {},
-      partKeys = definition?.partKeys ?? [];
+    const parts: Record<string, ResolvedPart> = {};
+    const provided = node.parts;
+    const optional =
+      definition?.optionalPartKeys?.filter(
+        (key) => isObject(provided) && Object.hasOwn(provided, key),
+      ) ?? [];
+    const partKeys = [...(definition?.partKeys ?? []), ...optional];
     if (partKeys.length || node.parts !== undefined) {
       if (
         !isObject(node.parts) ||

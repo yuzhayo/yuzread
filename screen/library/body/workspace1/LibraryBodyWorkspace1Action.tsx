@@ -19,6 +19,8 @@ const action: LibraryBodyWorkspace1RegionDefinition = {
           width: `${config.parts.action.size.width}%`,
           height: `${config.parts.action.size.height}%`,
           flexShrink: 0,
+          overflowX: 'auto',
+          scrollbarWidth: 'thin',
           display: 'grid',
           gridTemplateColumns: `minmax(0,${row.titleWeight}fr) repeat(3,minmax(max-content,1fr))`,
           gap: `${row.gapPx}px`,
@@ -71,6 +73,15 @@ const action: LibraryBodyWorkspace1RegionDefinition = {
             position: 'relative',
             gap: '3px',
             '&:focus-within': { outline: '2px solid currentColor', outlineOffset: '-2px' },
+            '& select, & select::picker(select)': { appearance: 'base-select' },
+            '& select::picker(select)': {
+              background: 'var(--yr-sortOption-fill)',
+              color: 'var(--yr-sortOption-text)',
+              font: 'inherit',
+              fontSize: 'var(--yr-sortOption-size)',
+              padding: '3px',
+            },
+            '& option': { minHeight: '1.6em', paddingInline: '8px' },
           }}
         >
           {labels.sort} ▾

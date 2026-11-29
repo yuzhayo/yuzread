@@ -103,6 +103,7 @@ function copyApplication(product: string, version: string) {
     'electron/downloader/config.json',
     'screen/config.json',
     'screen/library/config.json',
+    'screen/library/appearance.json',
     'screen/downloader/config.json',
   ])
     copy(path.join(root, relative), path.join(applicationRoot, relative));

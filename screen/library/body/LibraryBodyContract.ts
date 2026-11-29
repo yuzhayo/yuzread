@@ -3,6 +3,8 @@ import type {
   LibraryCollection,
   LibraryTitleRecord,
   LibraryCollectionCommand,
+  LibraryAppearanceData,
+  LibraryAppearanceChange,
   Result,
 } from '../../../ShellHost.js';
 import type { TitleScreenConfig } from '@ui/screen/TitleScreen.tsx';
@@ -17,7 +19,11 @@ import {
   gridStateContract,
   previewContract,
 } from '../shared/components/ThumbnailGridContract.ts';
-import type { GridSizing, GridSnapshot } from '../shared/components/ThumbnailGridContract.ts';
+import type {
+  GridSizing,
+  GridSnapshot,
+  GridPorts,
+} from '../shared/components/ThumbnailGridContract.ts';
 import type { ResolvedConfig, ResolvedPart } from '@logic/ConfigValidation.ts';
 import {
   createActiveWorkspacePort,
@@ -38,14 +44,31 @@ export const createLibraryBodyPorts = () => ({
   gridCommand: createRequest(gridCommandContract, gridResultContract, false),
 });
 export type LibraryBodyPorts = ReturnType<typeof createLibraryBodyPorts>;
-export interface LibraryCollectionSettingsProps {
+export interface LibraryCollectionSettingsProps<Labels> {
   collection: LibraryCollection | null;
   change(command: LibraryCollectionCommand): Promise<Result>;
-  labels: Record<
-    'folder' | 'browse' | 'add' | 'remove' | 'name' | 'save' | 'cancel' | 'empty',
-    string
-  >;
+  labels: Labels;
   parts: Record<'gridButton' | 'gridValue', ResolvedPart>;
+}
+
+// Settings children bind their own options and visual parts once. The workspace supplies only
+// the read models and named commands; children never receive another section's configuration.
+export interface LibrarySettingsContext {
+  row: { heightPx: number; gapPx: number };
+  gridState: Pick<GridPorts['gridState'], 'subscribe' | 'getSnapshot'>;
+  gridPreview: Pick<GridPorts['gridPreview'], 'subscribe' | 'getSnapshot'>;
+  send: GridPorts['gridCommand']['request'];
+  collection: LibraryCollection | null;
+  changeCollection(command: LibraryCollectionCommand): Promise<Result>;
+  appearance: LibraryAppearanceData | null;
+  changeAppearance(command: LibraryAppearanceChange): Promise<Result>;
+}
+export type LibrarySettingsBody = (context: LibrarySettingsContext) => ReactNode;
+export interface LibrarySettingsSectionDefinition {
+  componentId: string;
+  partKeys: readonly string[];
+  lazy?: boolean;
+  bind(options: unknown, host: Pick<ResolvedConfig, 'parts'>): LibrarySettingsBody | null;
 }
 
 // CONFIG AND CONTRACT — Workspace 1 declares the two bands it composes from its own folder.

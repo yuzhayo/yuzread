@@ -94,6 +94,7 @@ export default function LibrarySidebarResizeHandle({
         WebkitAppRegion: 'no-drag',
         outlineStyle: dragging ? 'solid' : undefined,
         '&:focus-visible': { outlineStyle: 'solid' },
+        '&:is(:hover, :focus-visible, [data-resizing="true"]) > [aria-hidden]': { opacity: 1 },
       }}
       onPointerDown={(event) => {
         if (event.button !== 0) return;
