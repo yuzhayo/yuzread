@@ -677,3 +677,13 @@ Workspaces contain only their labels; catalog behavior remains unimplemented.
 **Why:** Picking 132 colors by hand is slow and easy to make unreadable. A generated theme gives a coherent starting point that can still be fine-tuned in COLORS afterwards.
 
 **Result:** `check:code` passed (123 production files). All 107 unit tests passed, including the new palette generator tests and the existing batch-atomicity test. The focused appearance smoke passed: Add color, Generate left the live Library unchanged, the preview carried the generated values, Save theme applied all 132 colors, font sizes stayed as set, and the theme survived restart. Portable packaging remains pending because the daily Library was running; the development runtime carries this commit. Screenshots: `.runtime/appearance-1795989153556-dev/palette-preview.png` and `palette-saved.png`.
+
+## 2026-11-30 05:02 +07:00 - Ship Auto Palette in the portable suite
+
+**Summary:** Rebuilt the portable product with the AUTO PALETTE card and verified it there.
+
+**Done:** Ran `npm run build:portable` after the daily Library closed, then ran the focused appearance smoke against the packaged executable, including its Reader/Downloader sibling-isolation checks.
+
+**Why:** The earlier feature commit could only be verified in the development runtime while the daily Library was running.
+
+**Result:** The portable smoke passed. All ten persistent data/log/crash files kept their SHA-256 hashes across the rebuild and isolated QA. Evidence: `.runtime/appearance-1795989403069-portable/`.

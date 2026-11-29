@@ -6,7 +6,7 @@ must not have to retell the project history to each agent.
 
 ## Workspace checkpoint
 
-- **Last documentation update:** 2026-11-30 04:55 +07:00
+- **Last documentation update:** 2026-11-30 05:02 +07:00
 - **Documented implementation HEAD:** `eff18d875167d5dfa12d93446d9fd1a9a8d7dce7`
 - **Commit time:** 2026-11-30T04:53:26+07:00
 - **Commit subject:** `feat: generate Library themes from chosen colors`
@@ -357,7 +357,9 @@ Current unfinished work is recorded in the **Current unfinished work** section b
   the generated theme. Every text pair must reach 4.5:1 and every meaningful non-text cue 3:1
   against its adjacent surface; a generation that cannot satisfy a gate reports the failing pair
   and refuses to save. Saved colors persist like any COLORS edit and remain individually tunable
-  afterwards.
+  afterwards. Portable verification: `.runtime/appearance-1795989403069-portable/`; ten
+  persistent data/log/crash files kept their SHA-256 hashes across the rebuild and isolated
+  QA (`.runtime/palette-preserve-*.txt`).
 - `LibraryAppearanceState.cts` stores versioned overrides in Library userData's `library-appearance.json`,
   separately from layout and collection state. `LibraryAppearanceSheet.tsx` binds validated values to
   Library's real controls and passive preview scenes without reconfiguring or remounting the screen.
@@ -513,9 +515,6 @@ still uses `portable/Yuzread/data/reader/`.
 
 ### Current unfinished work
 
-- The portable product has not been rebuilt since AUTO PALETTE landed; the daily Library
-  process was running, and the development runtime carries the feature. Rebuild and verify
-  the portable suite once that process is closed.
 - Operator feel comparison for uncapped Reader pacing remains subjective and unverified.
 - Presented FPS, universal real-book performance and GPU-loss recovery are not certified.
 - Scroll Anywhere is single-window per Windows session: the helper mutex lets only one
