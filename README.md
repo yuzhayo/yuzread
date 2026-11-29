@@ -467,3 +467,13 @@ Workspaces contain only their labels; catalog behavior remains unimplemented.
 **Why:** The operator wants the same starting view after moving the window, opening the card or navigating elsewhere during a session.
 
 **Result:** Code checks and six focused tests passed. Two packaged launches on the same QA profile matched, even after closing on Item 2 with a collapsed 420 px sidebar. Windows reported 1566 × 1111 at (491, 53) on the captured monitor. Seven persistent files kept their hashes during rebuilding and QA. Screenshot: `.runtime/library-fixed-start-20261129-131813/launch.png`.
+
+## 2026-11-29 13:55 +07:00 - Inset Setting card and shorter Library sidebar items
+
+**Summary:** Removed the visible `Workspace 3` heading, inset the whole Setting card and shortened all three sidebar items.
+
+**Done:** Kept the card 12% down the workspace, with 1.5% side insets in both states. Sidebar rows now use 4% of navigation height with 1% gaps.
+
+**Why:** Keep the card at its existing vertical position, give it space at both edges and bring the sidebar labels closer together.
+
+**Result:** Code and configuration checks passed. At the saved launch size the packaged card had 20.25 px on each side and the sidebar rows measured 43.23 px. The portable Library was reopened. Evidence: `.runtime/library-setting-spacing-20261129-135333/`.

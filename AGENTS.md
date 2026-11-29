@@ -6,13 +6,13 @@ must not have to retell the project history to each agent.
 
 ## Workspace checkpoint
 
-- **Last documentation update:** 2026-11-29 13:22 +07:00
-- **Documented implementation HEAD:** `a5630e16f64d3784e39d6504f8112f842d2f0777`
-- **Commit time:** 2026-11-29T13:22:00+07:00
-- **Commit subject:** `feat: open Library in the captured Setting layout on every launch`
+- **Last documentation update:** 2026-11-29 13:55 +07:00
+- **Documented implementation HEAD:** `4c74134f2c923dfe6293dcb01b45a8f044a5370d`
+- **Commit time:** 2026-11-29T13:55:42+07:00
+- **Commit subject:** `feat: inset the Library Setting card and compact sidebar items`
 - **Branch/upstream:** `main` → `origin/main`
-- **Previous baseline:** `145daa7` (docs) / `725e98b` (previous implementation)
-- **Relationship:** Library uses its captured window and dashboard layout on each launch.
+- **Previous baseline:** `8eb2da4` (docs) / `a5630e1` (previous implementation)
+- **Relationship:** Library Setting has a heading-free, inset card and shorter sidebar items.
 
 Required preflight:
 
@@ -281,7 +281,7 @@ the **Current unfinished work** section below.
 - `Library`, `Item 2` and `Setting` open the three workspaces in the same window.
   In Workspace 1 the 9% action band meets the 91% body directly: different fills,
   no horizontal divider. The body positions one 3:4 cover with `paddingX: 1.5`
-  and `paddingY: 1.5` (both sides of each axis). Workspaces 2 and 3 retain their headings.
+  and `paddingY: 1.5` (both sides of each axis). Only Workspace 2 has a visible workspace heading.
 - Both panes always use the full window height. Entering the top 1% reveals the
   8%-tall draggable caption over them; leaving the full caption hides it. Its
   hidden frame takes no clicks. The hamburger toggles the sidebar; the middle
@@ -291,7 +291,8 @@ the **Current unfinished work** section below.
   the row declaration and sidebar width limits. The sidebar is a fixed-pixel pane
   in one flex row (`flow`): it starts at 200px, can be dragged between 200px and
   420px, and collapses to a 56px rail. The workspace pane fills the remaining
-  width, so native window resizing never stretches the sidebar.
+  width, so native window resizing never stretches the sidebar. Each navigation entry occupies
+  4% of navigation height. Rows start at 0%, 5% and 10%, leaving 1% between them.
 - Each Library launch selects `Setting` (`startupWorkspaceId: workspace3`) with the sidebar
   expanded at 200 px. Interactive changes are still written to Library's `library-layout.json`,
   but the shipped screen does not connect that saved snapshot to the startup layout.
@@ -310,17 +311,18 @@ the **Current unfinished work** section below.
 - Area parents only discover, connect and place. All three workspace registrations
   share `WorkspaceFrame` (identity lifetime plus visible/hidden shell) and the
   `WorkspacePorts` codecs; `WorkspaceSurface` adds a heading and accepts workspace content
-  below it. Workspaces 2 and 3 use this surface. Shared code has no Library route list.
-- `Setting` keeps the `workspace3` identity and `Workspace 3` heading. Below the heading
-  is one initially collapsed `Section 1` card. Its body is empty. Its appearance, label
+  below it. Workspace 2 uses this surface. Shared code has no Library route list.
+- `Setting` uses `WorkspaceFrame` directly. `Workspace 3` is its accessible region name only.
+  Its initially collapsed `Section 1` card begins 12% down the workspace with 1.5% insets
+  on each side, declared in `cardArea`. Its body is empty. Its appearance, label
   and initial state are declared in `screen/library/config.json`; the collapsible frame
   is Library's own `shared/components/SettingScreenSectionCard.tsx`.
 - The Library card header uses `paddingY: 1` (1% of workspace height above and below
   the label). At 760 px high, the header measured 33.375 px. Screenshot and measurements:
   `.runtime/library-setting-header-20261129-131116/`.
-- The focused portable check confirmed selection, heading placement, an empty mounted body,
-  mouse collapse and keyboard expansion. Screenshot and matching hashes of seven portable
-  persistent files: `.runtime/library-setting-card-20261129-130253/`.
+- In the 1350 × 1103 workspace, portable verification measured 20.25 px on each side and
+  a 132.36 px top offset, unchanged when the card expanded. Each sidebar row was 43.23 px
+  high. Screenshots and preservation evidence: `.runtime/library-setting-spacing-20261129-135333/`.
 - `LibraryBodyWorkspace1` discovers its bands and `LibraryBodyWorkspace1View` in
   `body/workspace1/`. Click, Enter or Space on the thumbnail opens `TitleScreen`
   in place of both bands. Clicking the highlighted `Library` entry returns to the
@@ -592,7 +594,7 @@ C:\Apps\yuzread\
 │   │   │   ├── LibraryBodyContract.ts     Workspace identity/layout ports and local region contract.
 │   │   │   ├── LibraryBodyWorkspace1.tsx  Local parent: connect the view and browse bands.
 │   │   │   ├── LibraryBodyWorkspace2.tsx  Independently registered empty Workspace 2.
-│   │   │   ├── LibraryBodyWorkspace3.tsx  Setting workspace: heading and configured section card.
+│   │   │   ├── LibraryBodyWorkspace3.tsx  Setting workspace: place the inset section card.
 │   │   │   └── workspace1\                [screen/source Workspace 1 local features]
 │   │   │       ├── LibraryBodyWorkspace1Regions.ts Local region discovery registry.
 │   │   │       ├── LibraryBodyWorkspace1Action.tsx Configured top action band.
