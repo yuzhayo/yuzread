@@ -667,3 +667,13 @@ Workspaces contain only their labels; catalog behavior remains unimplemented.
 **Why:** Page jumps hid the next row and made the grid feel like separate screens. The active sort was only visible after opening the dropdown.
 
 **Result:** `check:code`, 24 focused layout/grid tests, the grid smoke and the collection smoke passed. The grid smoke selected and opened a partly clipped cover, checked the clipped Settings miniature, scrolled to the last row with only the normal 12 px bottom gap, and verified manual/Auto Fill resizing. The collection smoke exercised the SORT dropdown by keyboard and mouse, checked all four orders and active labels, and preserved the selected ID through sorting, resizing and restart. Portable packaging remains pending because the daily Library is running. Evidence: `.runtime/grid-preview-1795987506276-development/` and `.runtime/collection-1795987517356-development/`.
+
+## 2026-11-30 04:53 +07:00 - Generate a complete Library theme from chosen colors
+
+**Summary:** Library Settings gains an AUTO PALETTE card. The operator adds a few colors, presses Generate to preview a complete theme, and presses Save theme to apply every Library color at once.
+
+**Done:** Added a pure palette generator, the swatch/Generate/Save card and a scoped miniature Library preview. The first swatch stays exactly as chosen as the accent; later swatches become secondary and tertiary accents; surfaces, borders, text, focus and interaction tones are derived from them. Generation checks every real foreground/background pair (4.5:1 for text, 3:1 for meaningful non-text cues) and reports failing pairs instead of producing an unreadable theme. Save theme sends all 132 colors as one validated appearance batch and leaves font sizes untouched. Declared the sixth Settings section in `screen/library/config.json`.
+
+**Why:** Picking 132 colors by hand is slow and easy to make unreadable. A generated theme gives a coherent starting point that can still be fine-tuned in COLORS afterwards.
+
+**Result:** `check:code` passed (123 production files). All 107 unit tests passed, including the new palette generator tests and the existing batch-atomicity test. The focused appearance smoke passed: Add color, Generate left the live Library unchanged, the preview carried the generated values, Save theme applied all 132 colors, font sizes stayed as set, and the theme survived restart. Portable packaging remains pending because the daily Library was running; the development runtime carries this commit. Screenshots: `.runtime/appearance-1795989153556-dev/palette-preview.png` and `palette-saved.png`.

@@ -6,13 +6,13 @@ must not have to retell the project history to each agent.
 
 ## Workspace checkpoint
 
-- **Last documentation update:** 2026-11-30 04:25 +07:00
-- **Documented implementation HEAD:** `727577f0e54b9037f2f4d43c5849da12361854c4`
-- **Commit time:** 2026-11-30T04:27:24+07:00
-- **Commit subject:** `feat: browse continuous 2:3 thumbnail rows`
+- **Last documentation update:** 2026-11-30 04:55 +07:00
+- **Documented implementation HEAD:** `eff18d875167d5dfa12d93446d9fd1a9a8d7dce7`
+- **Commit time:** 2026-11-30T04:53:26+07:00
+- **Commit subject:** `feat: generate Library themes from chosen colors`
 - **Branch/upstream:** `main` → `origin/main`
-- **Previous baseline:** `3019c1c` (docs) / `898f6a6` (previous implementation)
-- **Relationship:** Library browse uses continuous 2:3 rows and shows the active SORT mode.
+- **Previous baseline:** `4eddc71` (docs) / `727577f` (previous implementation)
+- **Relationship:** Library Settings gains AUTO PALETTE, which derives and saves a complete theme.
 
 Required preflight:
 
@@ -238,7 +238,7 @@ A `*-plan.md` file is optional temporary working material, not project truth.
 - Never mention a temporary plan in the README work log; future agents must not be
   directed toward a file that is intended to disappear.
 
-Active plan: [Library AUTO PALETTE generator](library-auto-palette-plan.md).
+No temporary plan is active.
 Current unfinished work is recorded in the **Current unfinished work** section below.
 
 ### Documentation roles
@@ -265,6 +265,9 @@ Current unfinished work is recorded in the **Current unfinished work** section b
 - Independent Library dashboard and Downloader frameless base window.
 - Library expand/collapse sidebar, three navigation entries and three distinct
   workspaces, with configuration-owned relative placement.
+- Library folder catalog, covers, chapter list, font sizing and staged color editing.
+- Library AUTO PALETTE derives a complete readable theme from chosen colors and saves it
+  as one validated batch.
 - Distinct process names, icons, app IDs, userData and single-instance locks.
 - Thin Library-default suite launcher and direct role launchers.
 - Isolated portable production and versioned ZIP/SHA-256 release artifact.
@@ -337,7 +340,7 @@ Current unfinished work is recorded in the **Current unfinished work** section b
   and COLORS are separate instances of the same appearance editor. Add a compatible section through its
   module and JSON without changing the workspace parent. The shared card keeps normal bodies mounted and
   creates lazy editor bodies only while expanded.
-- FONT SIZE and COLORS follow GROUP; all five cards start collapsed. `screen/library/appearance.json`
+- FONT SIZE and COLORS follow GROUP; all six cards start collapsed. `screen/library/appearance.json`
   declares 24 text sizes and 132 color settings, including interaction states. A focused row previews
   that part at actual size, beside the list or below it at narrow widths. FONT SIZE steps apply
   immediately. COLORS edits stay staged: the row and preview update, **Unsaved changes** appears,
@@ -345,6 +348,16 @@ Current unfinished work is recorded in the **Current unfinished work** section b
   only the selected color override until that Save. Collapsing a card hides its body without
   discarding staged edits. RGB and opacity edits preserve one another. The opaque native window
   background does not have an opacity slider. Raster artwork and OS dialogs keep their colors.
+- AUTO PALETTE is the sixth card. Add color appends an editable swatch; there is no swatch limit
+  and each swatch can be recolored or removed. The first swatch is the accent and is kept exactly
+  as chosen; later swatches become the secondary and tertiary accents. Generate derives the
+  remaining surface, border, text, focus and interaction tones and shows them in a passive
+  miniature Library whose `--yr-*` variables are scoped to that subtree, so nothing changes in the
+  live screen. Save theme sends all 132 colors as one validated batch; FONT SIZE is never part of
+  the generated theme. Every text pair must reach 4.5:1 and every meaningful non-text cue 3:1
+  against its adjacent surface; a generation that cannot satisfy a gate reports the failing pair
+  and refuses to save. Saved colors persist like any COLORS edit and remain individually tunable
+  afterwards.
 - `LibraryAppearanceState.cts` stores versioned overrides in Library userData's `library-appearance.json`,
   separately from layout and collection state. `LibraryAppearanceSheet.tsx` binds validated values to
   Library's real controls and passive preview scenes without reconfiguring or remounting the screen.
@@ -500,6 +513,9 @@ still uses `portable/Yuzread/data/reader/`.
 
 ### Current unfinished work
 
+- The portable product has not been rebuilt since AUTO PALETTE landed; the daily Library
+  process was running, and the development runtime carries the feature. Rebuild and verify
+  the portable suite once that process is closed.
 - Operator feel comparison for uncapped Reader pacing remains subjective and unverified.
 - Presented FPS, universal real-book performance and GPU-loss recovery are not certified.
 - Scroll Anywhere is single-window per Windows session: the helper mutex lets only one
@@ -682,7 +698,8 @@ C:\Apps\yuzread\
 │   │   │   ├── LibrarySidebarBadge.tsx    Load the three local transparent badges for sidebar and preview.
 │   │   │   ├── LibraryAppearanceSheet.tsx Bind Library-only visual properties to actual elements and previews.
 │   │   │   ├── LibraryAppearancePreview.tsx Passive sample of the selected part and interaction state.
-│   │   │   ├── LibraryAppearanceEditor.css Appearance editor layout and narrow-window presentation.
+│   │   │   ├── LibraryPalettePreview.tsx  Miniature Library drawn from scoped generated theme variables.
+│   │   │   ├── LibraryAppearanceEditor.css Appearance editor and palette layout, narrow-window presentation.
 │   │   │   ├── LibraryNumberRow.tsx       Shared numeric row for thumbnail counts and font sizes.
 │   │   │   ├── LibraryGroupPicker.tsx     In-window group filter or multi-membership picker.
 │   │   │   ├── ThumbnailGrid.tsx          Render the continuous browse plane at real or preview scale.
@@ -704,6 +721,8 @@ C:\Apps\yuzread\
 │   │   │       ├── LibraryBodyWorkspace3Sections.ts Validate and bind parent-local registrations in declaration order.
 │   │   │       ├── LibraryBodyWorkspace3Appearance.tsx FONT SIZE and COLORS controls, current row, staged color Save and reset.
 │   │   │       ├── LibraryBodyWorkspace3GridThumbnail.tsx Grid controls and live preview.
+│   │   │       ├── LibraryBodyWorkspace3Palette.tsx AUTO PALETTE swatches, Generate and Save theme.
+│   │   │       ├── LibraryBodyWorkspace3PaletteGenerate.ts Chosen colors to all 132 tones with contrast gates.
 │   │   │       ├── LibraryBodyWorkspace3Path.tsx Show the saved folder and request the native picker.
 │   │   │       └── LibraryBodyWorkspace3Groups.tsx Group list, add form and remove mode.
 │   │   ├── sidebar\
@@ -739,12 +758,13 @@ C:\Apps\yuzread\
 │   ├── library-catalog-fixture.mjs        Isolated title folders, colored pages and genuine CBZ archives for Library QA.
 │   ├── library-appearance-state.test.mjs   Appearance defaults, concurrent edits, atomic batches, reset and storage failure preservation.
 │   ├── library-ownership-smoke.mjs        Isolated startup without Settings and packaged Library/Reader card behavior.
-│   ├── library-appearance-smoke.mjs        Sidebar icons, staged color Save, preview/live styles, restart, narrow layout and sibling isolation.
+│   ├── library-appearance-smoke.mjs        Sidebar icons, staged color Save, Auto Palette, preview/live styles, restart, narrow layout and sibling isolation.
 │   ├── library-collection-smoke.mjs       Folder picker, scan, scroll, cover, Section 3, group and restart workflow; --editor-only checks Save/Cancel.
 │   ├── library-folder-picker.ps1         Drive the native directory dialog of the identified QA Library process.
 │   ├── library-layout-smoke.mjs           Real development/portable Library layout, drag and restart proof.
 │   ├── library-setting-card.mjs           Focused Setting selection, placement and card toggle assertions.
 │   ├── library-startup.mjs                Checks the native launch bounds and initial Library view.
+│   ├── library-palette.test.mjs           Palette generation coverage, determinism, accent retention and contrast gates.
 │   ├── library-thumbnail-grid.test.mjs    Cover geometry, limits, seeding and Auto Fill transitions.
 │   ├── library-thumbnail-grid-smoke.mjs   Preview parity, controls, resizing and per-cover title navigation.
 │   ├── library-title-children.mjs         Fixed child-edge spacing, header sort and scroll assertions.
