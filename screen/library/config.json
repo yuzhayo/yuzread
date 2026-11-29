@@ -362,6 +362,7 @@
           "gridControls": {
             "buttonSizePx": 38,
             "gapPx": 8,
+            "labelOutline": { "color": "#536b82", "widthPx": 2 },
             "labels": {
               "horizontal": "Horizontal",
               "vertical": "Vertical",

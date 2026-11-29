@@ -5,7 +5,7 @@ import ActionButton from '@ui/ActionButton.tsx';
 import { configuredSx } from '@logic/Appearance.ts';
 import { isNamedRecord } from '@logic/ConfigValidation.ts';
 import type { ResolvedPart } from '@logic/ConfigValidation.ts';
-import { finite, isObject } from '@logic/VisualConfig.ts';
+import { finite, isColor, isObject } from '@logic/VisualConfig.ts';
 import LibraryButton from '../../shared/components/LibraryButton.tsx';
 import ThumbnailGrid from '../../shared/components/ThumbnailGrid.tsx';
 import type { GridCommand, GridPorts } from '../../shared/components/ThumbnailGridContract.ts';
@@ -20,21 +20,20 @@ const labelKeys = [
   'off',
   'preview',
 ] as const;
-const labelStyle: CSSProperties = {
-  alignSelf: 'center',
-  minWidth: 0,
-  whiteSpace: 'normal',
-  overflowWrap: 'anywhere',
-};
 export interface GridControlsConfig {
   labels: Record<(typeof labelKeys)[number], string>;
   buttonSizePx: number;
   gapPx: number;
+  labelOutline?: { color: string; widthPx: number };
 }
 export const isGridControlsConfig = (v: unknown): v is GridControlsConfig =>
   isObject(v) &&
   finite(v.buttonSizePx, 24, 64) &&
   finite(v.gapPx, 0, 16) &&
+  (v.labelOutline === undefined ||
+    (isObject(v.labelOutline) &&
+      isColor(v.labelOutline.color) &&
+      finite(v.labelOutline.widthPx, 0, 4))) &&
   isNamedRecord(
     v.labels,
     labelKeys,
@@ -59,7 +58,15 @@ export default function LibraryBodyWorkspace3GridThumbnail({
 }) {
   const grid = useSyncExternalStore(input.gridState.subscribe, input.gridState.getSnapshot);
   const autoLabelId = useId();
-  const { labels, buttonSizePx, gapPx } = config;
+  const { labels, buttonSizePx, gapPx, labelOutline } = config;
+  const labelStyle: CSSProperties = {
+    alignSelf: 'center',
+    minWidth: 0,
+    whiteSpace: 'normal',
+    overflowWrap: 'anywhere',
+    WebkitTextStroke: labelOutline && `${labelOutline.widthPx}px ${labelOutline.color}`,
+    paintOrder: 'stroke fill',
+  };
   const locked = !grid || grid.autoFill;
   function stepper(
     label: string,
