@@ -397,3 +397,13 @@ Workspaces contain only their labels; catalog behavior remains unimplemented.
 **Why:** The previous live 50/50 split made the cover grow taller during a horizontal resize and could squeeze Section 2 out of view.
 
 **Result:** Code checks passed. A single portable resize check measured the full 200 px increase in Section 3; Section 2 stayed 282.67 px high and retained 50 px when the window was shortened to 500 px. All seven persistent files kept their hashes. Evidence: `.runtime/library-title-clamp-20261129-105419/`.
+
+## 2026-11-29 11:13 +07:00 - Give Section 2 a 25% height floor
+
+**Summary:** Section 1 grows with the workspace until Section 2 reaches its minimum height. After that only Section 3 gets wider.
+
+**Done:** Removed Library's fixed width cap. Its 3:4 cover uses half the available width up to a maximum of 75% of the workspace height.
+
+**Why:** The fixed cap stopped the cover growing before the lower section had reached its intended 25% floor.
+
+**Result:** Code checks passed. In the portable app at 916 × 760, Section 1 measured 427.5 × 570 and Section 2 measured 190 px high. Widening by another 100 px gave all 100 px to Section 3. All seven persistent files kept their hashes.
