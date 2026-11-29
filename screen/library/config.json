@@ -295,6 +295,7 @@
             "header": {
               "preset": "sectionCardHeader",
               "size": { "width": 100, "height": 100 },
+              "geometry": { "paddingY": 1 },
               "states": {
                 "focusVisible": {
                   "colors": { "outline": "#8eb8fb" },
