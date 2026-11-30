@@ -8,6 +8,7 @@ import { hasParts, isNamedRecord } from '@logic/ConfigValidation.ts';
 import { isObject } from '@logic/VisualConfig.ts';
 import type { ResolvedPart } from '@logic/ConfigValidation.ts';
 import LibraryButton from '../../shared/components/LibraryButton.tsx';
+import LibraryColorPicker from '../../shared/components/LibraryColorPicker.tsx';
 import LibraryPalettePreview from '../../shared/components/LibraryPalettePreview.tsx';
 import { resolveAppearanceValue } from '../../shared/components/LibraryAppearanceValues.ts';
 import { generateLibraryPalette } from './LibraryBodyWorkspace3PaletteGenerate.ts';
@@ -58,17 +59,19 @@ export default function LibraryBodyWorkspace3Palette({
   labels,
   data,
   change,
+  frameColorPicker,
   parts,
   gap,
 }: {
   labels: PaletteLabels;
   data: LibraryAppearanceData;
   change(edit: LibraryAppearanceChange): Promise<Result>;
+  frameColorPicker(): Promise<Result>;
   parts: Record<'gridButton', ResolvedPart>;
   gap: number;
 }) {
   const [swatches, setSwatches] = useState<string[]>([]),
-    [addColor, setAddColor] = useState('#22c7b8'),
+    [pendingColor, setPendingColor] = useState('#22c7b8'),
     [generated, setGenerated] = useState<LibraryPaletteGeneration | null>(null),
     [message, setMessage] = useState(''),
     [error, setError] = useState(''),
@@ -81,10 +84,6 @@ export default function LibraryBodyWorkspace3Palette({
     setGenerated(null);
     setMessage('');
     setError('');
-  };
-  const add = (color: string) => {
-    if (!/^#[0-9a-f]{6}$/i.test(color)) return;
-    replaceSwatches([...swatches, color.toLowerCase()]);
   };
   const edit = (index: number, color: string) =>
     replaceSwatches(swatches.map((swatch, i) => (i === index ? color.toLowerCase() : swatch)));
@@ -112,32 +111,33 @@ export default function LibraryBodyWorkspace3Palette({
   return (
     <div className="library-palette-editor" data-palette style={{ gap }}>
       <div className="palette-controls" style={{ gap }}>
-        <label className="palette-add" data-palette-add>
-          <input
-            type="color"
-            aria-label={labels.add}
-            value={addColor}
+        <div className="palette-add" data-palette-add>
+          <LibraryColorPicker
+            label={labels.swatch}
+            value={pendingColor}
             disabled={busy}
-            onChange={(event) => {
-              add(event.target.value);
-              setAddColor(event.target.value);
-            }}
+            frameColorPicker={frameColorPicker}
+            onChange={setPendingColor}
+            onError={setError}
           />
-          <span>{labels.add}</span>
-        </label>
+          <LibraryButton
+            label={labels.add}
+            part={parts.gridButton}
+            disabled={busy}
+            onClick={() => replaceSwatches([...swatches, pendingColor])}
+          />
+        </div>
         <div className="palette-swatches" role="list" aria-label={labels.colors}>
           {swatches.map((color, index) => (
             <div className="palette-swatch" role="listitem" data-palette-swatch key={index}>
-              <label data-swatch title={`${labels.swatch} ${index + 1}`}>
-                <span style={{ backgroundColor: color }} />
-                <input
-                  type="color"
-                  aria-label={`${labels.swatch} ${index + 1}`}
-                  value={color}
-                  disabled={busy}
-                  onChange={(event) => edit(index, event.target.value)}
-                />
-              </label>
+              <LibraryColorPicker
+                label={`${labels.swatch} ${index + 1}`}
+                value={color}
+                disabled={busy}
+                frameColorPicker={frameColorPicker}
+                onChange={(value) => edit(index, value)}
+                onError={setError}
+              />
               <output aria-label={`${labels.swatch} ${index + 1} ${labels.swatchValue}`}>
                 {color.toUpperCase()}
               </output>
@@ -194,6 +194,7 @@ export const settingSection: LibrarySettingsSectionDefinition = {
           labels={options.labels}
           data={ctx.appearance}
           change={ctx.changeAppearance}
+          frameColorPicker={ctx.frameColorPicker}
           parts={host.parts}
           gap={ctx.row.gapPx}
         />

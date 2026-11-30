@@ -40,7 +40,7 @@
 .appearance-color-row > :first-child {
   grid-column: span 2;
 }
-.appearance-color-row [data-swatch] {
+.library-color-picker {
   display: block;
   position: relative;
   border: 1px solid;
@@ -50,14 +50,14 @@
   cursor: pointer;
   background: repeating-conic-gradient(#bababa 0 25%, #eee 0 50%) 0 0 / 12px 12px;
 }
-.appearance-color-row [data-swatch] span,
-.appearance-color-row input[type='color'] {
+.library-color-picker > span,
+.library-color-picker > input {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
 }
-.appearance-color-row input[type='color'] {
+.library-color-picker > input {
   opacity: 0;
   cursor: pointer;
 }
@@ -211,24 +211,18 @@
   min-width: 0;
 }
 .palette-add {
-  display: inline-flex;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--yr-layout-gap);
-  width: fit-content;
-  min-height: 36px;
-  padding: 3px 10px 3px 4px;
-  border: 1px solid;
-  border-radius: 4px;
-  cursor: pointer;
 }
-.palette-add input {
+.library-palette-editor .library-color-picker {
   width: 44px;
-  height: 28px;
-  padding: 0;
-  border: 1px solid;
-  border-radius: 3px;
-  background: transparent;
-  cursor: pointer;
+  height: 32px;
+}
+.palette-add > button {
+  min-height: 36px;
+  padding-inline: var(--yr-layout-gap);
 }
 .palette-swatches {
   display: flex;
@@ -242,28 +236,6 @@
   grid-template-columns: 44px auto 24px;
   align-items: center;
   gap: var(--yr-layout-gap);
-}
-.palette-swatch [data-swatch] {
-  position: relative;
-  display: block;
-  width: 44px;
-  height: 32px;
-  border: 1px solid;
-  border-radius: 4px;
-  overflow: hidden;
-  background: repeating-conic-gradient(#bababa 0 25%, #eee 0 50%) 0 0 / 12px 12px;
-}
-.palette-swatch [data-swatch] span {
-  position: absolute;
-  inset: 0;
-}
-.palette-swatch input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  cursor: pointer;
 }
 .palette-swatch output {
   font-variant-numeric: tabular-nums;

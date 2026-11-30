@@ -7,6 +7,7 @@ import type {
 import type { ResolvedPart } from '@logic/ConfigValidation.ts';
 import LibraryNumberRow from '../../shared/components/LibraryNumberRow.tsx';
 import LibraryButton from '../../shared/components/LibraryButton.tsx';
+import LibraryColorPicker from '../../shared/components/LibraryColorPicker.tsx';
 import LibraryAppearancePreview from '../../shared/components/LibraryAppearancePreview.tsx';
 import { appearanceFields } from '../../shared/components/LibraryAppearanceSheet.tsx';
 import {
@@ -78,23 +79,6 @@ export default function LibraryBodyWorkspace3Appearance({
       else next[id] = value;
       return next;
     });
-  };
-  const frameOpenPicker = async (input: HTMLInputElement) => {
-    // The input's default activation opens Chromium's popup asynchronously. Retry
-    // only while this very swatch is still open, never across a dismissal.
-    let failure = '';
-    try {
-      for (let attempt = 0; attempt < 6; attempt++) {
-        await new Promise<void>((done) => requestAnimationFrame(() => done()));
-        if (!input.isConnected || !input.matches(':open')) return;
-        const result = await frameColorPicker();
-        if (result.ok) return;
-        failure = result.error;
-      }
-    } catch {
-      failure = 'Cannot attach the color picker drag handle.';
-    }
-    if (input.matches(':open')) setError(failure);
   };
   const cancelColor = () => {
     if (!beforePicker) return;
@@ -188,23 +172,15 @@ export default function LibraryBodyWorkspace3Appearance({
                   <output aria-label={row.label} tabIndex={0}>
                     {color.toUpperCase()}
                   </output>
-                  <label data-swatch title={`${row.label} color`}>
-                    <span style={{ backgroundColor: color }} />
-                    <input
-                      type="color"
-                      aria-label={`${row.label} color`}
-                      value={color.slice(0, 7)}
-                      disabled={blocked || busy}
-                      onClick={(event) => {
-                        setError('');
-                        setBeforePicker({ id: row.id, value: draft[row.id] });
-                        void frameOpenPicker(event.currentTarget);
-                      }}
-                      onChange={(event) =>
-                        stage(row.id, event.currentTarget.value + color.slice(7))
-                      }
-                    />
-                  </label>
+                  <LibraryColorPicker
+                    label={`${row.label} color`}
+                    value={color}
+                    disabled={blocked || busy}
+                    frameColorPicker={frameColorPicker}
+                    onOpen={() => setBeforePicker({ id: row.id, value: draft[row.id] })}
+                    onChange={(value) => stage(row.id, value)}
+                    onError={setError}
+                  />
                 </div>
               )}
             </Fragment>

@@ -276,11 +276,21 @@ try {
   assert.equal(await saveTheme.isDisabled(), true);
   const liveBefore = await readVars('#root');
   assert.equal(Object.keys(liveBefore).length, colorIds.length);
-  for (const [index, value] of ['#3d7bd1', '#b545e1', '#f2a900'].entries()) {
-    await page.getByLabel('Add color', { exact: true }).fill(value);
-    await palette.locator('[data-palette-swatch]').nth(index).waitFor();
+  const chooseColor = palette.getByLabel('Color', { exact: true });
+  const addColor = palette.getByRole('button', { name: 'Add color', exact: true });
+  const swatches = palette.locator('[data-palette-swatch]');
+  for (const value of ['#22c6c9', '#229fc9', '#2254c9', '#6d22c9']) {
+    await chooseColor.fill(value);
+    assert.equal(await swatches.count(), 0, 'moving the picker only previews a candidate');
   }
-  assert.equal(await palette.locator('[data-palette-swatch]').count(), 3);
+  for (const [index, value] of ['#3d7bd1', '#b545e1', '#f2a900'].entries()) {
+    await chooseColor.fill(value);
+    await addColor.click();
+    assert.equal(await swatches.nth(index).locator('input').inputValue(), value);
+  }
+  await swatches.nth(2).locator('input').fill('#be7831');
+  assert.equal(await swatches.nth(2).locator('output').innerText(), '#BE7831');
+  assert.equal(await swatches.count(), 3, 'editing a swatch replaces it in place');
   const paletteLabels = JSON.parse(
     await fs.readFile(path.join(root, 'screen/library/config.json'), 'utf8'),
   )
@@ -298,6 +308,13 @@ try {
   await generateTheme.click();
   await palette.getByText('Preview ready').waitFor();
   const staged = await readVars('[data-palette-preview]');
+  await chooseColor.fill('#22c6c9');
+  assert.equal(await saveTheme.isDisabled(), false);
+  assert.deepEqual(
+    await readVars('[data-palette-preview]'),
+    staged,
+    'an unadded color keeps the generated preview',
+  );
   assert.deepEqual(await readVars('#root'), liveBefore, 'Generate does not touch the live Library');
   assert.deepEqual(
     (await page.evaluate(() => window.shellHost.bootstrap())).libraryAppearance.snapshot.values,
