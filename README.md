@@ -807,3 +807,13 @@ Workspaces contain only their labels; catalog behavior remains unimplemented.
 **Why:** Their previous widths stretched with the window instead of following their height.
 
 **Result:** Verified all three button sizes at two window sizes and exercised maximize and restore. `check:code` passed. The relaunched dev Library showed a 30 × 45 device-pixel close button.
+
+## 2026-11-30 22:05 +07:00 - Correct Library caption button proportions
+
+**Summary:** The minimize, maximize/restore and close buttons are 1.5 times as wide as they are tall.
+
+**Done:** Set `partAspectRatio` to width `1.5`, height `1` in Library’s screen config.
+
+**Why:** The previous setting had width and height reversed.
+
+**Result:** All three measured 67 × 45 device pixels in the relaunched dev Library. `check:code` passed.

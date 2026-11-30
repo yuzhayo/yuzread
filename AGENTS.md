@@ -6,12 +6,12 @@ must not have to retell the project history to each agent.
 
 ## Workspace checkpoint
 
-- **Last documentation update:** 2026-11-30 22:02 +07:00
-- **Documented implementation HEAD:** `7b2d2ff30c2dc8b47c77b04455fd202a6c8b7f9f`
-- **Commit time:** 2026-11-30T22:02:32+07:00
-- **Commit subject:** `fix: narrow Library caption buttons to a 1:1.5 ratio`
+- **Last documentation update:** 2026-11-30 22:05 +07:00
+- **Documented implementation HEAD:** `c913759ccc4a46c22a20c221d042c175409130f7`
+- **Commit time:** 2026-11-30T22:04:52+07:00
+- **Commit subject:** `fix: make Library caption buttons 1.5 times as wide as tall`
 - **Branch/upstream:** `main` → `origin/main`
-- **Previous baseline:** `dd8af13` (shared Library layout gap)
+- **Previous baseline:** `7b2d2ff` (caption button aspect-ratio support)
 - **Relationship:** Dev Library has the fixed window bar and shared 8 px layout gap. The daily portable and ZIP built from `ad197da` still have the hover-only bar and previous spacing.
 
 Required preflight:
@@ -296,7 +296,7 @@ Current unfinished work is recorded in the **Current unfinished work** section b
   opens the title screen for its record; the miniature in `Setting` is passive. Only Workspace 2
   has a visible workspace heading.
 - The draggable Library window bar always occupies the top 5% of the window.
-  The right-aligned minimize, maximize/restore and close buttons each use a 1:1.5
+  The right-aligned minimize, maximize/restore and close buttons each use a 1.5:1
   width-to-height ratio (`libraryWindowControls.partAspectRatio`); unused space remains draggable.
   The sidebar and workspace share the remaining 95% in both expanded and collapsed modes.
   The hamburger toggles the sidebar; the middle
