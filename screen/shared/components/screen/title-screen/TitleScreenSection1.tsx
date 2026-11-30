@@ -21,7 +21,7 @@ export default function TitleScreenSection1({
       }}
     >
       <div style={{ position: 'relative' }}>
-        <Thumbnail part={thumbnail} fit="contain" image={image} />
+        <Thumbnail part={thumbnail} fit="contain" image={image} imageFit="cover" />
         {section.backLabel && onClose && (
           <button
             type="button"
