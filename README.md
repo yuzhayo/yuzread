@@ -917,3 +917,13 @@ Workspaces contain only their labels; catalog behavior remains unimplemented.
 **Why:** The earlier entry could not claim UI verification. The operator then authorized running the scenario.
 
 **Result:** Focused replay PASS. Final ZIP SHA-256 `b667b4ce8637649273a6854927b4a01021456117948fa7ff6844e903c265ac6b`, checksum verified. The operator's dev Reader processes were left running; the QA profile and scratch fixtures were removed.
+
+## 2026-12-01 04:04 +07:00 - Resume from the manga title screen
+
+**Summary:** The dev Library's title-screen Resume button opens the displayed manga using the same bookmark as its History cover.
+
+**Done:** Connected the button to live History by title ID. An unread title or deleted bookmark disables Resume. A missing or changed chapter reports an error and keeps the bookmark. Double-clicking a chapter row still opens that row directly.
+
+**Why:** A reader can return to a saved panel directly from the manga's title screen, even when another chapter row is highlighted.
+
+**Result:** Code checks, dev Electron and screen builds, and three focused connection/layout checks passed. An isolated CBZ fixture verified the saved page, zoom and within-page coordinates reached Reader after the History store reopened. No live desktop click or on-screen position was tested. Portable was not rebuilt.

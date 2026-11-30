@@ -6,13 +6,13 @@ must not have to retell the project history to each agent.
 
 ## Workspace checkpoint
 
-- **Last documentation update:** 2026-12-01 03:33 +07:00
-- **Documented implementation HEAD:** `9cc4210b803b0aa1dae0342331a2f5896a9acec0`
-- **Commit time:** 2026-12-01T03:30:29+07:00
-- **Commit subject:** `fix: rebuild a closed Reader renderer on chapter replacement`
+- **Last documentation update:** 2026-12-01 04:04 +07:00
+- **Documented implementation HEAD:** `f5bbe3135acb479e25a6970e6b95506e2b440409`
+- **Commit time:** 2026-12-01T04:04:05+07:00
+- **Commit subject:** `feat: resume the displayed Library title from its History bookmark`
 - **Branch/upstream:** `main` → `origin/main`
-- **Previous baseline:** `89d65ff3` (Library History and Reader viewpoint handoff documented)
-- **Relationship:** Dev and daily portable now share the current implementation: History shelf, Reader viewpoint handoff, window bar, 8 px layout and color picker changes. The portable was rebuilt twice on 2026-12-01; the second rebuild includes the closed-renderer recovery fix, and the dev Library color file remains in its `data`. The clean ZIP carries source config but no user data.
+- **Previous baseline:** `59a64f5` (closed-renderer recovery and portable rebuild documented)
+- **Relationship:** Dev adds title-screen Resume. The daily portable and clean ZIP remain the 03:33 build with History shelf resume and closed-renderer recovery; their title-screen Resume button is still disabled.
 
 Required preflight:
 
@@ -62,6 +62,7 @@ Application connections:
 
 ```text
 Library ----selected Section 3 chapter-------> Reader (implemented)
+Library ----History bookmark by title ID-----> Reader (History cover; also title-screen Resume in dev)
 Downloader --completed filesystem delivery--> Library (future)
 Library ----configured fallback---------------> Windows CBZ opener (future)
 ```
@@ -452,7 +453,7 @@ Current unfinished work is recorded in the **Current unfinished work** section b
 - Section 2 displays the selected record's name, falling back to `Manga title` for unnamed
   titles. `TitleScreenSection2.tsx` owns the two-column grid, content-sized minimum rows and scrolling for enlarged fonts.
   The heading sits above two rows of equal-sized `LibraryButton` controls. `Open folder` and `Check updates`
-  are UI-only. The lower Group button edits any number of memberships for the open title; Resume is disabled. Action IDs, placeholder text,
+  are UI-only. The lower Group button edits memberships for the open title. In dev, **Resume** uses the same History open command as a History cover, with the displayed title's ID regardless of the highlighted chapter row. It is enabled only when that title has a bookmark, pinned or unpinned. Library reads saved History at startup and on focus and subscribes to changes; visiting History first is unnecessary. Missing or changed chapters leave the bookmark intact and report an error on the title. Action IDs, placeholder text,
   labels, visuals and the shared layout gap are declared in `screen/library/config.json`.
   Default- and minimum-size portable checks and screenshot: `.runtime/library-title-actions-20261129-151733/`.
 - Section 3 lists the opened title's direct supported `.cbz` chapters without filename extensions.
@@ -602,9 +603,9 @@ the operator's dev Reader, not to the replay.
   direction contract, not the physical mouse.
 - Closed-renderer recovery passed `check:code` and a packaged Explorer-style replay, then
   shipped in the rebuilt portable; no UI verification gap remains for that scenario.
-- The lower cover action, the title-screen Resume button, folder/update commands, search, extended manga
+- The lower cover action, folder/update commands, search and extended manga
   metadata are unfinished. Section 3 supports explicit chapter opening only.
-  The sidebar provides the return to the workspace. Dev History passed the code checks and builds, and its userData now holds one real checkpointed record; the rebuilt portable carries the History code but no History file. Live shelf interactions and exact bottom-panel restore still have no captured UI evidence. UI automation remains stopped at the operator's request.
+  The sidebar provides the return to the workspace. A focused dev check verified that the title action passes the saved chapter, page, zoom and page/viewport coordinates into Reader's handoff after restarting the History store. The actual button click and on-screen bottom-panel restore were not exercised. UI automation remains stopped at the operator's request.
 - Downloader acquisition/business behavior is not implemented.
 - Downloader-to-Library completed-file layout still requires explicit design.
 - GitHub Release publication and automatic update behavior are not implemented.
@@ -809,7 +810,7 @@ C:\Apps\yuzread\
 │   │   │   │   ├── LibraryBodyWorkspace1Body.tsx  Render the browse grid and forward activation.
 │   │   │   │   ├── LibraryBodyWorkspace1Grid.ts  Measure the body, fit covers and own session density.
 │   │   │   │   ├── LibraryBodyWorkspace1Browse.ts Filter/sort records and supply preview count, selection and scroll offset.
-│   │   │   │   └── LibraryBodyWorkspace1View.tsx Resolve the title, manage its chapter selection and request Reader opening.
+│   │   │   │   └── LibraryBodyWorkspace1View.tsx Open a listed chapter or resume the displayed title from History.
 │   │   │   └── workspace3\
 │   │   │       ├── LibraryBodyWorkspace3Sections.ts Validate and bind parent-local registrations in declaration order.
 │   │   │       ├── LibraryBodyWorkspace3Appearance.tsx FONT SIZE and COLORS controls, current row, staged color Save and reset.
@@ -845,7 +846,7 @@ C:\Apps\yuzread\
 ├── tests\                                 [verification/source] Focused checks and QA drivers.
 │   ├── code-contract-check.mjs            Static source coverage/ownership guard.
 │   ├── contract.test.mjs                  Screen schema, discovery and contract tests.
-│   ├── library-layout.test.mjs            Layout profiles, flow, pairing and navigation checks.
+│   ├── library-layout.test.mjs            Layout, navigation, chapter opening and title Resume connection checks.
 │   ├── library-layout-state.test.mjs      Native Library layout store round-trip and validation.
 │   ├── library-collection-state.test.mjs  Durable group changes, restart, failure/retry and pending picker checks.
 │   ├── library-catalog-fixture.mjs        Isolated title folders, colored pages and genuine CBZ archives for Library QA.
