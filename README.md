@@ -927,3 +927,13 @@ Workspaces contain only their labels; catalog behavior remains unimplemented.
 **Why:** A reader can return to a saved panel directly from the manga's title screen, even when another chapter row is highlighted.
 
 **Result:** Code checks, dev Electron and screen builds, and three focused connection/layout checks passed. An isolated CBZ fixture verified the saved page, zoom and within-page coordinates reached Reader after the History store reopened. No live desktop click or on-screen position was tested. Portable was not rebuilt.
+
+## 2026-12-01 04:07 +07:00 - Rebuild portable with title-screen Resume
+
+**Summary:** The daily portable and clean Windows x64 ZIP now include the title-screen Resume button wired to Library History.
+
+**Done:** Rebuilt `portable/Yuzread/` and `releases/Yuzread-0.1.0-win-x64.zip` from `91a9ca5` using `npm run build:portable`.
+
+**Why:** Bring the saved-position shortcut into the daily-use copy while preserving its catalog, settings and other persistent files.
+
+**Result:** All four package checks passed. The 119 compiled files and 11 configuration files matched the build in both the portable folder and ZIP. All ten files under portable `data`, `logs` and `crash-dumps` kept their names and SHA-256 hashes. ZIP SHA-256: `7c3109ff5be8660ba13a492227496cd8b59c0739a82f5259574e8655faa717cb`. No apps were launched during this rebuild.

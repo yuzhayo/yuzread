@@ -6,13 +6,13 @@ must not have to retell the project history to each agent.
 
 ## Workspace checkpoint
 
-- **Last documentation update:** 2026-12-01 04:04 +07:00
+- **Last documentation update:** 2026-12-01 04:07 +07:00
 - **Documented implementation HEAD:** `f5bbe3135acb479e25a6970e6b95506e2b440409`
 - **Commit time:** 2026-12-01T04:04:05+07:00
 - **Commit subject:** `feat: resume the displayed Library title from its History bookmark`
 - **Branch/upstream:** `main` → `origin/main`
 - **Previous baseline:** `59a64f5` (closed-renderer recovery and portable rebuild documented)
-- **Relationship:** Dev adds title-screen Resume. The daily portable and clean ZIP remain the 03:33 build with History shelf resume and closed-renderer recovery; their title-screen Resume button is still disabled.
+- **Relationship:** Dev, the daily portable and the clean ZIP include title-screen Resume. The 04:07 portable build from `91a9ca5` preserved all ten persistent files. ZIP SHA-256: `7c3109ff5be8660ba13a492227496cd8b59c0739a82f5259574e8655faa717cb`.
 
 Required preflight:
 
@@ -62,7 +62,7 @@ Application connections:
 
 ```text
 Library ----selected Section 3 chapter-------> Reader (implemented)
-Library ----History bookmark by title ID-----> Reader (History cover; also title-screen Resume in dev)
+Library ----History bookmark by title ID-----> Reader (History cover or title-screen Resume)
 Downloader --completed filesystem delivery--> Library (future)
 Library ----configured fallback---------------> Windows CBZ opener (future)
 ```
@@ -453,7 +453,7 @@ Current unfinished work is recorded in the **Current unfinished work** section b
 - Section 2 displays the selected record's name, falling back to `Manga title` for unnamed
   titles. `TitleScreenSection2.tsx` owns the two-column grid, content-sized minimum rows and scrolling for enlarged fonts.
   The heading sits above two rows of equal-sized `LibraryButton` controls. `Open folder` and `Check updates`
-  are UI-only. The lower Group button edits memberships for the open title. In dev, **Resume** uses the same History open command as a History cover, with the displayed title's ID regardless of the highlighted chapter row. It is enabled only when that title has a bookmark, pinned or unpinned. Library reads saved History at startup and on focus and subscribes to changes; visiting History first is unnecessary. Missing or changed chapters leave the bookmark intact and report an error on the title. Action IDs, placeholder text,
+  are UI-only. The lower Group button edits memberships for the open title. **Resume** uses the same History open command as a History cover, with the displayed title's ID regardless of the highlighted chapter row. It is enabled only when that title has a bookmark, pinned or unpinned. Library reads saved History at startup and on focus and subscribes to changes; visiting History first is unnecessary. Missing or changed chapters leave the bookmark intact and report an error on the title. Action IDs, placeholder text,
   labels, visuals and the shared layout gap are declared in `screen/library/config.json`.
   Default- and minimum-size portable checks and screenshot: `.runtime/library-title-actions-20261129-151733/`.
 - Section 3 lists the opened title's direct supported `.cbz` chapters without filename extensions.
