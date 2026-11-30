@@ -6,13 +6,13 @@ must not have to retell the project history to each agent.
 
 ## Workspace checkpoint
 
-- **Last documentation update:** 2026-12-01 06:51 +07:00
-- **Documented implementation HEAD:** `0513364e716a718f25654bb2ecaa6807c92eb237`
-- **Commit time:** 2026-12-01T06:50:42+07:00
-- **Commit subject:** `fix: share the Library color picker and add palette swatches explicitly`
+- **Last documentation update:** 2026-12-01 06:58 +07:00
+- **Documented implementation HEAD:** `11100cb169d8b6167472ec32dd16465c94cac0a8`
+- **Commit time:** 2026-12-01T06:57:24+07:00
+- **Commit subject:** `fix: generate a new Library palette variation on each click`
 - **Branch/upstream:** `main` → `origin/main`
-- **Previous baseline:** `e922c84` (title-screen Open folder and portable documented)
-- **Relationship:** The dev build, daily portable and clean ZIP include the shared picker and explicit Add color button. All eleven persistent portable files retained their hashes. ZIP SHA-256: `2b98bf92a26cea58f9ba99404eaf07f3fa2022b38e4f0ef28ae0287eab200353`.
+- **Previous baseline:** `c642b02` (shared color picker and explicit Add color documented)
+- **Relationship:** The dev build, daily portable and clean ZIP include repeatable Generate clicks for different theme previews. All eleven persistent portable files retained their hashes. ZIP SHA-256: `16994fc1b9359bbb751aca24a41b2315a3e4f4834dcd0bec1097b28f42773ca6`.
 
 Required preflight:
 
@@ -269,8 +269,7 @@ Current unfinished work is recorded in the **Current unfinished work** section b
 - Library expand/collapse sidebar, three navigation entries and three distinct
   workspaces, with configuration-owned relative placement.
 - Library folder catalog, covers, chapter list, font sizing and staged color editing.
-- Library AUTO PALETTE derives a complete readable theme from chosen colors and saves it
-  as one validated batch.
+- Library AUTO PALETTE previews a different readable theme on each Generate click and saves the selected preview as one validated batch.
 - Distinct process names, icons, app IDs, userData and single-instance locks.
 - Thin Library-default suite launcher and direct role launchers.
 - Isolated portable production and versioned ZIP/SHA-256 release artifact.
@@ -373,10 +372,10 @@ Current unfinished work is recorded in the **Current unfinished work** section b
   discarding staged edits. RGB and opacity edits preserve one another. The opaque native window
   background does not have an opacity slider. Raster artwork and OS dialogs keep their colors.
 - AUTO PALETTE is the sixth card. Moving its top picker changes only the pending color, leaving the swatch list and generated preview intact. The adjacent **Add color** button appends that color once. Existing swatches use the same picker and are edited in place or removed individually. The list has no swatch limit.
-  The first swatch is the accent and is kept exactly as chosen; the second and third supply secondary and tertiary accents. Further swatches do not influence generation. Generate derives the
+  The first swatch stays the exact accent; the second and third supply secondary and tertiary accents. Each **Generate** click advances the numbered preview, alternating light and dark surfaces, varying tint strength and drawing the surface tint from each added swatch in turn. Changing the swatch list starts the sequence over. Generate derives the
   remaining surface, border, text, focus and interaction tones and shows them in a passive
   miniature Library whose `--yr-*` variables are scoped to that subtree, so nothing changes in the
-  live screen. Save theme sends all 132 colors as one validated batch; FONT SIZE is never part of
+  live screen. Save theme sends all 132 colors of the current preview as one validated batch; FONT SIZE is never part of
   the generated theme. Every text pair must reach 4.5:1 and every meaningful non-text cue 3:1
   against its adjacent surface; a generation that cannot satisfy a gate reports the failing pair
   and refuses to save. Saved colors persist like any COLORS edit and remain individually tunable
@@ -816,7 +815,7 @@ C:\Apps\yuzread\
 │   │   │       ├── LibraryBodyWorkspace3Appearance.tsx FONT SIZE and COLORS controls, current row, staged color Save and reset.
 │   │   │       ├── LibraryBodyWorkspace3GridThumbnail.tsx Grid controls and live preview.
 │   │   │       ├── LibraryBodyWorkspace3Palette.tsx AUTO PALETTE swatches, Generate and Save theme.
-│   │   │       ├── LibraryBodyWorkspace3PaletteGenerate.ts Chosen colors to all 132 tones with contrast gates.
+│   │   │       ├── LibraryBodyWorkspace3PaletteGenerate.ts Derive each light/dark variation from the chosen swatches; check contrast across color roles.
 │   │   │       ├── LibraryBodyWorkspace3Path.tsx Show the saved folder and request the native picker.
 │   │   │       └── LibraryBodyWorkspace3Groups.tsx Group list, add form and remove mode.
 │   │   ├── sidebar\
@@ -859,7 +858,7 @@ C:\Apps\yuzread\
 │   ├── library-layout-smoke.mjs           Real development/portable Library layout, drag and restart proof.
 │   ├── library-setting-card.mjs           Focused Setting selection, placement and card toggle assertions.
 │   ├── library-startup.mjs                Checks the native launch bounds and initial Library view.
-│   ├── library-palette.test.mjs           Palette generation coverage, determinism, accent retention and contrast gates.
+│   ├── library-palette.test.mjs           Palette coverage, visible variation, accent retention and contrast checks.
 │   ├── library-thumbnail-grid.test.mjs    Cover geometry, limits, seeding and Auto Fill transitions.
 │   ├── library-thumbnail-grid-smoke.mjs   Preview parity, controls, resizing and per-cover title navigation.
 │   ├── library-title-children.mjs         Fixed child-edge spacing, header sort and scroll assertions.

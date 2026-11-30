@@ -957,3 +957,13 @@ Workspaces contain only their labels; catalog behavior remains unimplemented.
 **Why:** The previous Add control appended a swatch on every picker change, including intermediate shades sent while dragging.
 
 **Result:** An in-memory component replay reproduced the original defect, then verified that five picker changes added zero swatches and one Add click appended the final color. It also checked in-place edits, opacity and COLORS cancellation. Code checks, six palette/appearance tests and four package checks passed. All 84 built screen files matched both packaged outputs, and all eleven persistent files retained their hashes. No desktop UI automation was run.
+
+## 2026-12-01 06:58 +07:00 - Generate another theme from the same swatches
+
+**Summary:** Each Generate click now shows a different numbered Library theme preview, even with only one color. Save theme applies the preview currently shown.
+
+**Done:** Added alternating light and dark surfaces, variable shading and rotation through the chosen swatches for the background tint. The first swatch stays the exact main accent. Rebuilt the dev screen, daily portable and ZIP from `11100cb`.
+
+**Why:** The previous handler gave the generator identical inputs on every click, so it always returned the same theme.
+
+**Result:** An in-memory check with one purple swatch produced six distinct backgrounds without writes; Save persisted the sixth preview and all 132 colors matched after reopening the isolated profile. A sweep of 3,872 variations passed the configured contrast checks. Code checks, seven palette/appearance tests and four package checks passed. All 84 screen files matched both packaged outputs and all eleven persistent portable files kept their hashes. No desktop UI automation was run.
