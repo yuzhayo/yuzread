@@ -11,7 +11,7 @@ import type { WindowOperation, WindowActionResult, WindowState } from '../../../
 
 // CONFIG AND CONTRACT — Library's three native window controls; no catalog behavior.
 export const componentId = 'library.windowControls';
-export const configKeys = ['order', 'gap', 'labels', 'icons', 'restore'];
+export const configKeys = ['order', 'gap', 'labels', 'icons', 'restore', 'partAspectRatio'];
 export const partKeys = ['minimize', 'defaultSize', 'close'];
 interface LibraryControlConfig extends WindowControlConfig {
   restore: { label: string; icon: ActionIcon };

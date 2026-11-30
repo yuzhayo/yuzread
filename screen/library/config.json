@@ -145,8 +145,10 @@
           "enabled": true,
           "bounds": { "x": 78, "y": 10, "width": 21, "height": 80 },
           "preset": "base",
-          "interaction": { "dragRegion": "no-drag" },
+          "interaction": { "dragRegion": "drag" },
+          "content": { "horizontalAlign": "flex-end" },
           "order": ["minimize", "defaultSize", "close"],
+          "partAspectRatio": { "width": 1, "height": 1.5 },
           "gap": 2,
           "labels": {
             "minimize": "Minimize window",

@@ -1,12 +1,13 @@
 import Box from '@mui/material/Box';
 import { configuredSx } from '../logic/Appearance.ts';
-import { finite } from '../logic/VisualConfig.ts';
+import { finite, isObject } from '../logic/VisualConfig.ts';
 import type { ReactNode } from 'react';
 import type { ResolvedConfig, ResolvedPart } from '../logic/ConfigValidation.ts';
 import type { ConfigReport } from '../logic/AreaDiscovery.ts';
 export interface RowConfig<P extends string> extends ResolvedConfig {
   order: P[];
   gap: number;
+  partAspectRatio?: { width: number; height: number };
   parts: Record<P, ResolvedPart>;
 }
 
@@ -17,6 +18,14 @@ export function validateConfiguredRow(
   report: ConfigReport,
 ): boolean {
   let valid = true;
+  const shape = config.partAspectRatio;
+  if (
+    shape !== undefined &&
+    !(isObject(shape) && finite(shape.width, 0.01, 100) && finite(shape.height, 0.01, 100))
+  ) {
+    report('partAspectRatio', 'positive width and height proportions', shape);
+    valid = false;
+  }
   if (
     !Array.isArray(config.order) ||
     config.order.length !== partKeys.length ||
@@ -48,6 +57,7 @@ export default function ConfiguredRow<P extends string>({
   config: RowConfig<P>;
   renderPart: (name: P, part: ResolvedPart) => ReactNode;
 }) {
+  const shape = config.partAspectRatio;
   return (
     <Box role="group" aria-label={config.label} className="fill" sx={configuredSx(config)}>
       <Box
@@ -73,8 +83,12 @@ export default function ConfiguredRow<P extends string>({
                 position: 'relative',
                 flexShrink: 0,
                 minWidth: 0,
-                width: `${part.size.width}%`,
-                height: `${part.size.height}%`,
+                // Fit the preferred shape inside the part's configured width and height.
+                width: shape
+                  ? `min(${part.size.width}%, ${(part.size.height * shape.width) / shape.height}cqh)`
+                  : `${part.size.width}%`,
+                height: shape ? 'auto' : `${part.size.height}%`,
+                aspectRatio: shape ? `${shape.width} / ${shape.height}` : undefined,
                 containerType: 'size',
               }}
             >
