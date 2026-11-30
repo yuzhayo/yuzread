@@ -27,6 +27,8 @@ import {
   createOpenChapterPort,
 } from '../screen/shared/logic/LibraryCollectionPorts.ts';
 import { createAppearancePorts } from '../screen/shared/logic/LibraryAppearancePorts.ts';
+import { createHistoryPorts } from '../screen/shared/logic/HistoryPorts.ts';
+import { titleResumeAction } from '../screen/library/body/workspace1/LibraryBodyWorkspace1View.tsx';
 import {
   createNavigationState,
   validateNavigation,
@@ -281,8 +283,10 @@ async function inspectApplication(config, modules) {
   );
   const windows = createWindowControlPorts();
   const openChapter = createOpenChapterPort();
+  const history = createHistoryPorts();
   const native = parentBinding({
     openChapter,
+    ...history,
     windowAction: windows.action,
     windowState: windows.windowState,
     title: windows.title,
@@ -307,6 +311,7 @@ async function inspectApplication(config, modules) {
     plan,
     native,
     openChapter,
+    history,
     close() {
       plan.areas.forEach((item) => item.dispose());
       native.dispose();
@@ -333,6 +338,43 @@ test('Section 3 can send its chapter identity through the actual Library body-to
   } finally {
     disconnect();
     f.close();
+  }
+});
+
+test('title Resume follows the displayed title through the History connection', async () => {
+  const fixture = await inspectApplication(library, libraryModules);
+  const parents = new Map(fixture.plan.areas.map((area) => [area.config.id, area]));
+  parents.set('native', fixture.native);
+  const disconnect = connectParents(fixture.plan.connections, parents);
+  try {
+    const body = parents.get('libraryBody').render().props;
+    const workspace = body.config.nodes.find((node) => node.config.workspaceId === 'workspace1');
+    const { history, changeHistory } = workspace.render(body.ports).props.input;
+    const resume = (id) => titleResumeAction(id, history.getSnapshot(), changeHistory.request);
+    const received = [];
+    const failure = { ok: false, error: 'The saved chapter is unavailable.' };
+    fixture.history.changeHistory.register((command) => {
+      received.push(command);
+      return failure;
+    });
+    const pinned = { id: 'first', name: 'Same name', pinned: true };
+    const other = { id: 'second', name: 'Same name', pinned: false };
+    const publish = (revision, titles) =>
+      fixture.history.history.publish({ ok: true, revision, titles });
+
+    assert.equal(resume(other.id), undefined);
+    publish(1, [pinned, other]);
+    assert.deepEqual(await resume(other.id)(), failure);
+    assert.deepEqual(received, [{ action: 'open', titleId: other.id }]);
+    publish(2, [pinned]);
+    assert.equal(resume(other.id), undefined);
+    assert.deepEqual(await resume(pinned.id)(), failure);
+    assert.deepEqual(received[1], { action: 'open', titleId: pinned.id });
+    fixture.history.history.publish({ ok: false, error: 'History unavailable' });
+    assert.equal(resume(pinned.id), undefined);
+  } finally {
+    disconnect();
+    fixture.close();
   }
 });
 
@@ -379,7 +421,7 @@ test('real Library declarations discover three unique pairs with valid layout an
       2 / 3,
       'the thumbnail declaration must keep the fixed 2:3 shape',
     );
-    assert.deepEqual(Object.keys(workspaces[1].parts), ['heading']);
+    assert.deepEqual(Object.keys(workspaces[1].parts).sort(), ['action', 'body', 'button', 'thumbnail']);
     const settingEntry = sidebar.children[0].entries[2];
     assert.equal(settingEntry.workspaceId, 'workspace3');
     assert.equal(sidebar.children[0].startupWorkspaceId, settingEntry.workspaceId);

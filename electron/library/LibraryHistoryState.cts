@@ -108,7 +108,7 @@ export function createLibraryHistoryState(
   const root = historyExchangeRoot(profile);
   let state: Store = { version: 1, revision: 0, entries: [], pending: [] };
   let loadError = '';
-  let notice = '';
+  let notice: { notice: string; noticeTitleId: string } | undefined;
   try {
     const data = readHistoryJson(file);
     if (!store(data)) throw new Error('Invalid History file.');
@@ -125,7 +125,7 @@ export function createLibraryHistoryState(
     return {
       ok: true,
       revision: state.revision,
-      ...(notice && { notice }),
+      ...notice,
       titles: [...state.entries]
         .sort((a, b) => b.pin - a.pin || b.order - a.order)
         .map((e) => ({ id: e.titleId, name: e.titleName, pinned: e.pin > 0 })),
@@ -190,7 +190,10 @@ export function createLibraryHistoryState(
         throw new Error('Invalid saved Reader position.');
       if (reply.closed === true && reply.position === null && !('sequence' in item)) {
         finished.add(item.token);
-        notice = `Reader could not open ${item.titleName}. The previous History entry was kept.`;
+        notice = {
+          notice: `Reader could not open ${item.titleName}. The previous History entry was kept.`,
+          noticeTitleId: item.titleId,
+        };
         notify = true;
         continue;
       }
@@ -268,7 +271,7 @@ export function createLibraryHistoryState(
       order: state.revision + 1,
       issued: Date.now(),
     };
-    notice = '';
+    notice = undefined;
     const directory = path.join(root, item.token);
     fs.mkdirSync(directory);
     try {
@@ -293,7 +296,7 @@ export function createLibraryHistoryState(
       // If History storage is unavailable, ordinary Library chapter opens still work.
       // A requested resume must never silently open at the top instead.
       if (resume) throw e;
-      notice = historyError(e);
+      notice = { notice: historyError(e), noticeTitleId: source.titleId };
       publish(loadError ? { ok: false, error: loadError } : snapshot());
       await launch(archive);
       return;

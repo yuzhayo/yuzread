@@ -918,6 +918,26 @@ Workspaces contain only their labels; catalog behavior remains unimplemented.
 
 **Result:** Focused replay PASS. Final ZIP SHA-256 `b667b4ce8637649273a6854927b4a01021456117948fa7ff6844e903c265ac6b`, checksum verified. The operator's dev Reader processes were left running; the QA profile and scratch fixtures were removed.
 
+## 2026-12-01 04:04 +07:00 - Resume from the manga title screen
+
+**Summary:** The dev Library's title-screen Resume button opens the displayed manga using the same bookmark as its History cover.
+
+**Done:** Connected the button to live History by title ID. An unread title or deleted bookmark disables Resume. A missing or changed chapter reports an error and keeps the bookmark. Double-clicking a chapter row still opens that row directly.
+
+**Why:** A reader can return to a saved panel directly from the manga's title screen, even when another chapter row is highlighted.
+
+**Result:** Code checks, dev Electron and screen builds, and three focused connection/layout checks passed. An isolated CBZ fixture verified the saved page, zoom and within-page coordinates reached Reader after the History store reopened. No live desktop click or on-screen position was tested. Portable was not rebuilt.
+
+## 2026-12-01 04:07 +07:00 - Rebuild portable with title-screen Resume
+
+**Summary:** The daily portable and clean Windows x64 ZIP now include the title-screen Resume button wired to Library History.
+
+**Done:** Rebuilt `portable/Yuzread/` and `releases/Yuzread-0.1.0-win-x64.zip` from `91a9ca5` using `npm run build:portable`.
+
+**Why:** Bring the saved-position shortcut into the daily-use copy while preserving its catalog, settings and other persistent files.
+
+**Result:** All four package checks passed. The 119 compiled files and 11 configuration files matched the build in both the portable folder and ZIP. All ten files under portable `data`, `logs` and `crash-dumps` kept their names and SHA-256 hashes. ZIP SHA-256: `7c3109ff5be8660ba13a492227496cd8b59c0739a82f5259574e8655faa717cb`. No apps were launched during this rebuild.
+
 ## 2026-12-01 04:10 +07:00 - Survey calibre features for Yuzread
 
 **Summary:** Recorded a source-based inventory of useful calibre features, relevant source paths, possible Yuzread fit, rough effort and runtime/licensing boundaries.

@@ -51,6 +51,8 @@ const historyResult = contract(
       (v.ok === true &&
         Number.isSafeInteger(v.revision) &&
         (v.notice === undefined || typeof v.notice === 'string') &&
+        (v.noticeTitleId === undefined ||
+          (typeof v.noticeTitleId === 'string' && typeof v.notice === 'string')) &&
         Array.isArray(v.titles) &&
         v.titles.every(
           (t: unknown) =>

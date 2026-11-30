@@ -71,15 +71,6 @@ function HistoryWorkspace({ config, input }: ChildProps<HistoryConfig, HistoryIn
   );
   const change = input.changeHistory.request;
   useEffect(() => {
-    if (!visible) return;
-    const read = () => {
-      void change({ action: 'read' }).catch((e) => setError(errorText(e)));
-    };
-    read();
-    window.addEventListener('focus', read);
-    return () => window.removeEventListener('focus', read);
-  }, [visible, change]);
-  useEffect(() => {
     if (history.ok && selection && !selected) select(null);
   }, [history.ok, selection, selected]);
   async function act(command: HistoryCommand) {

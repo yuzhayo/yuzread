@@ -2,7 +2,18 @@ import TitleScreen from '@ui/screen/TitleScreen.tsx';
 import LibraryButton from '../../shared/components/LibraryButton.tsx';
 import LibraryGroupPicker from '../../shared/components/LibraryGroupPicker.tsx';
 import type { LibraryBodyWorkspace1ViewProps } from '../LibraryBodyContract.ts';
+import type { HistoryResult, Result } from '../../../../ShellHost.js';
 import { useState, useEffect, useRef } from 'react';
+
+// A bookmark belongs to the displayed title, independently of the selected chapter row.
+export function titleResumeAction(
+  titleId: string | undefined,
+  history: HistoryResult,
+  changeHistory: LibraryBodyWorkspace1ViewProps['changeHistory'],
+) {
+  if (!titleId || !history.ok || !history.titles.some((item) => item.id === titleId)) return;
+  return () => changeHistory({ action: 'open', titleId });
+}
 
 // UI — this workspace maps its screen names to content; the frame handles returning home.
 function LibraryBodyWorkspace1View({
@@ -12,6 +23,8 @@ function LibraryBodyWorkspace1View({
   browse,
   changeCollection,
   openChapter,
+  history,
+  changeHistory,
   titleScreen,
   parts,
   renderBrowse,
@@ -29,7 +42,10 @@ function LibraryBodyWorkspace1View({
     selected: string | null;
     status: string;
   } | null>(null);
-  const pendingOpen = useRef<string | null>(null);
+  const pendingOpen = useRef(false);
+  const [opening, setOpening] = useState(false);
+  const [openError, setOpenError] = useState('');
+  const resume = titleResumeAction(id, history, changeHistory);
   const [cover, setCover] = useState<{ id: string; revision: number; image: string | null } | null>(
     null,
   );
@@ -91,31 +107,42 @@ function LibraryBodyWorkspace1View({
   }, [id, revision, readTitle]);
   const current = detail && detail.id === id && detail.revision === revision ? detail : null;
   function selectChapter(chapterId: string) {
+    setOpenError('');
     setDetail((previous) =>
       previous && previous.listId === current?.listId
         ? { ...previous, selected: chapterId, status: '' }
         : previous,
     );
   }
-  async function activateChapter(chapterId: string) {
-    if (!current || pendingOpen.current === current.listId) return;
-    const { listId, id: titleId, revision: catalogRevision } = current;
-    pendingOpen.current = listId;
-    selectChapter(chapterId);
-    let error = '';
+  async function openInReader(request: () => Promise<Result>) {
+    if (pendingOpen.current) return;
+    pendingOpen.current = true;
+    setOpening(true);
+    setOpenError('');
     try {
-      const result = await openChapter({ titleId, revision: catalogRevision, chapterId });
-      if (!result.ok) error = result.error;
+      const result = await request();
+      if (!result.ok) setOpenError(result.error);
     } catch {
-      error = 'Could not open the chapter in Yuzread Reader. Try again.';
+      setOpenError('Could not open the chapter in Yuzread Reader. Try again.');
     } finally {
-      if (pendingOpen.current === listId) pendingOpen.current = null;
+      pendingOpen.current = false;
+      setOpening(false);
     }
-    if (error)
-      setDetail((previous) =>
-        previous?.listId === listId ? { ...previous, status: error } : previous,
-      );
   }
+  function activateChapter(chapterId: string) {
+    if (!current) return;
+    void openInReader(() => {
+      selectChapter(chapterId);
+      return openChapter({ titleId: current.id, revision: current.revision, chapterId });
+    });
+  }
+  const chapterStatus =
+    revision === undefined ? undefined : (current?.status ?? 'Loading chapters…');
+  const historyStatus = history.ok
+    ? history.noticeTitleId === id
+      ? history.notice
+      : undefined
+    : history.error;
   return title ? (
     <TitleScreen
       key={title.id}
@@ -132,10 +159,10 @@ function LibraryBodyWorkspace1View({
               rows: current?.rows ?? [],
               selected: current?.selected ?? null,
               select: selectChapter,
-              activate: (chapterId) => void activateChapter(chapterId),
+              activate: activateChapter,
             }
       }
-      tableStatus={revision === undefined ? undefined : (current?.status ?? 'Loading chapters…')}
+      tableStatus={openError || historyStatus || chapterStatus}
       config={titleScreen}
       thumbnail={parts.thumbnail}
       onClose={navigation.closeScreen}
@@ -156,12 +183,15 @@ function LibraryBodyWorkspace1View({
                 changeCollection({ action: 'membership', titleId: title.id, groupId, included }),
             }}
           />
-        ) : (
+        ) : actionId === 'resume' && label ? (
           <LibraryButton
-            label={label ?? ''}
+            label={label}
             part={parts.titleButton}
-            disabled={actionId === 'resume' || label === null}
+            disabled={!resume || opening}
+            onClick={() => resume && void openInReader(resume)}
           />
+        ) : (
+          <LibraryButton label={label ?? ''} part={parts.titleButton} disabled={label === null} />
         )
       }
     />
