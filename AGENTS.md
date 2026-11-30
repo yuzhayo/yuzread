@@ -6,7 +6,7 @@ must not have to retell the project history to each agent.
 
 ## Workspace checkpoint
 
-- **Last documentation update:** 2026-12-01 04:10 +07:00
+- **Last documentation update:** 2026-12-01 04:13 +07:00
 - **Documented implementation HEAD:** `f5bbe3135acb479e25a6970e6b95506e2b440409`
 - **Commit time:** 2026-12-01T04:04:05+07:00
 - **Commit subject:** `feat: resume the displayed Library title from its History bookmark`

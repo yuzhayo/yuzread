@@ -938,7 +938,7 @@ Workspaces contain only their labels; catalog behavior remains unimplemented.
 
 **Result:** All four package checks passed. The 119 compiled files and 11 configuration files matched the build in both the portable folder and ZIP. All ten files under portable `data`, `logs` and `crash-dumps` kept their names and SHA-256 hashes. ZIP SHA-256: `7c3109ff5be8660ba13a492227496cd8b59c0739a82f5259574e8655faa717cb`. No apps were launched during this rebuild.
 
-## 2026-12-01 04:10 +07:00 - Survey calibre features for Yuzread
+## 2026-12-01 04:13 +07:00 - Survey calibre features for Yuzread
 
 **Summary:** Recorded a source-based inventory of useful calibre features, relevant source paths, possible Yuzread fit, rough effort and runtime/licensing boundaries.
 
@@ -946,4 +946,4 @@ Workspaces contain only their labels; catalog behavior remains unimplemented.
 
 **Why:** The local calibre checkout contains more than its viewer; its modular boundaries and features can inform future Reader, Library and Downloader scope. The operator asked to discuss EPUB presentation later.
 
-**Result:** Read-only survey of clone HEAD `f714ec93fcc1ca26be1099eb29009f79ea26b0ad` and the local developer/viewer/conversion manuals. `git diff --check` passed. Documentation only: no calibre/Yuzread code, dependencies, settings, user books, build or tests were changed or run. This work is isolated on `docs/calibre-feature-survey`; the shared checkout's unrelated in-progress edits were left untouched.
+**Result:** Read-only survey of clone HEAD `f714ec93fcc1ca26be1099eb29009f79ea26b0ad` and the local developer/viewer/conversion manuals. `git diff --check` passed. No calibre or Yuzread source, dependencies, settings or user-book content were changed by the survey; the isolated docs branch was synchronized with latest `main`. No build or tests were run. The shared checkout's unrelated in-progress edits were left untouched.
