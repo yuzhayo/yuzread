@@ -80,6 +80,52 @@ test('Library preserves independent memberships, IDs and folder through failures
   }
 });
 
+test('Open folder uses the scanned directory and refuses unavailable, replaced or stale titles', async () => {
+  const scratch = path.resolve('.agents-temp');
+  await fs.mkdir(scratch, { recursive: true });
+  const dir = await fs.mkdtemp(path.join(scratch, 'title-folder-'));
+  const store = await createLibraryCollectionState(dir);
+  try {
+    const { root } = await catalogFixture(dir);
+    const name = 'Series [1] & Friends';
+    const expected = path.join(root, name);
+    await fs.rename(path.join(root, 'Manga 1'), expected);
+    await store.change({ action: 'chooseFolder' }, async () => root);
+    const { collection } = await store.change({ action: 'scan' });
+    const title = collection.titles.find((item) => item.name === name);
+    const request = { titleId: title.id, revision: collection.catalog.revision };
+    const launched = [];
+    const openDirectory = async (directory) => { launched.push(directory); return ''; };
+    const open = (value = request) => store.openTitleFolder(value, openDirectory);
+
+    // Editing Settings does not move a title to the new root until it is scanned.
+    const otherRoot = path.join(dir, 'other library');
+    await fs.mkdir(path.join(otherRoot, name), { recursive: true });
+    await store.change({ action: 'chooseFolder' }, async () => otherRoot);
+    const catalogFile = path.join(dir, 'library-collection.json');
+    const before = await fs.readFile(catalogFile);
+    assert.deepEqual(await open(), { ok: true });
+    assert.deepEqual(launched, [expected]);
+    assert.equal((await open({ ...request, path: otherRoot })).ok, false);
+    assert.equal((await open({ ...request, titleId: 'absent' })).ok, false);
+    const shellFailure = await store.openTitleFolder(request, async () => 'private Windows path');
+    assert.equal(shellFailure.ok, false);
+    assert.match(shellFailure.error, /File Explorer/);
+    assert.doesNotMatch(shellFailure.error, /private Windows path/);
+    await fs.rename(expected, path.join(dir, 'original title'));
+    assert.equal((await open()).ok, false);
+    await fs.mkdir(expected);
+    assert.equal((await open()).ok, false);
+    assert.deepEqual(await fs.readFile(catalogFile), before);
+    assert.equal((await store.change({ action: 'scan' })).ok, true);
+    assert.match((await open()).error, /catalog changed/);
+    assert.deepEqual(launched, [expected]);
+  } finally {
+    await store.close();
+    await fs.rm(dir, { recursive: true, force: true });
+  }
+});
+
 test('first scan preserves legacy bytes; rescans bind folders, not slots, across roots and restarts', async (t) => {
   const base = path.resolve('.agents-temp');
   await fs.mkdir(base, { recursive: true });

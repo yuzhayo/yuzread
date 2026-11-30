@@ -409,6 +409,8 @@ const shellHost = {
       preloadInvoke('library:collection', [command], preloadCollectionResult),
     readTitle: (request) => preloadInvoke('library:title', [request], preloadTitleResult),
     openChapter: (request) => preloadInvoke('library:open-chapter', [request], preloadResult),
+    openTitleFolder: (request) =>
+      preloadInvoke('library:open-title-folder', [request], preloadResult),
     setLayout: (layout) => preloadInvoke('library:layout', [layout], preloadResult),
   },
   reader: {

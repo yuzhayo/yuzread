@@ -36,6 +36,7 @@ import { emptyLibraryLayout } from '@logic/SidebarSizePorts.ts';
 import {
   createLibraryCollectionPorts,
   createOpenChapterPort,
+  createOpenTitleFolderPort,
 } from '@logic/LibraryCollectionPorts.ts';
 import { createAppearancePorts } from '@logic/LibraryAppearancePorts.ts';
 import {
@@ -464,6 +465,7 @@ async function start() {
     saveHistoryPosition: createReadingPositionPort(),
     flushHistoryPosition: createFlushPositionPort(),
     openChapter: createOpenChapterPort(),
+    openTitleFolder: createOpenTitleFolderPort(),
     ...createAppearancePorts(bootstrap.libraryAppearance),
     saveLibraryLayout: createRequest(
       contract('native.library.layout.save.input', libraryLayout),
@@ -526,6 +528,7 @@ async function start() {
     ports.saveReaderPreference.register(host.reader.setPreference),
     ports.readTitle.register(host.library.readTitle),
     ports.openChapter.register(host.library.openChapter),
+    ports.openTitleFolder.register(host.library.openTitleFolder),
     ports.changeCollection.register(async (command): Promise<Result> => {
       try {
         const reply = await host.library.changeCollection(command);

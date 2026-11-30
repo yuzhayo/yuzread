@@ -113,17 +113,17 @@ export type LibraryCollectionCommand =
   | { action: 'removeGroup'; groupId: string }
   | { action: 'membership'; titleId: string; groupId: string; included: boolean };
 export type LibraryCollectionResult = { ok: true; collection: LibraryCollection } | Failure;
-export type LibraryTitleRequest = {
+export interface LibraryTitleReference {
   titleId: string;
   revision: number;
-} & ({ kind: 'cover' } | { kind: 'chapters' | 'releaseChapters'; listId: string });
+}
+export type LibraryTitleRequest = LibraryTitleReference &
+  ({ kind: 'cover' } | { kind: 'chapters' | 'releaseChapters'; listId: string });
 export interface LibraryChapterRow {
   id: string;
   name: string;
 }
-export interface LibraryChapterOpen {
-  titleId: string;
-  revision: number;
+export interface LibraryChapterOpen extends LibraryTitleReference {
   chapterId: string;
 }
 export type LibraryTitleResult =
@@ -312,6 +312,7 @@ export interface InvokeChannels {
   'library:layout': { args: [layout: LibraryLayoutSnapshot]; result: Result };
   'library:title': { args: [request: LibraryTitleRequest]; result: LibraryTitleResult };
   'library:open-chapter': { args: [request: LibraryChapterOpen]; result: Result };
+  'library:open-title-folder': { args: [request: LibraryTitleReference]; result: Result };
   'library:collection': {
     args: [command: LibraryCollectionCommand];
     result: LibraryCollectionResult;
@@ -364,6 +365,7 @@ export interface ShellHost {
     changeCollection(command: LibraryCollectionCommand): Promise<LibraryCollectionResult>;
     readTitle(request: LibraryTitleRequest): Promise<LibraryTitleResult>;
     openChapter(request: LibraryChapterOpen): Promise<Result>;
+    openTitleFolder(request: LibraryTitleReference): Promise<Result>;
   };
   reader: {
     saveHistoryPosition(update: HistoryReading): Promise<Result>;

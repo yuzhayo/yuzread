@@ -1,4 +1,4 @@
-import { app, dialog, ipcMain } from 'electron';
+import { app, dialog, ipcMain, shell } from 'electron';
 import type { BrowserWindow, IpcMainInvokeEvent } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -68,6 +68,7 @@ const channels = [
   'library:collection',
   'library:title',
   'library:open-chapter',
+  'library:open-title-folder',
   'library:history',
   'reader:history-position',
   'reader:history-flushed',
@@ -368,6 +369,13 @@ else {
           collectionStore?.readTitle(request) ?? {
             ok: false,
             error: 'Library title is unavailable',
+          },
+        'library:open-title-folder': (request: unknown) =>
+          collectionStore?.openTitleFolder(request, (directory) =>
+            shell.openPath(directory + path.sep),
+          ) ?? {
+            ok: false,
+            error: 'Opening a title folder is available only in Library.',
           },
         'library:history': (command: unknown) => {
           const collection = collectionStore;

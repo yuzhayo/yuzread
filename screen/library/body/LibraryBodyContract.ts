@@ -5,6 +5,7 @@ import type {
   LibraryCollectionCommand,
   LibraryTitleRequest,
   LibraryChapterOpen,
+  LibraryTitleReference,
   LibraryTitleResult,
   LibraryAppearanceData,
   LibraryAppearanceChange,
@@ -18,6 +19,7 @@ import { createLayoutModePort } from '@logic/AreaLayoutState.ts';
 import {
   createLibraryCollectionPorts,
   createOpenChapterPort,
+  createOpenTitleFolderPort,
 } from '@logic/LibraryCollectionPorts.ts';
 import { createAppearancePorts } from '@logic/LibraryAppearancePorts.ts';
 import { createHistoryPorts } from '@logic/HistoryPorts.ts';
@@ -44,6 +46,7 @@ import {
 export const createLibraryBodyPorts = () => ({
   ...createLibraryCollectionPorts(),
   openChapter: createOpenChapterPort(),
+  openTitleFolder: createOpenTitleFolderPort(),
   ...createAppearancePorts(),
   ...createHistoryPorts(),
   layoutMode: createLayoutModePort(),
@@ -139,6 +142,7 @@ export interface LibraryBodyWorkspace1Screen {
 }
 export interface LibraryBodyWorkspace1ViewProps {
   openChapter(request: LibraryChapterOpen): Promise<Result>;
+  openTitleFolder(request: LibraryTitleReference): Promise<Result>;
   history: HistoryResult;
   changeHistory(command: HistoryCommand): Promise<Result>;
   navigation: WorkspaceScreenNavigation<LibraryBodyWorkspace1Screen>;

@@ -2,6 +2,7 @@ import type {
   LibraryCollectionCommand,
   LibraryCollectionResult,
   LibraryChapterOpen,
+  LibraryTitleReference,
   LibraryTitleRequest,
   LibraryTitleResult,
   Result,
@@ -43,6 +44,20 @@ export const hasOpenChapterPort = (
   v: unknown,
 ): v is { openChapter: ReturnType<typeof createOpenChapterPort> } =>
   hasRequestPort(v, 'openChapter', 'library.chapter.open', 'ui.result');
+export const createOpenTitleFolderPort = () =>
+  createRequest(
+    contract(
+      'library.title.openFolder',
+      (v: unknown): v is LibraryTitleReference =>
+        isObject(v) && Object.keys(v).length === 2 && identifier(v.titleId) && ordinal(v.revision),
+    ),
+    resultContract,
+    { ok: false, error: 'Opening a title folder is unavailable.' },
+  );
+export const hasOpenTitleFolderPort = (
+  v: unknown,
+): v is { openTitleFolder: ReturnType<typeof createOpenTitleFolderPort> } =>
+  hasRequestPort(v, 'openTitleFolder', 'library.title.openFolder', 'ui.result');
 function snapshot(v: unknown): v is LibraryCollectionResult | null {
   if (v === null) return true;
   if (!isObject(v)) return false;

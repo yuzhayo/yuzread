@@ -42,10 +42,15 @@ export async function directPath(parent: string, name: string) {
   if (path.relative(target, actual) !== '') throw new Error('Linked title source unavailable');
   return actual;
 }
-async function titleDirectory(root: string, title: TitleFolder) {
+export async function titleDirectory(root: string, title: TitleFolder) {
   const directory = await directPath(await fs.realpath(root), title.name);
-  const { identity } = await folderMetadata(directory);
-  if (title.identity && title.identity !== identity) throw new Error('Title directory changed');
+  const { identity, addedUtcNs } = await folderMetadata(directory);
+  if (
+    title.identity
+      ? title.identity !== identity
+      : title.addedUtcNs && title.addedUtcNs !== addedUtcNs
+  )
+    throw new Error('Title directory changed');
   return directory;
 }
 export function supportedPage(entry: Entry) {

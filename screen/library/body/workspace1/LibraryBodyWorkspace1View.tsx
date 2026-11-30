@@ -23,6 +23,7 @@ function LibraryBodyWorkspace1View({
   browse,
   changeCollection,
   openChapter,
+  openTitleFolder,
   history,
   changeHistory,
   titleScreen,
@@ -46,6 +47,8 @@ function LibraryBodyWorkspace1View({
   const [opening, setOpening] = useState(false);
   const [openError, setOpenError] = useState('');
   const resume = titleResumeAction(id, history, changeHistory);
+  const openFolder =
+    id && revision !== undefined ? () => openTitleFolder({ titleId: id, revision }) : undefined;
   const [cover, setCover] = useState<{ id: string; revision: number; image: string | null } | null>(
     null,
   );
@@ -114,7 +117,10 @@ function LibraryBodyWorkspace1View({
         : previous,
     );
   }
-  async function openInReader(request: () => Promise<Result>) {
+  async function runOpenAction(
+    request: () => Promise<Result>,
+    failure = 'Could not open the chapter in Yuzread Reader. Try again.',
+  ) {
     if (pendingOpen.current) return;
     pendingOpen.current = true;
     setOpening(true);
@@ -123,7 +129,7 @@ function LibraryBodyWorkspace1View({
       const result = await request();
       if (!result.ok) setOpenError(result.error);
     } catch {
-      setOpenError('Could not open the chapter in Yuzread Reader. Try again.');
+      setOpenError(failure);
     } finally {
       pendingOpen.current = false;
       setOpening(false);
@@ -131,7 +137,7 @@ function LibraryBodyWorkspace1View({
   }
   function activateChapter(chapterId: string) {
     if (!current) return;
-    void openInReader(() => {
+    void runOpenAction(() => {
       selectChapter(chapterId);
       return openChapter({ titleId: current.id, revision: current.revision, chapterId });
     });
@@ -167,33 +173,48 @@ function LibraryBodyWorkspace1View({
       thumbnail={parts.thumbnail}
       onClose={navigation.closeScreen}
       headingPart={parts.titleHeading}
-      renderButton={(label, actionId) =>
-        actionId === 'group' && label ? (
-          <LibraryGroupPicker
-            gapPx={titleScreen.spacingPx ?? 0}
-            label={label}
-            part={parts.titleButton}
-            groups={browse.groups}
-            empty={labels.empty}
-            closeLabel={labels.close}
-            choice={{
-              mode: 'membership',
-              included: title.groupIds,
-              set: (groupId, included) =>
-                changeCollection({ action: 'membership', titleId: title.id, groupId, included }),
-            }}
-          />
-        ) : actionId === 'resume' && label ? (
-          <LibraryButton
-            label={label}
-            part={parts.titleButton}
-            disabled={!resume || opening}
-            onClick={() => resume && void openInReader(resume)}
-          />
-        ) : (
+      renderButton={(label, actionId) => {
+        if (actionId === 'group' && label)
+          return (
+            <LibraryGroupPicker
+              gapPx={titleScreen.spacingPx ?? 0}
+              label={label}
+              part={parts.titleButton}
+              groups={browse.groups}
+              empty={labels.empty}
+              closeLabel={labels.close}
+              choice={{
+                mode: 'membership',
+                included: title.groupIds,
+                set: (groupId, included) =>
+                  changeCollection({ action: 'membership', titleId: title.id, groupId, included }),
+              }}
+            />
+          );
+        if (label && (actionId === 'openFolder' || actionId === 'resume')) {
+          const folder = actionId === 'openFolder';
+          const request = folder ? openFolder : resume;
+          return (
+            <LibraryButton
+              label={label}
+              part={parts.titleButton}
+              disabled={!request || opening}
+              onClick={() =>
+                request &&
+                void runOpenAction(
+                  request,
+                  folder
+                    ? 'Could not open the title folder in File Explorer. Try again.'
+                    : undefined,
+                )
+              }
+            />
+          );
+        }
+        return (
           <LibraryButton label={label ?? ''} part={parts.titleButton} disabled={label === null} />
-        )
-      }
+        );
+      }}
     />
   ) : (
     renderBrowse((titleId) => {

@@ -25,6 +25,7 @@ import { createWindowControlPorts } from '../screen/shared/logic/WindowControlPo
 import {
   createLibraryCollectionPorts,
   createOpenChapterPort,
+  createOpenTitleFolderPort,
 } from '../screen/shared/logic/LibraryCollectionPorts.ts';
 import { createAppearancePorts } from '../screen/shared/logic/LibraryAppearancePorts.ts';
 import { createHistoryPorts } from '../screen/shared/logic/HistoryPorts.ts';
@@ -283,9 +284,11 @@ async function inspectApplication(config, modules) {
   );
   const windows = createWindowControlPorts();
   const openChapter = createOpenChapterPort();
+  const openTitleFolder = createOpenTitleFolderPort();
   const history = createHistoryPorts();
   const native = parentBinding({
     openChapter,
+    openTitleFolder,
     ...history,
     windowAction: windows.action,
     windowState: windows.windowState,
@@ -311,6 +314,7 @@ async function inspectApplication(config, modules) {
     plan,
     native,
     openChapter,
+    openTitleFolder,
     history,
     close() {
       plan.areas.forEach((item) => item.dispose());
@@ -338,6 +342,27 @@ test('Section 3 can send its chapter identity through the actual Library body-to
   } finally {
     disconnect();
     f.close();
+  }
+});
+
+test('Open folder routes only a scanned title reference from Workspace 1 to native Library', async () => {
+  const fixture = await inspectApplication(library, libraryModules);
+  const parents = new Map(fixture.plan.areas.map((area) => [area.config.id, area]));
+  parents.set('native', fixture.native);
+  const disconnect = connectParents(fixture.plan.connections, parents);
+  const received = [];
+  fixture.openTitleFolder.register((request) => { received.push(request); return { ok: true }; });
+  try {
+    const body = parents.get('libraryBody').render().props;
+    const workspace = body.config.nodes.find((node) => node.config.workspaceId === 'workspace1');
+    const open = workspace.render(body.ports).props.input.openTitleFolder.request;
+    const reference = { titleId: 'current-title', revision: 3 };
+    assert.deepEqual(await open(reference), { ok: true });
+    await assert.rejects(open({ ...reference, path: 'C:\\' }), /Invalid parent input/);
+    assert.deepEqual(received, [reference]);
+  } finally {
+    disconnect();
+    fixture.close();
   }
 });
 

@@ -15,6 +15,7 @@ import {
   legacyFolderCreationTime,
   resolveListedArchive,
   scanFolders,
+  titleDirectory,
   titleFiles,
 } from './collection/LibraryCollectionTitleFiles.cjs';
 import type { ListedArchive, TitleFolder } from './collection/LibraryCollectionTitleFiles.cjs';
@@ -343,6 +344,47 @@ export async function createLibraryCollectionState(
   }
   return {
     snapshot,
+    async openTitleFolder(
+      request: unknown,
+      openDirectory: (directory: string) => Promise<string>,
+    ): Promise<Result> {
+      if (
+        !isRecord(request) ||
+        Object.keys(request).length !== 2 ||
+        !id(request.titleId) ||
+        !natural(request.revision)
+      )
+        return { ok: false, error: 'Invalid title folder request.' };
+      const { titleId, revision } = request;
+      if (closing || !current.ok || current.collection.catalog?.revision !== revision)
+        return { ok: false, error: 'The Library catalog changed. Reopen the title and try again.' };
+      const state = current.collection;
+      const title = state.titles.find((item) => item.id === titleId && active(item, state));
+      if (!title?.binding || !title.name || (!title.binding.identity && !title.addedUtcNs))
+        return { ok: false, error: 'This title has no verified folder. Refresh the Library.' };
+      let directory: string;
+      try {
+        directory = await titleDirectory(title.binding.root, {
+          name: title.name,
+          identity: title.binding.identity,
+          ...(title.addedUtcNs && { addedUtcNs: title.addedUtcNs }),
+        });
+      } catch {
+        return {
+          ok: false,
+          error:
+            'This title folder changed or is unavailable. Check the drive or refresh the Library.',
+        };
+      }
+      if (closing || !current.ok || current.collection.catalog?.revision !== revision)
+        return { ok: false, error: 'The Library catalog changed. Reopen the title and try again.' };
+      try {
+        if ((await openDirectory(directory)) === '') return { ok: true };
+      } catch {
+        /* Explorer can also reject the request. */
+      }
+      return { ok: false, error: 'Could not open the title folder in File Explorer. Try again.' };
+    },
     async resolveHistoryChapter(titleId: string, archive: ListedArchive) {
       if (closing || !current.ok) throw new Error('Library collection is unavailable.');
       const state = current.collection;
