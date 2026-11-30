@@ -2,6 +2,7 @@ import Box from '@mui/material/Box';
 import type { ReactNode } from 'react';
 import { configuredSx } from '../logic/Appearance.ts';
 import { hasParts } from '../logic/ConfigValidation.ts';
+import { finite } from '../logic/VisualConfig.ts';
 import type { ResolvedConfig, ResolvedPart } from '../logic/ConfigValidation.ts';
 import type { ChildProps, ConfigReport } from '../logic/AreaDiscovery.ts';
 import WorkspaceFrame, {
@@ -17,6 +18,7 @@ import type {
 
 // CONFIG AND CONTRACT — shared heading and optional workspace content.
 export interface WorkspaceSurfaceConfig extends WorkspaceFrameConfig {
+  insetPx?: number;
   parts: Record<'heading', ResolvedPart>;
 }
 export type WorkspaceSurfacePorts = WorkspaceFramePorts;
@@ -28,7 +30,9 @@ export function validateWorkspaceSurface(
   const identity = validateWorkspaceFrame(config, report),
     heading = hasParts(config, ['heading']);
   if (!heading) report('parts', 'configured heading', config.parts);
-  return identity && heading;
+  const inset = config.insetPx === undefined || finite(config.insetPx, 0, 64);
+  if (!inset) report('insetPx', 'workspace inset in pixels', config.insetPx);
+  return identity && heading && inset;
 }
 export const acceptsWorkspaceSurface = acceptsWorkspaceFrame;
 export const workspaceSurfaceInput = workspaceFrameInput;
@@ -46,8 +50,8 @@ export default function WorkspaceSurface({
         component="h1"
         sx={{
           ...configuredSx(heading),
-          margin: 0,
-          width: `${heading.size.width}%`,
+          margin: `${config.insetPx ?? 0}px`,
+          width: `calc(${heading.size.width}% - ${2 * (config.insetPx ?? 0)}px)`,
           height: `${heading.size.height}%`,
         }}
       >

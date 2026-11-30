@@ -33,10 +33,12 @@ export function isSettingScreenSectionCardConfig(
 export default function SettingScreenSectionCard({
   config,
   parts,
+  insetPx,
   children,
 }: {
   config: SettingScreenSectionCardConfig;
   parts: SettingScreenSectionCardParts;
+  insetPx?: number;
   children?: ReactNode | (() => ReactNode);
 }) {
   const bodyId = useId();
@@ -70,6 +72,7 @@ export default function SettingScreenSectionCard({
         onClick={() => setExpanded((value) => !value)}
         sx={{
           ...configuredSx(parts.header),
+          ...(insetPx !== undefined && { padding: `${insetPx}px` }),
           width: '100%',
           flexShrink: 0,
           font: 'inherit',
@@ -91,6 +94,7 @@ export default function SettingScreenSectionCard({
         hidden={!expanded}
         sx={{
           ...configuredSx(parts.body),
+          ...(insetPx !== undefined && { padding: `${insetPx}px` }),
           display: expanded ? 'flex' : 'none',
           width: '100%',
           flex: '0 1 auto',

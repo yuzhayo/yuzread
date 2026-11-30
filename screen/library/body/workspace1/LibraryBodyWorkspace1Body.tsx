@@ -64,8 +64,8 @@ function BrowseBody({ config, openTitle, grid, browse }: LibraryBodyWorkspace1Re
       sx={{
         ...configuredSx(config.parts.body),
         width: `${config.parts.body.size.width}%`,
-        height: `${config.parts.body.size.height}%`,
-        flexShrink: 0,
+        flex: '1 1 0',
+        minHeight: 0,
         flexDirection: 'column',
         alignItems: 'stretch',
         justifyContent: 'flex-start',

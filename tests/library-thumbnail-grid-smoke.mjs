@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdir, readdir, rm, rmdir } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rm, rmdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { _electron } from 'playwright-core';
@@ -10,6 +10,12 @@ const root = path.resolve(fileURLToPath(new URL('../', import.meta.url))),
   portable = process.argv.includes('--portable');
 const profile = `grid-preview-${Date.now()}`,
   product = path.join(root, 'portable', 'Yuzread');
+const layout = JSON.parse(await readFile(path.join(root, 'screen/library/config.json'), 'utf8'));
+const gap = layout.layoutGapPx;
+const bodyFraction =
+  layout.areas
+    .find((area) => area.id === 'libraryBody')
+    .children.find((child) => child.workspaceId === 'workspace1').parts.body.size.height / 100;
 const evidence = path.join(root, '.runtime', `${profile}-${portable ? 'portable' : 'development'}`);
 const scratch = path.join(root, '.agents-temp', profile);
 await mkdir(scratch, { recursive: true });
@@ -90,13 +96,13 @@ function verifyGeometry(g) {
   assert.ok(g.covers.length > 0);
   const { width: w, height: h } = g.covers[0];
   near(w, (h * 2) / 3);
-  near(g.columns * w + (g.columns + 1) * 12, g.width);
+  near(g.columns * w + (g.columns + 1) * gap, g.width);
   let previousIndex = -1;
   for (const cover of g.covers) {
     assert.ok(Number.isInteger(cover.index) && cover.index > previousIndex);
     previousIndex = cover.index;
-    near(cover.x, 12 + (cover.index % g.columns) * (w + 12));
-    near(cover.y, 12 + Math.floor(cover.index / g.columns) * (h + 12) - g.scrollTop);
+    near(cover.x, gap + (cover.index % g.columns) * (w + gap));
+    near(cover.y, gap + Math.floor(cover.index / g.columns) * (h + gap) - g.scrollTop);
     near(cover.width, w);
     near(cover.height, h);
   }
@@ -106,7 +112,7 @@ function verifyGeometry(g) {
     const above = g.covers.find((cover) => cover.index === (row - 1) * g.columns),
       below = g.covers.find((cover) => cover.index === row * g.columns);
     assert.ok(above && below);
-    near(below.y - above.y, h + 12);
+    near(below.y - above.y, h + gap);
   }
 }
 
@@ -234,7 +240,7 @@ try {
   const lastBottom = bottom.covers.at(-1);
   assert.ok(lastBottom.index > 0, 'the bottom window is not the first page');
   assert.ok(
-    Math.abs(lastBottom.y + lastBottom.height + 12 - bottom.height) < 1,
+    Math.abs(lastBottom.y + lastBottom.height + gap - bottom.height) < 1,
     'the list ends with only the normal bottom gap',
   );
   await browse.evaluate((el) => el.scrollTo(0, 0));
@@ -298,15 +304,18 @@ try {
     await page.waitForFunction(([w, h]) => innerWidth === w && innerHeight === h, [w, h]);
   };
   const settled = async () =>
-    page.waitForFunction(() => {
-      const plane = document.querySelector('[data-grid-settings] [data-thumbnail-grid]'),
-        frame = document.querySelector('#libraryBody').getBoundingClientRect();
-      return (
-        plane &&
-        Math.abs(parseFloat(plane.style.width) - frame.width) < 0.1 &&
-        Math.abs(parseFloat(plane.style.height) - 0.91 * frame.height) < 0.1
-      );
-    });
+    page.waitForFunction(
+      ([fraction, gap]) => {
+        const plane = document.querySelector('[data-grid-settings] [data-thumbnail-grid]'),
+          frame = document.querySelector('#libraryBody').getBoundingClientRect();
+        return (
+          plane &&
+          Math.abs(parseFloat(plane.style.width) - frame.width) < 0.1 &&
+          Math.abs(parseFloat(plane.style.height) - (fraction * frame.height - gap)) < 0.1
+        );
+      },
+      [bodyFraction, gap],
+    );
   await resize(1000, 760);
   await settled();
   const divider = page.getByRole('separator', { name: 'Resize sidebar' });
@@ -321,7 +330,7 @@ try {
   near(resized.width, 600);
   assert.equal(
     resized.columns,
-    Math.max(1, Math.round((resized.width - 12) / (12 + manual.covers[0].width))),
+    Math.max(1, Math.round((resized.width - gap) / (gap + manual.covers[0].width))),
   );
   assert.equal(
     Number(await page.locator('output[aria-label="HORIZONTAL"]').innerText()),

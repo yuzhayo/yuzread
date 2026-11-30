@@ -3,10 +3,19 @@ import path from 'node:path';
 import { isRecord } from '../WindowConfig.cjs';
 import { libraryAppearanceCatalog } from './LibraryAppearanceCatalog.cjs';
 
-// Only Library's shipped layout may reference named app palette colors. Shared screen
-// validation continues to receive concrete values, just as it does for the sibling apps.
-function resolveColors(value: unknown, presets: Record<string, unknown>): unknown {
-  if (Array.isArray(value)) return value.map((item: unknown) => resolveColors(item, presets));
+// Resolve Library-owned spacing and palette references before shared screen validation.
+function resolveLayoutValue(
+  value: unknown,
+  presets: Record<string, unknown>,
+  gap: unknown,
+): unknown {
+  if (value === '$layoutGapPx') {
+    if (typeof gap !== 'number' || !Number.isInteger(gap) || gap < 1 || gap > 16)
+      throw new Error('Library layoutGapPx must be a whole number from 1 to 16');
+    return gap;
+  }
+  if (Array.isArray(value))
+    return value.map((item: unknown) => resolveLayoutValue(item, presets, gap));
   if (!isRecord(value)) return value;
   if (Object.hasOwn(value, 'libraryColor')) {
     const reference = value.libraryColor;
@@ -24,7 +33,7 @@ function resolveColors(value: unknown, presets: Record<string, unknown>): unknow
     return resolved;
   }
   return Object.fromEntries(
-    Object.entries(value).map(([key, item]) => [key, resolveColors(item, presets)]),
+    Object.entries(value).map(([key, item]) => [key, resolveLayoutValue(item, presets, gap)]),
   );
 }
 
@@ -32,7 +41,8 @@ export function resolveLibraryScreenLayout(
   config: Record<string, unknown>,
 ): Record<string, unknown> {
   if (!isRecord(config.presets)) throw new Error('Missing Library visual presets');
-  return { ...config, areas: resolveColors(config.areas, config.presets) };
+  const { layoutGapPx, ...screen } = config;
+  return { ...screen, areas: resolveLayoutValue(config.areas, config.presets, layoutGapPx) };
 }
 export function loadLibraryAppearanceCatalog(root: string, config: Record<string, unknown>) {
   const definitions: unknown = JSON.parse(

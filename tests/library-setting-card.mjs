@@ -16,9 +16,12 @@ export async function verifyLibrarySettingCard(page) {
   const frame = await workspace.boundingBox();
   const closed = await card.boundingBox();
   assert.ok(frame && closed);
-  assert.ok(Math.abs(closed.x - frame.x - frame.width * 0.015) < 0.1);
-  assert.ok(Math.abs(frame.x + frame.width - closed.x - closed.width - frame.width * 0.015) < 0.1);
-  assert.ok(Math.abs(closed.y - frame.y - frame.height * 0.12) < 0.1);
+  const gap = await card.evaluate((el) =>
+    parseFloat(getComputedStyle(el).getPropertyValue('--yr-layout-gap')),
+  );
+  assert.ok(Math.abs(closed.x - frame.x - gap) < 0.1);
+  assert.ok(Math.abs(frame.x + frame.width - closed.x - closed.width - gap) < 0.1);
+  assert.ok(Math.abs(closed.y - frame.y - gap) < 0.1);
   await header.click();
   await body.waitFor({ state: 'visible' });
   assert.equal(await setting.getAttribute('aria-pressed'), 'true');

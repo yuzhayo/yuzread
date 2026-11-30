@@ -32,7 +32,7 @@ import {
 import type { BoundLibrarySettingsSection } from './workspace3/LibraryBodyWorkspace3Sections.ts';
 
 interface Workspace3Config extends WorkspaceFrameConfig {
-  cardArea: Bounds;
+  cardArea?: Bounds;
   controlRow: LibrarySettingsContext['row'];
   parts: WorkspaceFrameConfig['parts'] & SettingScreenSectionCardParts;
 }
@@ -54,7 +54,7 @@ function validateWorkspace(
   report: ConfigReport,
 ): config is Workspace3Config {
   const frame = validateWorkspaceFrame(config, report),
-    area = validBounds(config.cardArea),
+    area = config.cardArea === undefined || validBounds(config.cardArea),
     parts = hasParts(config, chromeParts);
   const row = config.controlRow;
   const metrics = isObject(row) && finite(row.heightPx, 24, 64) && finite(row.gapPx, 0, 16);
@@ -72,6 +72,10 @@ function LibraryBodyWorkspace3({
 }: ChildProps<Workspace3Config, Input> & { sections: BoundLibrarySettingsSection[] }) {
   const collection = useSyncExternalStore(input.collection.subscribe, input.collection.getSnapshot);
   const appearance = useSyncExternalStore(input.appearance.subscribe, input.appearance.getSnapshot);
+  const cardSpacing = {
+    gap: config.controlRow.gapPx,
+    '--yr-layout-gap': `${config.controlRow.gapPx}px`,
+  };
   const context: LibrarySettingsContext = {
     row: config.controlRow,
     gridState: input.gridState,
@@ -87,10 +91,12 @@ function LibraryBodyWorkspace3({
       <div
         style={{
           position: 'relative',
-          ...boundsStyle(config.cardArea),
+          ...(config.cardArea
+            ? boundsStyle(config.cardArea)
+            : { flex: 1, margin: config.controlRow.gapPx }),
+          ...cardSpacing,
           display: 'flex',
           flexDirection: 'column',
-          gap: 8,
           overflowY: 'auto',
           minHeight: 0,
         }}
@@ -101,6 +107,7 @@ function LibraryBodyWorkspace3({
             key={section.card.id}
             config={section.card}
             parts={config.parts}
+            insetPx={config.controlRow.gapPx}
           >
             {section.lazy ? () => section.render(context) : section.render(context)}
           </SettingScreenSectionCard>

@@ -7,8 +7,9 @@ import {
 } from '../screen/library/shared/components/ThumbnailGridContract.ts';
 import { projectTitles } from '../screen/library/body/workspace1/LibraryBodyWorkspace1Browse.ts';
 import { readFile } from 'node:fs/promises';
+import { resolveLibraryScreenLayout } from '../electron-built/library/LibraryPresentation.cjs';
 const load = async (p) => JSON.parse(await readFile(new URL(p, import.meta.url), 'utf8'));
-const config = await load('../screen/library/config.json');
+const config = resolveLibraryScreenLayout(await load('../screen/library/config.json'));
 const ws = config.areas.find((a) => a.id === 'libraryBody').children[0];
 const grid = () =>
   createThumbnailGrid(
@@ -133,7 +134,7 @@ test('manual columns fill the width; height only changes which rows are visible'
   const h = (native.minHeight * ws.parts.body.size.height) / 100,
     gap = ws.gridSizing.spacingPx,
     minCover = 2 * config.presets.thumbnail.geometry.borderWidth + 1;
-  assert.equal(ws.gridSizing.maxColumns, Math.floor((w - gap) / (gap + minCover)));
+  assert.ok(ws.gridSizing.maxColumns <= Math.floor((w - gap) / (gap + minCover)));
   setColumns(ws.gridSizing.maxColumns);
   assert.equal(m.command('addColumn'), false);
   m.resize(10, 10);

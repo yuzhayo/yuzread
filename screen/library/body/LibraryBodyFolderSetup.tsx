@@ -1,4 +1,5 @@
 import { useId, useSyncExternalStore } from 'react';
+import { finite } from '@logic/VisualConfig.ts';
 import Box from '@mui/material/Box';
 import { configuredSx } from '@logic/Appearance.ts';
 import { defineChild } from '@logic/AreaDiscovery.ts';
@@ -9,6 +10,7 @@ import LibraryChooseFolderButton from '../shared/components/LibraryChooseFolderB
 import type { LibraryCollectionSource } from '../shared/components/LibraryFolderLock.tsx';
 
 interface SetupConfig extends ResolvedConfig {
+  spacingPx: number;
   instructions: string;
   chooseLabel: string;
   parts: Record<'choose', ResolvedPart>;
@@ -21,6 +23,7 @@ interface SetupInput {
 function validate(config: ResolvedConfig, report: ConfigReport): config is SetupConfig {
   const valid =
     config.duringFolderSetup === true &&
+    finite(config.spacingPx, 1, 16) &&
     typeof config.instructions === 'string' &&
     !!config.instructions.trim() &&
     typeof config.chooseLabel === 'string' &&
@@ -44,8 +47,8 @@ function LibraryBodyFolderSetup({ config, input }: ChildProps<SetupConfig, Setup
           ...configuredSx(config),
           pointerEvents: 'auto',
           flexDirection: 'column',
-          gap: '12px',
-          padding: '16px',
+          gap: `${config.spacingPx}px`,
+          padding: `${config.spacingPx}px`,
           maxWidth: 'min(420px, 92%)',
           maxHeight: '90%',
           overflowY: 'auto',
@@ -75,7 +78,7 @@ export const child = defineChild(
   validate,
   {
     componentId: 'library.folderSetup',
-    configKeys: ['duringFolderSetup', 'instructions', 'chooseLabel'],
+    configKeys: ['duringFolderSetup', 'instructions', 'chooseLabel', 'spacingPx'],
     partKeys: ['choose'],
   },
   hasFolderPorts,

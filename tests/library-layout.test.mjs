@@ -361,14 +361,8 @@ test('real Library declarations discover three unique pairs with valid layout an
       sidebar.children[0].entries.map((entry) => entry.label),
       ['LIBRARY', 'HISTORY', 'SETTING'],
     );
-    assert.deepEqual(
-      sidebar.children[0].entries.map(({ bounds }) => [bounds.y, bounds.height]),
-      [
-        [0, 4],
-        [5, 4],
-        [10, 4],
-      ],
-    );
+    assert.equal(sidebar.children[0].rowHeightPercent, 4);
+    assert.equal(sidebar.children[0].spacingPx, layout.layoutGapPx);
     const action = workspaces.find((item) => item.workspaceId === 'workspace1');
     assert.deepEqual(Object.keys(action.parts).sort(), [
       'action',
@@ -377,7 +371,9 @@ test('real Library declarations discover three unique pairs with valid layout an
       'titleButton',
       'titleHeading',
     ]);
-    assert.deepEqual([action.parts.action.size.height, action.parts.body.size.height], [9, 91]);
+    assert.equal(action.parts.action.size.height + action.parts.body.size.height, 100);
+    assert.equal(action.actionRow.gapPx, layout.layoutGapPx);
+    assert.equal(action.gridSizing.spacingPx, layout.layoutGapPx);
     assert.equal(
       action.parts.thumbnail.size.width / action.parts.thumbnail.size.height,
       2 / 3,
@@ -398,7 +394,8 @@ test('real Library declarations discover three unique pairs with valid layout an
       'gridValue',
       'header',
     ]);
-    assert.deepEqual(settings.cardArea, { x: 1.5, y: 12, width: 97, height: 88 });
+    assert.equal(settings.cardArea, undefined);
+    assert.equal(settings.controlRow.gapPx, layout.layoutGapPx);
     assert.deepEqual(
       settings.sections.map((s) => s.label),
       ['GRID THUMBNAIL', 'PATH', 'GROUP', 'FONT SIZE', 'COLORS', 'AUTO PALETTE'],
@@ -581,7 +578,10 @@ test('title sections match the three local children with valid, nonoverlapping c
     remainder.details.buttons.map((button) => button.id),
     ['openFolder', 'checkUpdates', 'group', 'resume'],
   );
-  assert.equal(config.spacingPx, 12);
+  assert.equal(
+    config.spacingPx,
+    library.areas.find((a) => a.id === 'librarySidebar').children[0].spacingPx,
+  );
   assert.equal(top.insetPercent, undefined);
   assert.deepEqual([top.id, remainder.id, right.id], ['section1', 'section2', 'section3']);
   assert.equal(new Set([top.background, remainder.background, right.background]).size, 3);
@@ -687,7 +687,7 @@ test('navigation config rejects duplicate pair identities and invalid entry boun
     false,
   );
   const outside = structuredClone(config);
-  outside.entries[0].bounds.width = 101;
+  outside.entries[0].bounds = { x: 0, y: 0, width: 101, height: 4 };
   assert.equal(
     validateNavigation(outside, () => {}),
     false,

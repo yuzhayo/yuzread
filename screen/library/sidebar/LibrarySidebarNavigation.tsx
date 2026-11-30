@@ -22,25 +22,27 @@ export interface LibrarySidebarEntry {
   label: string;
   marker?: string;
   icon?: LibraryBadge;
-  bounds: Bounds;
+  bounds?: Bounds;
 }
 export interface LibrarySidebarNavigationConfig extends ResolvedConfig {
   entries: LibrarySidebarEntry[];
   startupWorkspaceId?: string;
   markerWidth: number;
   topInsetPx?: number;
+  spacingPx?: number;
+  rowHeightPercent?: number;
   parts: Record<'entry', ResolvedPart>;
 }
 const entry = (value: unknown): value is LibrarySidebarEntry =>
   isObject(value) &&
-  Object.keys(value).length === 5 &&
+  Object.keys(value).length === (value.bounds === undefined ? 4 : 5) &&
   isId(value.id) &&
   isId(value.workspaceId) &&
   typeof value.label === 'string' &&
   Boolean(value.label.trim()) &&
   ((value.icon === undefined && typeof value.marker === 'string' && !!value.marker.trim()) ||
     (value.marker === undefined && isLibraryBadge(value.icon))) &&
-  validBounds(value.bounds);
+  (value.bounds === undefined || validBounds(value.bounds));
 export function validateNavigation(
   config: ResolvedConfig,
   report: ConfigReport,
@@ -53,6 +55,12 @@ export function validateNavigation(
     !Array.isArray(entries) ||
     !entries.length ||
     !entries.every(entry) ||
+    !(config.spacingPx === undefined
+      ? config.rowHeightPercent === undefined && entries.every((item) => item.bounds !== undefined)
+      : finite(config.spacingPx, 1, 16) &&
+        finite(config.rowHeightPercent, 1, 100) &&
+        config.topInsetPx === undefined &&
+        entries.every((item) => item.bounds === undefined)) ||
     new Set(entries.map((item) => item.id)).size !== entries.length ||
     new Set(entries.map((item) => item.workspaceId)).size !== entries.length
   ) {
@@ -132,7 +140,14 @@ export const child = defineChild(
   validateNavigation,
   {
     componentId: 'library.navigation',
-    configKeys: ['entries', 'markerWidth', 'startupWorkspaceId', 'topInsetPx'],
+    configKeys: [
+      'entries',
+      'markerWidth',
+      'startupWorkspaceId',
+      'topInsetPx',
+      'spacingPx',
+      'rowHeightPercent',
+    ],
     partKeys: ['entry'],
   },
   accepts,
@@ -239,8 +254,18 @@ export default function LibrarySidebarNavigation({
       sx={{
         ...configuredSx(config),
         position: 'relative',
-        top: `${config.topInsetPx ?? 0}px`,
-        height: `calc(100% - ${config.topInsetPx ?? 0}px)`,
+        ...(config.spacingPx !== undefined
+          ? {
+              flexDirection: 'column',
+              alignItems: 'stretch',
+              justifyContent: 'flex-start',
+              padding: `${config.spacingPx}px`,
+              gap: `${config.spacingPx}px`,
+            }
+          : {
+              top: `${config.topInsetPx ?? 0}px`,
+              height: `calc(100% - ${config.topInsetPx ?? 0}px)`,
+            }),
       }}
     >
       {config.entries.map((item) => {
@@ -258,12 +283,20 @@ export default function LibrarySidebarNavigation({
             sx={{
               ...configuredSx(config.parts.entry),
               ...(selected ? configuredSx(config.parts.entry, 'active') : {}),
-              ...boundsStyle(item.bounds),
-              ...(item.icon && {
-                height: `max(${item.bounds.height}%,var(--yr-nav-size,18px))`,
-                top: `max(${item.bounds.y}%,calc(var(--yr-nav-size,18px) * ${item.bounds.height ? item.bounds.y / item.bounds.height : 0}))`,
-              }),
-              position: 'absolute',
+              ...(item.bounds
+                ? {
+                    position: 'absolute',
+                    ...boundsStyle(item.bounds),
+                    ...(item.icon && {
+                      height: `max(${item.bounds.height}%,var(--yr-nav-size,18px))`,
+                      top: `max(${item.bounds.y}%,calc(var(--yr-nav-size,18px) * ${item.bounds.height ? item.bounds.y / item.bounds.height : 0}))`,
+                    }),
+                  }
+                : {
+                    position: 'relative',
+                    flexShrink: 0,
+                    height: `max(${config.rowHeightPercent}%,var(--yr-nav-size,18px))`,
+                  }),
             }}
           >
             <Box

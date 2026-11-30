@@ -20,7 +20,7 @@ export default function LibraryBodyWorkspace3Path({
         display: 'grid',
         width: '100%',
         gridTemplateColumns: 'minmax(0,1fr) minmax(82px,auto)',
-        gap: 8,
+        gap: 'var(--yr-layout-gap)',
         minHeight: 46,
       }}
     >

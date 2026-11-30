@@ -67,7 +67,7 @@
 .appearance-example {
   display: grid;
   align-content: start;
-  gap: 8px;
+  gap: var(--yr-layout-gap);
   min-width: 0;
 }
 .appearance-example > button {
@@ -78,7 +78,7 @@
   opacity: 0.8;
 }
 [data-appearance-preview] {
-  padding: 12px;
+  padding: var(--yr-layout-gap);
   border: 1px solid;
   border-radius: 5px;
   overflow: auto;
@@ -186,7 +186,7 @@
 }
 .appearance-opacity {
   display: flex;
-  gap: 6px;
+  gap: var(--yr-layout-gap);
   align-items: center;
   flex-wrap: wrap;
 }
@@ -211,7 +211,7 @@
 .palette-add {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--yr-layout-gap);
   width: fit-content;
   min-height: 36px;
   padding: 3px 10px 3px 4px;
@@ -232,14 +232,14 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: var(--yr-layout-gap);
   min-height: 36px;
 }
 .palette-swatch {
   display: grid;
   grid-template-columns: 44px auto 24px;
   align-items: center;
-  gap: 6px;
+  gap: var(--yr-layout-gap);
 }
 .palette-swatch [data-swatch] {
   position: relative;
@@ -281,7 +281,7 @@
 .palette-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--yr-layout-gap);
 }
 .palette-actions > button {
   flex: 1 1 120px;
@@ -292,7 +292,7 @@
 }
 .palette-preview-column {
   display: grid;
-  gap: 8px;
+  gap: var(--yr-layout-gap);
   min-width: 0;
 }
 .palette-preview-column > strong {

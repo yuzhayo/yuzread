@@ -102,7 +102,10 @@ async function checkEditorWidths(narrow) {
   );
   assert.ok(Math.abs(save.width - 88) < 0.1 && Math.abs(cancel.width - save.width) < 0.1);
   assert.equal(cancel.y, save.y);
-  assert.ok(Math.abs(cancel.x - save.x - save.width - 6) < 0.1);
+  const gap = await form.evaluate((el) =>
+    parseFloat(getComputedStyle(el).getPropertyValue('--yr-layout-gap')),
+  );
+  assert.ok(Math.abs(cancel.x - save.x - save.width - gap) < 0.1);
   assert.ok(save.x >= area.x && cancel.x + cancel.width <= area.x + area.width + 0.1);
   if (narrow) assert.ok(save.y >= field.y + field.height);
   else assert.equal(save.y, field.y);

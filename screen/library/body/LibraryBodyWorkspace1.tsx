@@ -105,9 +105,7 @@ export function validateConfig(
     isObject(row) &&
     finite(row.titleWeight, 1, 10) &&
     finite(row.gapPx, 0, 24) &&
-    finite(row.insetPx, 0, 32) &&
-    finite(row.minControlWidthPx, 32, 120) &&
-    finite(row.heightPercent, 10, 100);
+    finite(row.minControlWidthPx, 32, 120);
   if (!layout) report('actionRow', 'title and action control sizing', row);
   return identity && parts && bands && view && title && label && grid && labels && layout;
 }
@@ -146,7 +144,7 @@ export default function LibraryBodyWorkspace1({
         style={{
           position: 'absolute',
           width: `${size.width}%`,
-          height: `${size.height}%`,
+          height: `calc(${size.height}% - ${config.actionRow.gapPx}px)`,
           visibility: 'hidden',
           pointerEvents: 'none',
         }}

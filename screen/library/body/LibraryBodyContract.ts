@@ -116,9 +116,7 @@ export interface LibraryBodyWorkspace1RegionConfig extends ResolvedConfig {
   actionRow: {
     titleWeight: number;
     gapPx: number;
-    insetPx: number;
     minControlWidthPx: number;
-    heightPercent: number;
   };
   gridSizing: GridSizing;
   titleScreen: TitleScreenConfig;

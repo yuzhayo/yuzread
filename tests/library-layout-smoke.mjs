@@ -45,6 +45,7 @@ const nativeConfig = JSON.parse(
 );
 const sidebarConfig = config.areas.find((item) => item.id === 'librarySidebar');
 const bodyConfig = config.areas.find((item) => item.id === 'libraryBody');
+const layoutGap = sidebarConfig.children[0].spacingPx;
 const entries = sidebarConfig.children[0].entries;
 const limits = sidebarConfig.handles.sidebar;
 const rail = sidebarConfig.flow.rail;
@@ -154,44 +155,57 @@ const selectedWorkspace = async (entry) => {
           .count(),
         1,
       );
-    const bands = await page.locator('[data-workspace="workspace1"]').evaluate((workspace) => {
-      const action = workspace.querySelector('[data-workspace-region="action"]');
-      const body = workspace.querySelector('[data-workspace-region="body"]');
-      const plane = body.querySelector('[data-thumbnail-grid]');
-      const thumbnail = body.querySelector('[data-thumbnail]').getBoundingClientRect();
-      const bodyRect = body.getBoundingClientRect();
-      const columns = Number(plane.dataset.columns);
-      const visibleRows = Math.ceil((bodyRect.height - 12) / (thumbnail.height + 12));
-      return {
-        count: workspace.querySelectorAll('[data-workspace-region]').length,
-        gap: body.getBoundingClientRect().top - action.getBoundingClientRect().bottom,
-        actionFraction: action.getBoundingClientRect().height / workspace.clientHeight,
-        bodyFraction: body.getBoundingClientRect().height / workspace.clientHeight,
-        colors: [getComputedStyle(action).backgroundColor, getComputedStyle(body).backgroundColor],
-        borders: [
-          getComputedStyle(action).borderBottomWidth,
-          getComputedStyle(body).borderTopWidth,
-        ],
-        insets: [thumbnail.x - bodyRect.x, thumbnail.y - bodyRect.y],
-        slots: plane.querySelectorAll('[data-thumbnail]').length,
-        actions: plane.querySelectorAll('button[data-thumbnail]').length,
-        expectedSlots: columns * (visibleRows + 1), // Browse also renders one buffer row.
-        rightInset:
-          bodyRect.right -
-          plane.querySelector(`[data-index="${columns - 1}"]`).getBoundingClientRect().right,
-      };
-    });
+    const bands = await page
+      .locator('[data-workspace="workspace1"]')
+      .evaluate((workspace, layoutGap) => {
+        const action = workspace.querySelector('[data-workspace-region="action"]');
+        const body = workspace.querySelector('[data-workspace-region="body"]');
+        const plane = body.querySelector('[data-thumbnail-grid]');
+        const thumbnail = body.querySelector('[data-thumbnail]').getBoundingClientRect();
+        const bodyRect = body.getBoundingClientRect();
+        const columns = Number(plane.dataset.columns);
+        const visibleRows = Math.ceil(
+          (bodyRect.height - layoutGap) / (thumbnail.height + layoutGap),
+        );
+        const tools = action.querySelector('output').getBoundingClientRect();
+        return {
+          count: workspace.querySelectorAll('[data-workspace-region]').length,
+          gap: body.getBoundingClientRect().top - action.getBoundingClientRect().bottom,
+          navOffset:
+            tools.top -
+            document.querySelector('#librarySidebar nav button').getBoundingClientRect().top,
+          controlTopGap: tools.top - workspace.getBoundingClientRect().top,
+          controlBottomGap: thumbnail.top - tools.bottom,
+          colors: [
+            getComputedStyle(action).backgroundColor,
+            getComputedStyle(body).backgroundColor,
+          ],
+          borders: [
+            getComputedStyle(action).borderBottomWidth,
+            getComputedStyle(body).borderTopWidth,
+          ],
+          insets: [thumbnail.x - bodyRect.x, thumbnail.y - bodyRect.y],
+          slots: plane.querySelectorAll('[data-thumbnail]').length,
+          actions: plane.querySelectorAll('button[data-thumbnail]').length,
+          expectedSlots: columns * (visibleRows + 1), // Browse also renders one buffer row.
+          rightInset:
+            bodyRect.right -
+            plane.querySelector(`[data-index="${columns - 1}"]`).getBoundingClientRect().right,
+        };
+      }, layoutGap);
     assert.equal(bands.count, 2);
     assert.ok(Math.abs(bands.gap) < 0.1);
-    assert.ok(
-      Math.abs(bands.actionFraction - 0.09) < 0.001 && Math.abs(bands.bodyFraction - 0.91) < 0.001,
-    );
+    assert.ok(Math.abs(bands.navOffset) < 0.1);
+    for (const inset of [bands.controlTopGap, bands.controlBottomGap])
+      assert.ok(Math.abs(inset - layoutGap) < 0.1);
     assert.notEqual(...bands.colors);
     assert.deepEqual(bands.borders, ['0px', '0px']);
     assert.equal(bands.slots, bands.expectedSlots);
     assert.equal(bands.actions, bands.slots);
-    assert.ok(Math.abs(bands.rightInset - 12) < 0.1, 'a full row reaches the right inset');
-    bands.insets.forEach((value) => assert.ok(Math.abs(value - 12) < 0.1, 'fixed browse inset'));
+    assert.ok(Math.abs(bands.rightInset - layoutGap) < 0.1, 'a full row reaches the right inset');
+    bands.insets.forEach((value) =>
+      assert.ok(Math.abs(value - layoutGap) < 0.1, 'fixed browse inset'),
+    );
     await thumbnailShape();
   } else if (entry.workspaceId === 'workspace3') {
     assert.equal(await page.locator('[data-workspace="workspace3"] h1').count(), 0);
@@ -281,10 +295,11 @@ const measureTitle = async (name) => {
   const entryTop = (await page.getByRole('button', { name: 'LIBRARY', exact: true }).boundingBox())
     .y;
   const coverTop = (await surface.locator('[data-thumbnail]').boundingBox()).y;
-  assert.ok(Math.abs(entryTop - coverTop) < 0.1 && Math.abs(entryTop - 12) < 0.1);
+  assert.ok(Math.abs(entryTop - coverTop) < 0.1);
   const workspace = page.locator('[data-workspace="workspace1"]');
   const frame = await workspace.boundingBox();
   assert.ok(frame);
+  assert.ok(Math.abs(entryTop - frame.y - layoutGap) < 0.1);
   assert.deepEqual(await surface.boundingBox(), frame);
   const sections = await surface.locator('[data-title-section]').evaluateAll((children) =>
     children.map((child) => ({
@@ -341,7 +356,7 @@ const measureTitle = async (name) => {
   const cover = surface.locator('[data-title-section="section1"] [data-thumbnail]');
   assert.equal(await cover.getAttribute('aria-hidden'), 'true');
   assert.equal(await surface.locator('[data-title-section="section1"] button').count(), 1);
-  await verifyTitleChildSpacing(surface);
+  await verifyTitleChildSpacing(surface, layoutGap);
   assert.equal(await workspace.locator('[data-workspace-region]').count(), 0);
   titleMeasurements.push({ name, frame, sections });
   await page.screenshot({ path: path.join(evidence, `title-${name}.png`) });
@@ -601,7 +616,7 @@ try {
       'dragging the divider changes width; collapse restores the last chosen width',
       'inactive workspaces do not intercept input',
       'workspace 1 thumbnail keeps a 2:3 box at default, minimum and maximized window sizes',
-      '9/91 adjacent colored bands, no divider, fixed 12 px browse grid spacing',
+      'sidebar and toolbar aligned with equal top, bottom and browse grid gaps',
       'caption remains visible above both panes without blocking navigation',
       'mouse, Enter and Space open the title screen with a passive inset cover in section 1',
       'real native drag, minimize, maximize/restore previous bounds and native state updates',

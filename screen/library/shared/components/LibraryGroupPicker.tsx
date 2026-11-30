@@ -19,6 +19,7 @@ export default function LibraryGroupPicker({
   part,
   empty,
   closeLabel,
+  gapPx,
 }: {
   label: string;
   groups: LibraryCollection['groups'];
@@ -26,6 +27,7 @@ export default function LibraryGroupPicker({
   part: ResolvedPart;
   empty: string;
   closeLabel: string;
+  gapPx: number;
 }) {
   const [open, setOpen] = useState(false),
     [busy, setBusy] = useState(false),
@@ -88,15 +90,15 @@ export default function LibraryGroupPicker({
             flexDirection: 'column',
             alignItems: 'stretch',
             justifyContent: 'flex-start',
-            gap: '8px',
-            padding: '16px',
+            gap: `${gapPx}px`,
+            padding: `${gapPx}px`,
             width: 'min(340px,90vw)',
             maxHeight: '80vh',
             overflowY: 'auto',
             margin: 'auto',
             '& > *': { flexShrink: 0 },
             '& > button, & > label': { minHeight: '34px', overflowWrap: 'anywhere' },
-            '& > label': { display: 'flex', alignItems: 'center', gap: '6px' },
+            '& > label': { display: 'flex', alignItems: 'center', gap: `${gapPx}px` },
           }}
         >
           <strong id={heading}>{label}</strong>

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 
-export async function verifyTitleChildSpacing(surface) {
+export async function verifyTitleChildSpacing(surface, gap) {
   const geometry = await surface.evaluate((root) => {
     const rect = (selector) => root.querySelector(selector).getBoundingClientRect().toJSON();
     return {
@@ -16,19 +16,19 @@ export async function verifyTitleChildSpacing(surface) {
     assert.ok(Math.abs(actual - expected) < 0.1, `${label}: ${actual}, expected ${expected}`);
   near((cover.height * 2) / 3, cover.width, '2:3 visible cover');
   for (const child of [cover, lower]) {
-    near(child.left - frame.left, 12, 'left outside edge');
-    near(top.right - child.right, 6, 'left half of center seam');
-    near(table.left - child.right, 12, 'child to table');
+    near(child.left - frame.left, gap, 'left outside edge');
+    near(top.right - child.right, gap / 2, 'left half of center seam');
+    near(table.left - child.right, gap, 'child to table');
   }
-  near(table.left - top.right, 6, 'right half of center seam');
-  near(cover.top - frame.top, 12, 'above cover');
-  near(top.bottom - cover.bottom, 6, 'above horizontal seam');
-  near(lower.top - top.bottom, 6, 'below horizontal seam');
-  near(lower.top - cover.bottom, 12, 'cover to lower content');
-  near(frame.bottom - lower.bottom, 12, 'below lower content');
-  near(table.top - frame.top, 12, 'above table');
-  near(frame.right - table.right, 12, 'right of table');
-  near(frame.bottom - table.bottom, 12, 'below table');
+  near(table.left - top.right, gap / 2, 'right half of center seam');
+  near(cover.top - frame.top, gap, 'above cover');
+  near(top.bottom - cover.bottom, gap / 2, 'above horizontal seam');
+  near(lower.top - top.bottom, gap / 2, 'below horizontal seam');
+  near(lower.top - cover.bottom, gap, 'cover to lower content');
+  near(frame.bottom - lower.bottom, gap, 'below lower content');
+  near(table.top - frame.top, gap, 'above table');
+  near(frame.right - table.right, gap, 'right of table');
+  near(frame.bottom - table.bottom, gap, 'below table');
   assert.ok(frame.bottom - top.bottom >= frame.height * 0.2 - 0.1);
   return geometry;
 }

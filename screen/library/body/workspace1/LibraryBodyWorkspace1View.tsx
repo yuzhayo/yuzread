@@ -143,6 +143,7 @@ function LibraryBodyWorkspace1View({
       renderButton={(label, actionId) =>
         actionId === 'group' && label ? (
           <LibraryGroupPicker
+            gapPx={titleScreen.spacingPx ?? 0}
             label={label}
             part={parts.titleButton}
             groups={browse.groups}

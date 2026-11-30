@@ -19,8 +19,8 @@ export default function LibraryBodyWorkspace3Groups({
   labels,
   parts,
   buttonWidthPx,
-}: LibraryCollectionSettingsProps<GroupLabels> & { buttonWidthPx: number }) {
-  const formGap = 6;
+  gapPx,
+}: LibraryCollectionSettingsProps<GroupLabels> & { buttonWidthPx: number; gapPx: number }) {
   const [mode, setMode] = useState<'add' | 'remove' | null>(null),
     [draft, setDraft] = useState(''),
     [error, setError] = useState(''),
@@ -48,11 +48,11 @@ export default function LibraryBodyWorkspace3Groups({
         display: 'grid',
         width: '100%',
         gridTemplateColumns: 'minmax(66px,1fr) minmax(0,3fr)',
-        gap: 8,
+        gap: gapPx,
         alignItems: 'start',
       }}
     >
-      <div style={{ display: 'grid', gap: 8, gridAutoRows: 'minmax(40px,auto)' }}>
+      <div style={{ display: 'grid', gap: gapPx, gridAutoRows: 'minmax(40px,auto)' }}>
         <LibraryButton
           part={parts.gridButton}
           label={labels.add}
@@ -76,7 +76,7 @@ export default function LibraryBodyWorkspace3Groups({
       <div style={{ minWidth: 0 }}>
         {mode === 'add' && (
           <form
-            style={{ display: 'flex', flexWrap: 'wrap', gap: formGap, marginBottom: 8 }}
+            style={{ display: 'flex', flexWrap: 'wrap', gap: gapPx, marginBottom: gapPx }}
             onSubmit={(e) => {
               e.preventDefault();
               void submit({ action: 'addGroup', name: draft });
@@ -104,10 +104,10 @@ export default function LibraryBodyWorkspace3Groups({
             <div
               style={{
                 display: 'grid',
-                width: 2 * buttonWidthPx + formGap,
+                width: 2 * buttonWidthPx + gapPx,
                 maxWidth: '100%',
                 gridTemplateColumns: 'repeat(2,minmax(0,1fr))',
-                gap: formGap,
+                gap: gapPx,
                 minHeight: 36,
               }}
             >
@@ -199,6 +199,7 @@ export const settingSection: LibrarySettingsSectionDefinition = {
         labels={labels}
         parts={host.parts}
         buttonWidthPx={buttonWidthPx}
+        gapPx={ctx.row.gapPx}
       />
     );
   },

@@ -10,7 +10,11 @@ export const child = defineChild(
   'LibraryBody',
   WorkspaceSurface,
   validateWorkspaceSurface,
-  { componentId: 'library.workspace2', configKeys: ['workspaceId'], partKeys: ['heading'] },
+  {
+    componentId: 'library.workspace2',
+    configKeys: ['workspaceId', 'insetPx'],
+    partKeys: ['heading'],
+  },
   acceptsWorkspaceSurface,
   workspaceSurfaceInput,
 );

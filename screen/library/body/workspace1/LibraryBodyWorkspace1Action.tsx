@@ -17,16 +17,17 @@ const action: LibraryBodyWorkspace1RegionDefinition = {
         sx={{
           ...configuredSx(config.parts.action),
           width: `${config.parts.action.size.width}%`,
-          height: `${config.parts.action.size.height}%`,
+          height: `calc(${config.parts.action.size.height}% + ${row.gapPx}px)`,
           flexShrink: 0,
           overflowX: 'auto',
           scrollbarWidth: 'thin',
           display: 'grid',
           gridTemplateColumns: `minmax(0,${row.titleWeight}fr) repeat(3,minmax(max-content,1fr))`,
           gap: `${row.gapPx}px`,
-          padding: `0 ${row.insetPx}px`,
-          alignItems: 'center',
-          '& > :not(dialog)': { minWidth: 0, height: `${row.heightPercent}%` },
+          // The first grid row supplies the gap below the toolbar.
+          padding: `${row.gapPx}px ${row.gapPx}px 0`,
+          alignItems: 'stretch',
+          '& > :not(dialog)': { minWidth: 0 },
           '& > button, & > label': { minWidth: `${row.minControlWidthPx}px`, paddingInline: '4px' },
         }}
       >
@@ -58,6 +59,7 @@ const action: LibraryBodyWorkspace1RegionDefinition = {
           </span>
         </Box>
         <LibraryGroupPicker
+          gapPx={row.gapPx}
           label={labels.filter}
           groups={browse.groups}
           choice={{
