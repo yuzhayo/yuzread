@@ -6,13 +6,13 @@ must not have to retell the project history to each agent.
 
 ## Workspace checkpoint
 
-- **Last documentation update:** 2026-11-30 18:51 +07:00
-- **Documented implementation HEAD:** `8ad8c3f467202632f82adc6bed7be2edfa0da87e`
-- **Commit time:** 2026-11-30T18:51:11+07:00
-- **Commit subject:** `fix: fit Library grid columns to width and let rows scroll`
+- **Last documentation update:** 2026-11-30 19:24 +07:00
+- **Documented implementation HEAD:** `ce3dc25a9413c8e54e9743e3fa364ee726695878`
+- **Commit time:** 2026-11-30T19:24:00+07:00
+- **Commit subject:** `feat: require a Library folder on first use instead of seeding demo titles`
 - **Branch/upstream:** `main` → `origin/main`
-- **Previous baseline:** `b1ecfc9` (center-cropped browse artwork)
-- **Relationship:** Dev fills each complete grid row to the right inset. Daily portable still has manual vertical sizing, contained cover artwork and discovery-order date sorting.
+- **Previous baseline:** `8ad8c3f` (width-driven browse grid)
+- **Relationship:** Development Library requires a saved folder and starts empty. Daily portable predates first-use setup, width-driven columns, cropped browse artwork and folder-date sorting.
 
 Required preflight:
 
@@ -309,6 +309,12 @@ Current unfinished work is recorded in the **Current unfinished work** section b
 - Each Library launch selects `SETTING` (`startupWorkspaceId: workspace3`) with the sidebar
   expanded at 200 px. Interactive changes are still written to Library's `library-layout.json`,
   but the shipped screen does not connect that saved snapshot to the startup layout.
+- On first use, **Choose library folder** is the only available Library action. The sidebar,
+  its caption toggle and workspace sections remain visible, grayed and inert to pointer and
+  keyboard input. Native window controls remain usable. Cancel keeps setup open; a save
+  failure displays the error and permits retry. Saving a folder unlocks the workspaces;
+  REFRESH/SCAN is still explicit. An empty or temporarily offline configured library does
+  not trigger setup again. A damaged catalog is preserved and its load error is shown.
 - `electron/library/config.json` sets the normal Electron window to 1550 × 1103 at (499, 53).
   On the captured 96-DPI monitor this yields a Windows outer frame of 1566 × 1111 at (491, 53).
   The normal window fits the matching display's work area if the captured placement no longer fits.
@@ -395,15 +401,17 @@ Current unfinished work is recorded in the **Current unfinished work** section b
   the intersecting rows plus one browse buffer row on either side. The preview receives
   the filtered title count, selection index and scroll offset. It uses the same row calculation
   to show the same partial row and selection without a title list or artwork requests.
-  Pre-scan demo records follow the same window instead of a one-page slice.
 - Below GRID THUMBNAIL, the initially collapsed PATH and GROUP cards share the scrollable settings
   area. PATH chooses a directory through the Windows picker. GROUP adds named rows and toggles
   row trash buttons. Save and Cancel are 88 px each (`options.buttonWidthPx` on the groups section) and wrap as a pair
   below the input when narrow. Deleting a group removes only its memberships and definition.
 - `electron/library/LibraryCollectionState.cts` owns `library-collection.json` in Library userData.
   The first successful scan writes a verified byte-for-byte `library-collection.v1-<revision>.json`
-  backup before migration to v2. Pre-scan IDs and memberships remain unbound and are never
-  assigned by grid slot. Matched titles retain IDs, groups and their first known folder creation
+  backup before migration to v2. A fresh profile has zero titles; no collection file is
+  written until a folder is saved. On load, unused legacy seed rows (only a generated v4
+  UUID, ordinal and empty memberships) are omitted and dropped on the next normal save.
+  Named, grouped, extended and folder-bound records are preserved; old memberships are
+  never assigned by grid slot. Matched titles retain IDs, groups and their first known folder creation
   time across scans. Older v2 bindings can supply that time on load without a scan or a disk
   rewrite. `addedUtcNs` carries exact Unix nanoseconds as an optional signed decimal string;
   folder identities stay native. Adding a chapter does not change a title's date.
@@ -444,8 +452,7 @@ Current unfinished work is recorded in the **Current unfinished work** section b
   determines which rows are visible. Auto Fill captures cover width once, disables manual
   stepping, and chooses the nearest column count on width changes. Switching it off restores
   the manual count. These choices last for the current Library session.
-- A fresh profile seeds 494 demo records (`demoTitleCount`), independently of grid geometry.
-  Earlier portable evidence for the previous two-axis layout:
+- Earlier portable evidence for the previous two-axis layout:
   `.runtime/grid-preview-1795942688345-portable/`. Seven persistent files matched before and
   after rebuilding and QA: `.runtime/library-thumbnail-grid-20261129-155024/`.
 - Scans qualify immediate child folders by a ZIP-based CBZ with a supported image entry.
@@ -716,6 +723,8 @@ C:\Apps\yuzread\
 │   │   ├── appearance.json                App-owned appearance role declarations, independent of installed workspaces.
 │   │   ├── shared/components/
 │   │   │   ├── LibraryButton.tsx          Configured Library text button with optional pressed state.
+│   │   │   ├── LibraryChooseFolderButton.tsx Shared native folder choice, pending state and retry for setup and Settings.
+│   │   │   ├── LibraryFolderLock.tsx      Dim and disable a Library surface until its collection has a saved folder.
 │   │   │   ├── LibrarySidebarBadge.tsx    Load the three local transparent badges for sidebar and preview.
 │   │   │   ├── LibraryAppearanceSheet.tsx Bind Library-only visual properties to actual elements and previews.
 │   │   │   ├── LibraryAppearancePreview.tsx Passive sample of the selected part and interaction state.
@@ -729,6 +738,7 @@ C:\Apps\yuzread\
 │   │   ├── body\
 │   │   │   ├── LibraryBody.tsx            Workspace parent: discovery, subscriptions and relay.
 │   │   │   ├── LibraryBodyContract.ts     Workspace identity/layout ports and local region contract.
+│   │   │   ├── LibraryBodyFolderSetup.tsx Required folder prompt and collection-load error surface.
 │   │   │   ├── LibraryBodyWorkspace1.tsx  Local parent: connect the view and browse bands.
 │   │   │   ├── LibraryBodyWorkspace2.tsx  Independently registered empty Workspace 2.
 │   │   │   ├── LibraryBodyWorkspace3.tsx  Discover, place and connect configured Settings sections.

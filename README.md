@@ -737,3 +737,13 @@ Workspaces contain only their labels; catalog behavior remains unimplemented.
 **Why:** Fitting a fixed number of rows vertically limited cover width and left a large empty strip on wide windows.
 
 **Result:** The focused dev UI check measured full-width rows and preview agreement at 1800 × 500. Increasing height to 1050 showed more covers without changing their width. `check:code`, both dev builds and 28 focused grid, layout and collection checks passed. Portable was not rebuilt.
+
+## 2026-11-30 19:24 +07:00 - Require a Library folder on first use
+
+**Summary:** A new Library starts empty and asks for the folder containing the user's manga title folders. It no longer generates demo titles.
+
+**Done:** The sidebar and workspace sections are grayed and unavailable until the native picker selection is saved. Setup and Settings → Path share the same picker button. Cancel and save errors leave setup available for retry; window controls stay usable.
+
+**Why:** Placeholder titles made an unconfigured Library look populated and left unused records in saved catalogs. Existing untouched seed records are omitted on load and removed by the next normal save; named, grouped and folder-bound records are preserved.
+
+**Result:** Checked the fresh dev UI, native picker cancel and confirm, failed-save retry, restart, an empty scan and a saved offline folder. The configured Library also loaded without the Settings workspace. `check:code`, both dev builds and 24 collection/layout tests passed. Portable was not rebuilt.
