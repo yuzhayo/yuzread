@@ -817,3 +817,13 @@ Workspaces contain only their labels; catalog behavior remains unimplemented.
 **Why:** The previous setting had width and height reversed.
 
 **Result:** All three measured 67 × 45 device pixels in the relaunched dev Library. `check:code` passed.
+
+## 2026-11-30 22:12 +07:00 - Keep Settings labels in place on hover
+
+**Summary:** Hovering a Library Settings header highlights it without moving its label or changing the row height.
+
+**Done:** Interaction styles now apply only the properties declared for that state. Added a hover regression check for PATH.
+
+**Why:** A background-only hover was reapplying percentage padding over the card’s fixed 8 px inset.
+
+**Result:** Verified all six headers at 1550 px and 960 px window widths, including hover feedback, the fixed inset and keyboard focus on PATH. The dev Library reopened on Settings; `check:code` passed.

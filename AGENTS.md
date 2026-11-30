@@ -6,12 +6,12 @@ must not have to retell the project history to each agent.
 
 ## Workspace checkpoint
 
-- **Last documentation update:** 2026-11-30 22:05 +07:00
-- **Documented implementation HEAD:** `c913759ccc4a46c22a20c221d042c175409130f7`
-- **Commit time:** 2026-11-30T22:04:52+07:00
-- **Commit subject:** `fix: make Library caption buttons 1.5 times as wide as tall`
+- **Last documentation update:** 2026-11-30 22:12 +07:00
+- **Documented implementation HEAD:** `15ab2cdf4a258759ae22fdf9d829ee31281981f2`
+- **Commit time:** 2026-11-30T22:12:18+07:00
+- **Commit subject:** `fix: keep Settings labels aligned when interaction colors change`
 - **Branch/upstream:** `main` → `origin/main`
-- **Previous baseline:** `7b2d2ff` (caption button aspect-ratio support)
+- **Previous baseline:** `c913759` (Library caption buttons 1.5 times as wide as tall)
 - **Relationship:** Dev Library has the fixed window bar and shared 8 px layout gap. The daily portable and ZIP built from `ad197da` still have the hover-only bar and previous spacing.
 
 Required preflight:
@@ -381,7 +381,9 @@ Current unfinished work is recorded in the **Current unfinished work** section b
   Its defaults come from app-level presets and window settings; removing the Settings workspace does not
   prevent Library startup or application of saved overrides. Reader and Downloader receive no appearance
   snapshot and reject appearance writes.
-- Dev Library Settings card headers and bodies use the configured pixel inset. The previous
+- Dev Library Settings card headers and bodies use the configured pixel inset. Hover changes
+  the header fill and keyboard focus shows an outline; neither shifts the label. Interaction
+  styles apply only the properties declared for that state. The previous
   percentage-based header is recorded in `.runtime/library-setting-header-20261129-131116/`.
 - In the older 1350 × 1103 portable workspace, verification measured 20.25 px on each side and
   a 132.36 px top offset, unchanged when the card expanded. Each sidebar row was 43.23 px
