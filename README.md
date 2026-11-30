@@ -837,3 +837,13 @@ Workspaces contain only their labels; catalog behavior remains unimplemented.
 **Why:** Fitting the whole image left inner bars on covers with different proportions.
 
 **Result:** Verified identical artwork fit and position for FlashLight in both dev views. `check:code` and the screen build passed.
+
+## 2026-11-30 22:45 +07:00 - Move the Library Colors picker
+
+**Summary:** Clicking a swatch in Settings → Colors opens a picker that can be dragged by its header.
+
+**Done:** The picker stays inside the Library window as it moves or resizes. Color changes preview immediately; Done stages them, Cancel or Escape discards the current picker edit, and Save applies the staged colors.
+
+**Why:** The picker can be moved away from the part of the preview the operator is comparing.
+
+**Result:** Verified mouse and keyboard movement, color-field dragging, hue and hex editing, resize bounds, focus return, opacity preservation and Save using an isolated dev profile. `check:code` and the screen build passed. The normal dev Library reopened on Colors.

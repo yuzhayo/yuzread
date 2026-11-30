@@ -6,12 +6,12 @@ must not have to retell the project history to each agent.
 
 ## Workspace checkpoint
 
-- **Last documentation update:** 2026-11-30 22:23 +07:00
-- **Documented implementation HEAD:** `f9a767d7e308bda9c0979d68a447076163addb91`
-- **Commit time:** 2026-11-30T22:22:49+07:00
-- **Commit subject:** `fix: fill the title thumbnail with the same crop as Library browse`
+- **Last documentation update:** 2026-11-30 22:45 +07:00
+- **Documented implementation HEAD:** `70ce47d8c65934257f02271b9df6cfae3e9f374c`
+- **Commit time:** 2026-11-30T22:45:20+07:00
+- **Commit subject:** `feat: make the Library Colors picker draggable`
 - **Branch/upstream:** `main` → `origin/main`
-- **Previous baseline:** `15ab2cd` (stable Settings header alignment)
+- **Previous baseline:** `f9a767d` (matching title and grid cover fit)
 - **Relationship:** Dev Library has the fixed window bar and shared 8 px layout gap. The daily portable and ZIP built from `ad197da` still have the hover-only bar and previous spacing.
 
 Required preflight:
@@ -356,8 +356,11 @@ Current unfinished work is recorded in the **Current unfinished work** section b
 - FONT SIZE and COLORS follow GROUP; all six cards start collapsed. `screen/library/appearance.json`
   declares 24 text sizes and 132 color settings, including interaction states. A focused row previews
   that part at actual size, beside the list or below it at narrow widths. FONT SIZE steps apply
-  immediately. COLORS edits stay staged: the row and preview update, **Unsaved changes** appears,
-  and **Save** applies every pending color in one validated batch. **Use default** stages clearing
+  immediately. In COLORS, a swatch opens a color picker beside it. Drag the header, or focus
+  it and use arrow keys, to move it within the Library window. The color field, hue slider
+  and hex input preview changes; the system picker is also available. **Done** stages the RGB
+  value with its existing opacity; **Cancel** or Escape restores the previous draft. **Save**
+  applies every staged color in one validated batch. **Use default** stages clearing
   only the selected color override until that Save. Collapsing a card hides its body without
   discarding staged edits. RGB and opacity edits preserve one another. The opaque native window
   background does not have an opacity slider. Raster artwork and OS dialogs keep their colors.
@@ -766,6 +769,7 @@ C:\Apps\yuzread\
 │   │   │   └── workspace3\
 │   │   │       ├── LibraryBodyWorkspace3Sections.ts Validate and bind parent-local registrations in declaration order.
 │   │   │       ├── LibraryBodyWorkspace3Appearance.tsx FONT SIZE and COLORS controls, current row, staged color Save and reset.
+│   │   │       ├── LibraryBodyWorkspace3AppearanceColorPicker.tsx Movable Colors dialog with color field, hue, hex and keyboard controls.
 │   │   │       ├── LibraryBodyWorkspace3GridThumbnail.tsx Grid controls and live preview.
 │   │   │       ├── LibraryBodyWorkspace3Palette.tsx AUTO PALETTE swatches, Generate and Save theme.
 │   │   │       ├── LibraryBodyWorkspace3PaletteGenerate.ts Chosen colors to all 132 tones with contrast gates.
