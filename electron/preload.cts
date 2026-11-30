@@ -51,6 +51,8 @@ const preloadHistory = (v: unknown): v is import('../ShellHost.js').HistoryResul
     v.ok === true &&
     preloadCount(v.revision) &&
     (v.notice === undefined || typeof v.notice === 'string') &&
+    (v.noticeTitleId === undefined ||
+      (typeof v.noticeTitleId === 'string' && typeof v.notice === 'string')) &&
     Array.isArray(v.titles) &&
     v.titles.every(
       (t: unknown) =>

@@ -3,6 +3,8 @@ import { finite, isObject } from '@logic/VisualConfig.ts';
 import { useSyncExternalStore, useLayoutEffect } from 'react';
 import { hasCollectionPorts, hasOpenChapterPort } from '@logic/LibraryCollectionPorts.ts';
 import type { LibraryCollectionPorts } from '@logic/LibraryCollectionPorts.ts';
+import { hasHistoryPorts } from '@logic/HistoryPorts.ts';
+import type { HistoryPorts } from '@logic/HistoryPorts.ts';
 import type { ComponentType } from 'react';
 import { isTitleScreenConfig, titlePlaceholder } from '@ui/screen/TitleScreen.tsx';
 import type { ResolvedConfig } from '@logic/ConfigValidation.ts';
@@ -119,10 +121,12 @@ export default function LibraryBodyWorkspace1({
   WorkspaceFrameInput &
     GridOwnerInput &
     LibraryCollectionPorts &
+    HistoryPorts &
     Pick<LibraryBodyPorts, 'openChapter'> & { publishPreview: GridPorts['gridPreview']['publish'] }
 >) {
   const { probe, grid } = useThumbnailGrid(config, input);
   const result = useSyncExternalStore(input.collection.subscribe, input.collection.getSnapshot);
+  const history = useSyncExternalStore(input.history.subscribe, input.history.getSnapshot);
   const browse = useWorkspaceBrowse(
     result,
     titlePlaceholder(config.titleScreen),
@@ -153,7 +157,10 @@ export default function LibraryBodyWorkspace1({
         {(navigation) =>
           View && (
             <View
+              key={navigation.screen?.titleId}
               navigation={navigation}
+              history={history}
+              changeHistory={input.changeHistory.request}
               titles={result?.ok ? result.collection.titles : []}
               labels={config.browseLabels}
               browse={browse}
@@ -187,16 +194,20 @@ export const child = defineChild(
   ): value is WorkspaceFramePorts &
     GridPorts &
     LibraryCollectionPorts &
+    HistoryPorts &
     Pick<LibraryBodyPorts, 'openChapter'> =>
     acceptsWorkspaceFrame(value) &&
     hasGridPorts(value) &&
     hasCollectionPorts(value) &&
+    hasHistoryPorts(value) &&
     hasOpenChapterPort(value),
   (ports, report) => ({
     ...workspaceFrameInput(ports, report),
     gridState: ports.gridState,
     registerGridCommand: ports.gridCommand.register,
     collection: ports.collection,
+    history: ports.history,
+    changeHistory: ports.changeHistory,
     changeCollection: ports.changeCollection,
     readTitle: ports.readTitle,
     openChapter: ports.openChapter,

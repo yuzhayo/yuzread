@@ -553,6 +553,17 @@ async function start() {
     host.reader.onScrollAnywhereWheel(ports.scrollAnywhereWheel.publish),
     diagnostics.subscribe(() => ports.issues.publish(diagnostics.getSnapshot())),
   ];
+  // Both the title screen and the History shelf consume the same live Library snapshot.
+  if (bootstrap.application.id === 'library') {
+    const readHistory = () => {
+      void ports.changeHistory
+        .request({ action: 'read' })
+        .catch(() => publishHistory({ ok: false, error: 'Could not read Library History.' }));
+    };
+    readHistory();
+    window.addEventListener('focus', readHistory);
+    cleanup.push(() => window.removeEventListener('focus', readHistory));
+  }
   const nativeBinding = parentBinding(ports);
   const input: ScreenInput = {
     ...nativeBinding,

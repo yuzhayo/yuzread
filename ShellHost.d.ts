@@ -42,7 +42,8 @@ export interface HistoryTitle {
   pinned: boolean;
 }
 export type HistoryResult =
-  { ok: true; revision: number; titles: HistoryTitle[]; notice?: string } | Failure;
+  | { ok: true; revision: number; titles: HistoryTitle[]; notice?: string; noticeTitleId?: string }
+  | Failure;
 // Scroll Anywhere is session-only: it is never written to preferences.
 export type ReaderScrollAnywhereReason = 'active' | 'off' | 'minimized' | 'not-ready' | 'failed';
 export interface ReaderScrollAnywhereState {

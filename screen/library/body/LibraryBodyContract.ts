@@ -9,6 +9,8 @@ import type {
   LibraryAppearanceData,
   LibraryAppearanceChange,
   Result,
+  HistoryCommand,
+  HistoryResult,
 } from '../../../ShellHost.js';
 import type { TitleScreenConfig } from '@ui/screen/TitleScreen.tsx';
 import type { WorkspaceScreenNavigation } from '@ui/WorkspaceFrame.tsx';
@@ -137,6 +139,8 @@ export interface LibraryBodyWorkspace1Screen {
 }
 export interface LibraryBodyWorkspace1ViewProps {
   openChapter(request: LibraryChapterOpen): Promise<Result>;
+  history: HistoryResult;
+  changeHistory(command: HistoryCommand): Promise<Result>;
   navigation: WorkspaceScreenNavigation<LibraryBodyWorkspace1Screen>;
   titles: readonly LibraryTitleRecord[];
   browse: LibraryBrowse;
