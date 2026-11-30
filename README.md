@@ -847,3 +847,13 @@ Workspaces contain only their labels; catalog behavior remains unimplemented.
 **Why:** The picker can be moved away from the part of the preview the operator is comparing.
 
 **Result:** Verified mouse and keyboard movement, color-field dragging, hue and hex editing, resize bounds, focus return, opacity preservation and Save using an isolated dev profile. `check:code` and the screen build passed. The normal dev Library reopened on Colors.
+
+## 2026-11-30 23:12 +07:00 - Restore the original picker in the draggable Colors screen
+
+**Summary:** Clicking a Colors swatch directly opens the original browser palette again.
+
+**Done:** Removed the custom color field, hue and hex controls. The appearance section supplies its `input[type=color]`; the surrounding screen handles placement and opens the palette after a drop.
+
+**Why:** The requested change was to move the existing picker, not to replace color selection.
+
+**Result:** A real mouse drag moved the screen 56 px left and 32 px up. The original 234 × 252 px palette reopened at exactly that offset. Verified that Cancel preserves the prior draft, opacity survives color changes and only Save writes the change. `check:code` and the dev screen build passed.
