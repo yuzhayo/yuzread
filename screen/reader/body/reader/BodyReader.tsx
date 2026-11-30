@@ -989,6 +989,11 @@ export default function BodyReader({ config, input }: ChildProps<ReaderConfig, B
   const zoomValue = useRef(1),
     cancelZoom = useRef<(() => void) | null>(null);
   const surface = useRef<ReturnType<typeof attachReaderPixi> | null>(null);
+  const [rendererGeneration, setRendererGeneration] = useState(0);
+  const rendererReady = useRef<Promise<void> | null>(null);
+  const rendererRebuilding = useRef<Promise<ReturnType<typeof attachReaderPixi> | null> | null>(
+    null,
+  );
   const checkpoint = useMemo(
     () =>
       createReadingCheckpoint(input.saveHistoryPosition, (message) => {
@@ -1086,6 +1091,51 @@ export default function BodyReader({ config, input }: ChildProps<ReaderConfig, B
       .then(() => {})
       .catch(() => {});
   };
+  // A retired renderer must not break the next open. Rebuild it once, then resume.
+  const ensureLiveSurface = async (): Promise<ReturnType<typeof attachReaderPixi> | null> => {
+    const existing = surface.current;
+    if (existing && !existing.isClosed()) {
+      await rendererReady.current?.catch(() => {});
+      return surface.current && !surface.current.isClosed() ? surface.current : null;
+    }
+    if (rendererRebuilding.current) return rendererRebuilding.current;
+    const previousReady = rendererReady.current;
+    rendererRebuilding.current = (async () => {
+      setRendererGeneration((value) => value + 1);
+      for (let frame = 0; frame < 180; frame += 1) {
+        await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+        if (
+          rendererReady.current !== previousReady &&
+          surface.current &&
+          !surface.current.isClosed()
+        ) {
+          await rendererReady.current?.catch(() => {});
+          return externalSurfaceReady.current ? surface.current : null;
+        }
+      }
+      return null;
+    })().finally(() => {
+      rendererRebuilding.current = null;
+    });
+    return rendererRebuilding.current;
+  };
+  const preparePageWithRecovery = async (
+    response: ReaderPreparedPage,
+    priority: ReaderWorkPriority,
+    warm?: { top: number; height: number },
+  ): Promise<void> => {
+    let active = await ensureLiveSurface();
+    if (!active) throw new Error('GPU renderer is not mounted');
+    try {
+      await active.preparePage(response, priority, warm);
+    } catch (error) {
+      if (!(error instanceof ReaderSurfaceError && /renderer closed/i.test(error.message)))
+        throw error;
+      active = await ensureLiveSurface();
+      if (!active) throw error;
+      await active.preparePage(response, priority, warm);
+    }
+  };
   const prepare = async (
     chapter: ReaderChapter,
     page: PageMetadata,
@@ -1134,7 +1184,6 @@ export default function BodyReader({ config, input }: ChildProps<ReaderConfig, B
     const imageStart = monitor ? performance.now() : 0;
     try {
       if (gpu) {
-        if (!surface.current) throw new Error('GPU renderer is not mounted');
         const scale = zoomValue.current / chapter.geometry.ratio;
         const offset =
           chapter.pages
@@ -1163,7 +1212,7 @@ export default function BodyReader({ config, input }: ChildProps<ReaderConfig, B
                 ),
               }
             : undefined);
-        await surface.current.preparePage(response, priority, warm);
+        await preparePageWithRecovery(response, priority, warm);
       } else await image.decode();
     } catch (error) {
       image.removeAttribute('src');
@@ -2481,7 +2530,7 @@ export default function BodyReader({ config, input }: ChildProps<ReaderConfig, B
       });
       surface.current = renderer;
       externalSurfaceReady.current = false;
-      void renderer
+      const ready = renderer
         .ready()
         .then(() => {
           if (surface.current !== renderer) return;
@@ -2489,9 +2538,13 @@ export default function BodyReader({ config, input }: ChildProps<ReaderConfig, B
           pumpExternalOpens();
         })
         .catch(() => {});
+      rendererReady.current = ready;
       return () => {
         externalSurfaceReady.current = false;
-        if (surface.current === renderer) surface.current = null;
+        if (surface.current === renderer) {
+          surface.current = null;
+          rendererReady.current = null;
+        }
         void renderer.close();
       };
     } catch (error) {
@@ -2509,6 +2562,7 @@ export default function BodyReader({ config, input }: ChildProps<ReaderConfig, B
     configuredSmoothDuration,
     configuredMomentumDuration,
     input.reserveRender,
+    rendererGeneration,
   ]);
 
   // STATE AND COORDINATION — apply accepted values live, then persist their overrides.
