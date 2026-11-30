@@ -77,7 +77,12 @@ test('extreme and extra swatches still produce readable deterministic roles', ()
       swatch,
     );
   }
-  assert.deepEqual(generateLibraryPalette([...swatches, '#123456', '#abcdef'], roles).errors, []);
+  const fourthTint = generateLibraryPalette([...swatches, '#0000ff'], roles, 3);
+  const otherTint = generateLibraryPalette([...swatches, '#ff0000'], roles, 3);
+  assert.deepEqual(fourthTint.errors, []);
+  assert.deepEqual(otherTint.errors, []);
+  assert.notEqual(fourthTint.values['window.fill'], otherTint.values['window.fill']);
+  assert.equal(fourthTint.values['nav.activeFill'], swatches[0]);
 });
 
 test('invalid swatches are rejected without partial values', () => {
@@ -85,5 +90,29 @@ test('invalid swatches are rejected without partial values', () => {
     const result = generateLibraryPalette(input, roles);
     assert.ok(result.errors.length > 0, JSON.stringify(input));
     assert.deepEqual(result.values, {});
+  }
+});
+
+test('successive variations visibly change the preview with unchanged swatches', () => {
+  for (const palette of [swatches, ['#6d22c9'], ['#000000'], ['#ffffff'], ['#ffff00']]) {
+    let previous;
+    const previews = new Set();
+    for (let variation = 0; variation < 16; variation++) {
+      const { values, errors } = generateLibraryPalette(palette, roles, variation);
+      assert.deepEqual(errors, [], `variation ${variation} of ${palette}`);
+      assert.equal(Object.keys(values).length, colorIds.length);
+      assert.equal(values['nav.activeFill'], palette[0]);
+      assert.ok(contrastRatio(values['chapterRow.text'], values['chapterRow.fill']) >= 4.5);
+      assert.ok(contrastRatio(values['browseCover.ring'], values['browseBody.fill']) >= 3);
+      if (previous) {
+        assert.ok(
+          contrastRatio(values['browseBody.fill'], previous['browseBody.fill']) >= 2,
+          'consecutive previews must visibly differ on the main browse surface',
+        );
+      }
+      previews.add(JSON.stringify(values));
+      previous = values;
+    }
+    assert.equal(previews.size, 16, 'Generate must not just toggle between two themes');
   }
 });

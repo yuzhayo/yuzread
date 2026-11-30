@@ -72,7 +72,9 @@ export default function LibraryBodyWorkspace3Palette({
 }) {
   const [swatches, setSwatches] = useState<string[]>([]),
     [pendingColor, setPendingColor] = useState('#22c7b8'),
-    [generated, setGenerated] = useState<LibraryPaletteGeneration | null>(null),
+    [generated, setGenerated] = useState<(LibraryPaletteGeneration & { variation: number }) | null>(
+      null,
+    ),
     [message, setMessage] = useState(''),
     [error, setError] = useState(''),
     [busy, setBusy] = useState(false);
@@ -89,10 +91,11 @@ export default function LibraryBodyWorkspace3Palette({
     replaceSwatches(swatches.map((swatch, i) => (i === index ? color.toLowerCase() : swatch)));
   const remove = (index: number) => replaceSwatches(swatches.filter((_, i) => i !== index));
   const generate = () => {
-    const result = generateLibraryPalette(swatches, data.roles);
-    setGenerated(result);
+    const variation = generated ? generated.variation + 1 : 0;
+    const result = generateLibraryPalette(swatches, data.roles, variation);
+    setGenerated({ ...result, variation });
     setError('');
-    setMessage(result.errors.length ? '' : labels.ready);
+    setMessage(result.errors.length ? '' : `${labels.ready} · ${variation + 1}`);
   };
   const save = async () => {
     if (busy || blocked || !generated || generated.errors.length) return;

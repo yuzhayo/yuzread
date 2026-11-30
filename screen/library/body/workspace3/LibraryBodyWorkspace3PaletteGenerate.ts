@@ -414,9 +414,12 @@ const contrastChecks: readonly [string, string, number][] = [
 export function generateLibraryPalette(
   swatches: readonly string[],
   roles: readonly LibraryAppearanceRole[],
+  variation = 0,
 ): LibraryPaletteGeneration {
   if (!swatches.length) return { values: {}, errors: ['Add at least one color'] };
   if (!roles.length) return { values: {}, errors: ['Library appearance is unavailable'] };
+  if (!Number.isSafeInteger(variation) || variation < 0)
+    return { values: {}, errors: ['Invalid palette variation'] };
   const parsed: Rgb[] = [];
   for (const swatch of swatches) {
     if (!/^#[\da-f]{6}$/i.test(swatch)) return { values: {}, errors: ['Colors must use #rrggbb'] };
@@ -428,18 +431,25 @@ export function generateLibraryPalette(
   if (!primary) return { values: {}, errors: ['Add at least one color'] };
   const secondary = parsed[1] ?? primary,
     tertiary = parsed[2] ?? secondary,
-    primaryHsl = rgbToHsl(primary),
-    surfaceSaturation = Math.min(0.22, Math.max(0.05, primaryHsl.s * 0.32)),
+    primaryHsl = rgbToHsl(primary);
+
+  // Alternate light and dark surfaces; the golden-ratio step spreads tint strengths
+  // across each range without keeping a history of previously generated palettes.
+  const dark = variation % 2 === 1,
+    strength = (variation * ((Math.sqrt(5) - 1) / 2)) % 1,
+    tint = rgbToHsl(parsed[variation % parsed.length] ?? primary),
+    surfaceSaturation = Math.min(0.22, Math.max(0.05, tint.s * 0.32)) + tint.s * 0.28 * strength,
     surface = (lightness: number, saturation = surfaceSaturation) =>
-      toHex(hslToRgb({ h: primaryHsl.h, s: saturation, l: lightness }));
-  const surfaceBase = surface(0.965),
-    surfaceSunken = surface(0.91),
-    surfaceRaised = surface(0.99),
-    surfaceSoft = surface(0.86),
+      toHex(hslToRgb({ h: tint.h, s: saturation, l: lightness })),
+    baseLightness = dark ? 0.11 + strength * 0.1 : 0.965 - strength * 0.11;
+  const surfaceBase = surface(baseLightness),
+    surfaceSunken = surface(baseLightness - 0.055),
+    surfaceRaised = surface(baseLightness + (dark ? 0.055 : 0.025)),
+    surfaceSoft = surface(baseLightness + (dark ? 0.085 : -0.105)),
     accent = toHex(primary),
     accentSaturation = Math.max(0.3, Math.min(0.8, primaryHsl.s * 0.6)),
-    accentTint = toHex(hslToRgb({ h: primaryHsl.h, s: accentSaturation, l: 0.92 })),
-    accentSoft = toHex(hslToRgb({ h: primaryHsl.h, s: accentSaturation, l: 0.84 })),
+    accentTint = toHex(hslToRgb({ h: primaryHsl.h, s: accentSaturation, l: dark ? 0.2 : 0.92 })),
+    accentSoft = toHex(hslToRgb({ h: primaryHsl.h, s: accentSaturation, l: dark ? 0.27 : 0.84 })),
     border =
       ensureContrast(
         surface(0.62, Math.min(0.3, surfaceSaturation + 0.06)),
@@ -448,19 +458,19 @@ export function generateLibraryPalette(
       ) ?? surface(0.5),
     textPrimary =
       ensureContrast(
-        surface(0.14, Math.max(0.25, primaryHsl.s * 0.5)),
+        surface(dark ? 0.93 : 0.14, Math.max(0.25, tint.s * 0.5)),
         [surfaceBase, surfaceSunken, surfaceRaised, surfaceSoft, accentTint, accentSoft],
         4.5,
       ) ?? surface(0.1),
     textMuted =
       ensureContrast(
-        surface(0.34, Math.max(0.18, primaryHsl.s * 0.35)),
+        surface(dark ? 0.75 : 0.34, Math.max(0.18, tint.s * 0.35)),
         [surfaceBase, surfaceSunken, surfaceRaised, surfaceSoft],
         4.5,
       ) ?? textPrimary,
     textDisabled =
       ensureContrast(
-        surface(0.46, Math.max(0.12, primaryHsl.s * 0.25)),
+        surface(dark ? 0.65 : 0.46, Math.max(0.12, tint.s * 0.25)),
         [surfaceBase, surfaceSunken, surfaceRaised, surfaceSoft],
         4.5,
       ) ?? textMuted,

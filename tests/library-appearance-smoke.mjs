@@ -306,8 +306,13 @@ try {
   assert.equal(await palette.locator('[data-palette-swatch]').count(), 2);
   assert.equal(await saveTheme.isDisabled(), true);
   await generateTheme.click();
-  await palette.getByText('Preview ready').waitFor();
+  await palette.getByText(`${paletteLabels.ready} · 1`, { exact: true }).waitFor();
+  const firstPreview = await readVars('[data-palette-preview]');
+  await generateTheme.click();
+  await palette.getByText(`${paletteLabels.ready} · 2`, { exact: true }).waitFor();
   const staged = await readVars('[data-palette-preview]');
+  assert.notEqual(staged['browseBody.fill'], firstPreview['browseBody.fill']);
+  assert.equal(staged['nav.activeFill'], firstPreview['nav.activeFill']);
   await chooseColor.fill('#22c6c9');
   assert.equal(await saveTheme.isDisabled(), false);
   assert.deepEqual(
@@ -327,7 +332,7 @@ try {
   await saveTheme.click();
   await palette.getByText('Theme saved').waitFor();
   const applied = await readVars('#root');
-  assert.deepEqual(applied, staged, 'Save theme applies every generated color');
+  assert.deepEqual(applied, staged, 'Save theme applies exactly the latest preview');
   await css('#root', '--yr-sidebar-fill', staged['sidebar.fill']);
   await page.waitForFunction(
     ([expected]) =>
