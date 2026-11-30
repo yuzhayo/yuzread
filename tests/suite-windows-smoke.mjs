@@ -22,7 +22,11 @@ const running = new Map();
 const records = [];
 const errors = [];
 const hoverCaption = async (application, page, role, inside) => {
-  const fraction = inside ? (role === 'library' ? 0.005 : 0.02) : 0.5;
+  if (role === 'library') {
+    await page.locator(inside ? '#libraryWindowsBar' : '#libraryBody').hover();
+    return;
+  }
+  const fraction = inside ? 0.02 : 0.5;
   await application.evaluate(({ BrowserWindow, screen }, fraction) => {
     const window = BrowserWindow.getAllWindows()[0];
     screen.getCursorScreenPoint = () => {
@@ -141,7 +145,7 @@ try {
       }
       assert.equal(
         await page.getByRole('button', { name: 'Close window', exact: true }).count(),
-        0,
+        role === 'library' ? 1 : 0,
       );
       assert.equal(
         await page
@@ -153,7 +157,7 @@ try {
         await page
           .locator(`#${role}WindowsBar`)
           .evaluate((element) => getComputedStyle(element).backgroundColor),
-        'rgba(0, 0, 0, 0)',
+        role === 'library' ? 'rgb(54, 26, 38)' : 'rgba(0, 0, 0, 0)',
       );
       await page.screenshot({ path: path.join(evidence, `${role}.png`) });
       await hoverCaption(application, page, role, true);
@@ -164,13 +168,13 @@ try {
       assert.deepEqual(
         await workspace.boundingBox(),
         idleBounds,
-        'hover must not reserve a title-bar gutter',
+        'pointer movement must not change the workspace bounds',
       );
       await page.screenshot({ path: path.join(evidence, `${role}-hover.png`) });
       await hoverCaption(application, page, role, false);
       assert.equal(
         await page.getByRole('button', { name: 'Close window', exact: true }).count(),
-        0,
+        role === 'library' ? 1 : 0,
       );
       await hoverCaption(application, page, role, true);
       await page.getByRole('button', { name: 'Minimize window', exact: true }).click();
@@ -268,7 +272,7 @@ try {
       'role-local screen discovery and no Reader service in sibling apps',
       'sandboxed isolated windows with distinct native icons',
       'configured maroon Library dashboard/navy Downloader with matching native backgrounds',
-      'hover-only caption controls, no visible titles and no workspace movement/gutter',
+      'fixed Library caption and hover-only Downloader caption without workspace movement',
       'Library maximize/restore, Downloader default size, native drag regions, minimize/Close and minimum-size layout',
       'closing Library leaves Reader and Downloader alive',
     ],

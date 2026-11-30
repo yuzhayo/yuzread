@@ -67,45 +67,21 @@ const launch = () =>
     timeout: 20000,
   });
 
-const hoverHeader = async (inside, fractionY = inside ? 0.005 : 0.5) => {
-  await application.evaluate(
-    ({ BrowserWindow, screen }, y) =>
-      new Promise((sampled, reject) => {
-        const deadline = setTimeout(
-          () => reject(new Error('Native caption sampler did not read the pointer')),
-          10000,
-        );
-        screen.getCursorScreenPoint = () => {
-          const bounds = BrowserWindow.getAllWindows()[0].getContentBounds();
-          clearTimeout(deadline);
-          sampled();
-          return {
-            x: bounds.x + bounds.width / 2,
-            y: bounds.y + bounds.height * y,
-          };
-        };
-      }),
-    fractionY,
-  );
-  await page.waitForFunction(
-    (expected) =>
-      window.shellDev.snapshot().hoveredSections.includes('libraryWindowsBar') === expected,
-    inside,
-  );
-};
 const geometry = async (mode, width) => {
   const expected = mode === 'collapsed' ? rail : width;
   await page.waitForFunction(
     (expected) => {
       const sidebar = document.getElementById('librarySidebar').getBoundingClientRect();
       const body = document.getElementById('libraryBody').getBoundingClientRect();
+      const caption = document.getElementById('libraryWindowsBar').getBoundingClientRect();
       return (
         Math.abs(sidebar.x) < 0.6 &&
         Math.abs(sidebar.width - expected.width) < 0.6 &&
         Math.abs(body.x - expected.width) < 0.6 &&
         Math.abs(body.width - (innerWidth - expected.width)) < 0.6 &&
-        Math.abs(sidebar.y) < 0.6 &&
-        Math.abs(sidebar.height - innerHeight) < 0.6 &&
+        caption.height > 0 &&
+        Math.abs(sidebar.y - caption.bottom) < 0.6 &&
+        Math.abs(sidebar.bottom - innerHeight) < 0.6 &&
         Math.abs(body.y - sidebar.y) < 0.6 &&
         Math.abs(body.height - sidebar.height) < 0.6
       );
@@ -138,7 +114,6 @@ const geometry = async (mode, width) => {
   return result;
 };
 const setMode = async (mode, width) => {
-  await hoverHeader(true);
   const current = await page.locator('[data-sidebar-mode]').getAttribute('data-sidebar-mode');
   if (current !== mode)
     await page
@@ -148,7 +123,6 @@ const setMode = async (mode, width) => {
       })
       .click();
   await page.locator(`[data-sidebar-mode="${mode}"]`).waitFor();
-  await hoverHeader(false);
   return geometry(mode, mode === 'collapsed' ? rail : width);
 };
 const thumbnailShape = async () => {
@@ -424,28 +398,24 @@ try {
   assert.equal(identity.name, 'yuzread-library');
   assert.equal(identity.windowCount, 1);
   assert.equal(identity.packaged, portable);
-  await hoverHeader(false);
   await page.getByRole('button', { name: entries[0].label, exact: true }).click();
   await selectedWorkspace(entries[0]);
-  assert.equal(await page.getByRole('button', { name: 'Close window', exact: true }).count(), 0);
+  assert.ok(await page.getByRole('button', { name: 'Close window', exact: true }).isVisible());
   assert.equal(
     await page.getByRole('button', { name: 'Collapse sidebar', exact: true }).isVisible(),
-    false,
-    'the hamburger hides with the rest of the hover-only caption',
+    true,
+    'the sidebar toggle stays visible while the pointer is over navigation',
   );
   const firstButton = page.getByRole('button', { name: entries[0].label, exact: true });
   const firstBounds = await firstButton.boundingBox();
   const idleGeometry = await geometry('expanded', limits.initial);
-  await hoverHeader(false, (firstBounds.y + firstBounds.height / 2) / idleGeometry.viewport.height);
   await page.getByRole('button', { name: entries[1].label, exact: true }).click();
   await firstButton.click();
   await selectedWorkspace(entries[0]);
-  await page.screenshot({ path: path.join(evidence, 'header-hidden.png') });
-  await hoverHeader(true);
-  await hoverHeader(true, 0.04);
+  await page.locator('#libraryWindowsBar').hover();
   assert.deepEqual(await firstButton.boundingBox(), firstBounds);
   assert.deepEqual(await geometry('expanded', limits.initial), idleGeometry);
-  await page.screenshot({ path: path.join(evidence, 'header-revealed.png') });
+  await page.screenshot({ path: path.join(evidence, 'fixed-header.png') });
   await page
     .getByRole('button', { name: 'Collapse sidebar', exact: true })
     .waitFor({ state: 'visible' });
@@ -474,7 +444,6 @@ try {
   await page.getByRole('button', { name: entries[1].label, exact: true }).focus();
   await page.keyboard.press('Enter');
   await selectedWorkspace(entries[1]);
-  await hoverHeader(true);
   await page.getByRole('button', { name: 'Collapse sidebar', exact: true }).focus();
   await page.keyboard.press('Space');
   await geometry('collapsed', rail);
@@ -483,10 +452,8 @@ try {
   await page.keyboard.press('Space');
   await selectedWorkspace(entries[0]);
   await setMode('expanded', width);
-  await hoverHeader(true);
   const drag = await runNativeDrag(identity.handle);
 
-  await hoverHeader(true);
   await page.getByRole('button', { name: 'Minimize window', exact: true }).click();
   assert.equal(
     await application.evaluate(({ BrowserWindow }) =>
@@ -495,7 +462,6 @@ try {
     true,
   );
   await application.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].restore());
-  await hoverHeader(false);
   await application.evaluate(
     ({ BrowserWindow }, size) => BrowserWindow.getAllWindows()[0].setSize(size.width, size.height),
     { width: nativeConfig.minWidth, height: nativeConfig.minHeight },
@@ -515,7 +481,6 @@ try {
   const nativeBounds = () =>
     application.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].getBounds());
   const beforeMaximize = await nativeBounds();
-  await hoverHeader(true);
   const maximize = page.getByRole('button', { name: 'Maximize window', exact: true });
   const restore = page.getByRole('button', { name: 'Restore window', exact: true });
   const icon = (button) => button.locator('svg').evaluate((svg) => svg.innerHTML);
@@ -540,7 +505,6 @@ try {
   await save('maximized-expanded', 'expanded', width, entries[1]);
   await setMode('collapsed', width);
   await save('maximized-collapsed', 'collapsed', rail, entries[1]);
-  await hoverHeader(true);
   await restore.click();
   await maximize.waitFor();
   assert.equal(await icon(maximize), maximizeIcon);
@@ -563,16 +527,13 @@ try {
   );
   await setMode('expanded', width);
   await page.getByRole('button', { name: entries[0].label, exact: true }).click();
-  await hoverHeader(false);
   await save('final-default', 'expanded', width, entries[0]);
   await openTitle('default', 'click');
   await dragDivider(16);
   await measureTitle('resized-sidebar');
   width = await dragDivider(-16);
-  await hoverHeader(true);
   await page.getByRole('button', { name: 'Collapse sidebar', exact: true }).click();
   await geometry('collapsed', rail);
-  await hoverHeader(false);
   await measureTitle('collapsed-sidebar');
   await page.getByRole('button', { name: entries[0].label, exact: true }).click();
   await selectedWorkspace(entries[0]);
@@ -641,7 +602,7 @@ try {
       'inactive workspaces do not intercept input',
       'workspace 1 thumbnail keeps a 2:3 box at default, minimum and maximized window sizes',
       '9/91 adjacent colored bands, no divider, fixed 12 px browse grid spacing',
-      'top edge reveals caption without moving panes or blocking idle navigation',
+      'caption remains visible above both panes without blocking navigation',
       'mouse, Enter and Space open the title screen with a passive inset cover in section 1',
       'real native drag, minimize, maximize/restore previous bounds and native state updates',
       'close and relaunch opens Setting with the fixed window, expanded 200 px pane and collapsed card',

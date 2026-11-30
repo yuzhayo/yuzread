@@ -138,7 +138,7 @@ test('native ICO directory contains all nine sizes with valid offsets', () => {
   assert.throws(() => encodeSuiteIcon([]));
 });
 
-test('sibling appearance uses full-window workspaces, hover-only captions and matching native colors', () => {
+test('Library reserves space for its caption; Downloader keeps its full-window hover layout', () => {
   for (const [id, background] of [
     ['library', '#240f18'],
     ['downloader', '#0b1730'],
@@ -150,15 +150,25 @@ test('sibling appearance uses full-window workspaces, hover-only captions and ma
     const native = JSON.parse(fs.readFileSync(path.join(root, application.windowConfig), 'utf8'));
     assert.equal(caption.enabled, true);
     assert.equal(caption.draggable, true);
-    assert.equal(caption.overlay, true);
-    assert.equal(caption.hoverPreset, 'titleBar');
-    assert.equal(caption.preset, 'base');
+    const library = id === 'library';
+    assert.equal(Boolean(caption.overlay), !library);
+    assert.equal(caption.hoverPreset, library ? undefined : 'titleBar');
+    assert.equal(caption.preset, library ? 'titleBar' : 'base');
     assert.equal(
       caption.children.find(({ componentId }) => componentId === `${id}.title`).enabled,
       false,
     );
-    assert.deepEqual(body.bounds, { x: 0, y: 0, width: 100, height: 100 });
-    assert.equal(caption.revealEdgeHeight, id === 'library' ? 1 : undefined);
+    const top = library ? caption.bounds.height : 0;
+    assert.deepEqual(body.bounds, { x: 0, y: top, width: 100, height: 100 - top });
+    assert.equal(caption.revealEdgeHeight, undefined);
+    if (library) {
+      const sidebar = config.areas.find(({ id }) => id === 'librarySidebar');
+      for (const pane of [sidebar, body]) {
+        assert.deepEqual(pane.bounds, body.bounds);
+        for (const bounds of Object.values(pane.layout.variants))
+          assert.deepEqual(bounds, body.bounds);
+      }
+    }
     assert.equal(config.presets.workspace.colors.background, background);
     assert.equal(native.background, background);
   }

@@ -111,12 +111,9 @@
       "label": "Library window drag area",
       "enabled": true,
       "draggable": true,
-      "overlay": true,
       "zIndex": 10,
       "bounds": { "x": 0, "y": 0, "width": 100, "height": 5 },
-      "preset": "base",
-      "hoverPreset": "titleBar",
-      "revealEdgeHeight": 1,
+      "preset": "titleBar",
       "children": [
         {
           "id": "librarySidebarToggle",
@@ -174,14 +171,14 @@
       "enabled": true,
       "draggable": false,
       "zIndex": 0,
-      "bounds": { "x": 0, "y": 0, "width": 100, "height": 100 },
+      "bounds": { "x": 0, "y": 5, "width": 100, "height": 95 },
       "layout": {
         "port": "layoutMode",
         "group": "libraryDashboard",
         "defaultMode": "expanded",
         "variants": {
-          "expanded": { "x": 0, "y": 0, "width": 100, "height": 100 },
-          "collapsed": { "x": 0, "y": 0, "width": 100, "height": 100 }
+          "expanded": { "x": 0, "y": 5, "width": 100, "height": 95 },
+          "collapsed": { "x": 0, "y": 5, "width": 100, "height": 95 }
         }
       },
       "flow": {
@@ -257,14 +254,14 @@
       "enabled": true,
       "draggable": false,
       "zIndex": 0,
-      "bounds": { "x": 0, "y": 0, "width": 100, "height": 100 },
+      "bounds": { "x": 0, "y": 5, "width": 100, "height": 95 },
       "layout": {
         "port": "layoutMode",
         "group": "libraryDashboard",
         "defaultMode": "expanded",
         "variants": {
-          "expanded": { "x": 0, "y": 0, "width": 100, "height": 100 },
-          "collapsed": { "x": 0, "y": 0, "width": 100, "height": 100 }
+          "expanded": { "x": 0, "y": 5, "width": 100, "height": 95 },
+          "collapsed": { "x": 0, "y": 5, "width": 100, "height": 95 }
         }
       },
       "flow": { "row": "libraryDashboard", "order": 1, "grow": 1 },
