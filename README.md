@@ -767,3 +767,13 @@ Workspaces contain only their labels; catalog behavior remains unimplemented.
 **Why:** Opening a chapter from the list used to require finding the same archive again outside Library.
 
 **Result:** Verified two real chapters in dev and daily portable: the first opened a new Reader and the second loaded pages in the same minimized-then-restored window. A clean extraction showed the missing-Reader message and retried successfully after restoring the executable. All ten daily persistent files matched their prior hashes. `check:code` and 36 focused checks passed. Rebuilt ZIP SHA-256: `a6157e9a2c777bdc0111d43fb2a1f54cc773afda7813181617ffde3b1635dd30`.
+
+## 2026-11-30 20:55 +07:00 - Rebuild the daily portable and ZIP
+
+**Summary:** Rebuilt Yuzread 0.1.0 for Windows x64 from `ad197da`.
+
+**Done:** Replaced the daily program files in `portable/Yuzread/` and regenerated `releases/Yuzread-0.1.0-win-x64.zip` and its checksum.
+
+**Why:** Refresh the daily copy and archive from the current branch with Section 3 chapter opening included.
+
+**Result:** All four package checks passed. All three apps launched from a clean extraction, and the suite launcher opened Library. All ten daily persistent files, including the 177-title catalog and settings, matched their pre-build hashes. ZIP SHA-256: `493d897e693cbeb1290b986baa58733ef16bfe72c2430ce0b44bfcc30893eb92`.

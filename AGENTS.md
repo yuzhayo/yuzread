@@ -6,13 +6,13 @@ must not have to retell the project history to each agent.
 
 ## Workspace checkpoint
 
-- **Last documentation update:** 2026-11-30 20:37 +07:00
+- **Last documentation update:** 2026-11-30 20:55 +07:00
 - **Documented implementation HEAD:** `61ab00ed91a3a46ce26d49352ea66cbf0b272f0d`
 - **Commit time:** 2026-11-30T20:34:15+07:00
 - **Commit subject:** `feat: open the selected Library chapter in Yuzread Reader`
 - **Branch/upstream:** `main` → `origin/main`
 - **Previous baseline:** `c46e052` (daily portable with first-use setup, folder-date sorting and width-driven grid)
-- **Relationship:** Development and daily portable both open Section 3 chapters in their own Reader. Their saved profiles remain independent.
+- **Relationship:** The daily portable and local ZIP were rebuilt from `ad197da`, which contains implementation `61ab00e`. Development and portable both open Section 3 chapters in their own Reader. Their saved profiles remain independent.
 
 Required preflight:
 
