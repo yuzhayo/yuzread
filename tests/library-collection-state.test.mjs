@@ -104,6 +104,8 @@ test('first scan preserves legacy bytes; rescans bind folders, not slots, across
   assert.ok((await scan()).ok);
   assert.equal(await fs.readFile(backup, 'utf8'), original);
   const [a, b] = snap().titles;
+  const folderStat = await fs.lstat(path.join(root, 'Manga 1'), { bigint: true });
+  assert.equal(a.addedUtcNs, folderStat.birthtimeNs.toString());
   assert.deepEqual(
     snap().titles.map((x) => x.name),
     ['Manga 1', 'Manga 2'],
@@ -154,6 +156,7 @@ test('first scan preserves legacy bytes; rescans bind folders, not slots, across
   assert.equal(renamed.name, 'Renamed');
   assert.deepEqual(renamed.groupIds, ['g']);
   assert.equal(renamed.addedOrder, a.addedOrder);
+  assert.equal(renamed.addedUtcNs, a.addedUtcNs);
   const other = path.join(dir, 'other');
   await fs.mkdir(other);
   await pick(other);
@@ -175,8 +178,14 @@ test('first scan preserves legacy bytes; rescans bind folders, not slots, across
   assert.equal((await scan()).ok, false);
   assert.deepEqual(snap(), last);
   await store.close();
+  // Restore a pre-date v2 catalog with the drive offline. Opening it must be read-only.
+  const oldCatalog = JSON.parse(await fs.readFile(file, 'utf8'));
+  for (const title of oldCatalog.titles) delete title.addedUtcNs;
+  const oldBytes = JSON.stringify(oldCatalog);
+  await fs.writeFile(file, oldBytes);
   store = await createLibraryCollectionState(dir, 513);
   assert.deepEqual(snap(), last);
+  assert.equal(await fs.readFile(file, 'utf8'), oldBytes);
   await fs.rename(`${root}.offline`, root);
   await fs.rename(path.join(root, 'Manga 2'), path.join(dir, 'held'));
   await scan();

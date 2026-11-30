@@ -42,6 +42,8 @@ function snapshot(v: unknown): v is LibraryCollectionResult | null {
         typeof t.id === 'string' &&
         (t.name === undefined || typeof t.name === 'string') &&
         ordinal(t.addedOrder) &&
+        (t.addedUtcNs === undefined ||
+          (typeof t.addedUtcNs === 'string' && /^-?[1-9]\d{0,27}$/.test(t.addedUtcNs))) &&
         strings(t.groupIds),
     )
   );

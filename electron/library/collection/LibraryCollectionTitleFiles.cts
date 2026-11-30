@@ -9,6 +9,7 @@ export function compareNames(a: string, b: string) {
 export interface TitleFolder {
   name: string;
   identity: string;
+  addedUtcNs?: string;
 }
 export function directName(value: unknown): value is string {
   return (
@@ -20,10 +21,17 @@ export function directName(value: unknown): value is string {
     !/[\\/:\0]/.test(value)
   );
 }
-async function folderIdentity(directory: string) {
+// Older catalogs stored the birth time only in the device:inode:birthtime identity.
+export function legacyFolderCreationTime(identity: string): string | undefined {
+  return /^(?:0|[1-9]\d{0,19}):[1-9]\d{0,19}:(-?[1-9]\d{0,27})$/.exec(identity)?.[1];
+}
+async function folderMetadata(directory: string) {
   const stat = await fs.lstat(directory, { bigint: true });
   if (!stat.isDirectory()) throw new Error('Title directory changed');
-  return stat.ino > 0n ? `${stat.dev}:${stat.ino}:${stat.birthtimeNs}` : '';
+  return {
+    identity: stat.ino > 0n ? `${stat.dev}:${stat.ino}:${stat.birthtimeNs}` : '',
+    ...(stat.birthtimeNs !== 0n && { addedUtcNs: stat.birthtimeNs.toString() }),
+  };
 }
 // Directory entries and their resolved targets must both stay immediately below the trusted parent.
 export async function directPath(parent: string, name: string) {
@@ -35,7 +43,7 @@ export async function directPath(parent: string, name: string) {
 }
 async function titleDirectory(root: string, title: TitleFolder) {
   const directory = await directPath(await fs.realpath(root), title.name);
-  const identity = await folderIdentity(directory);
+  const { identity } = await folderMetadata(directory);
   if (title.identity && title.identity !== identity) throw new Error('Title directory changed');
   return directory;
 }
@@ -125,7 +133,7 @@ export async function scanFolders(root: string, signal: AbortSignal, validated?:
     signal.throwIfAborted();
     const title = {
       name: entry.name,
-      identity: await folderIdentity(await directPath(canonical, entry.name)),
+      ...(await folderMetadata(await directPath(canonical, entry.name))),
     };
     if ((await titleFiles(canonical, title, true, signal, validated)).chapters.length)
       result.push(title);

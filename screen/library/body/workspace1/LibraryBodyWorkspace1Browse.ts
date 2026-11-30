@@ -19,6 +19,15 @@ export function previewWindow(browse: LibraryBrowse, grid: GridSnapshot | null) 
 }
 
 const byName = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+function compareAdded(a: LibraryTitleRecord, b: LibraryTitleRecord, direction: 1 | -1) {
+  if (a.addedUtcNs === undefined && b.addedUtcNs === undefined)
+    return direction * (a.addedOrder - b.addedOrder);
+  // Undated records follow dated folders in either direction.
+  if (a.addedUtcNs === undefined) return 1;
+  if (b.addedUtcNs === undefined) return -1;
+  if (a.addedUtcNs === b.addedUtcNs) return 0;
+  return BigInt(a.addedUtcNs) < BigInt(b.addedUtcNs) ? -direction : direction;
+}
 export function projectTitles(
   titles: readonly LibraryTitleRecord[],
   groupId: string | null,
@@ -27,14 +36,15 @@ export function projectTitles(
 ) {
   const records = titles.filter((t) => !groupId || t.groupIds.includes(groupId));
   records.sort((a, b) => {
-    const added = a.addedOrder - b.addedOrder;
-    if (sort === 'oldest') return added;
-    if (sort === 'newest') return -added;
+    if (sort === 'newest' || sort === 'oldest') {
+      const added = compareAdded(a, b, sort === 'newest' ? -1 : 1);
+      if (added !== 0) return added;
+    }
     const order = byName.compare(
       displayTitleName(a, placeholder),
       displayTitleName(b, placeholder),
     );
-    return (sort === 'ascending' ? order : -order) || added;
+    return (sort === 'descending' ? -order : order) || a.addedOrder - b.addedOrder;
   });
   return records;
 }

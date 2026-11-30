@@ -105,6 +105,8 @@ const preloadCollectionResult = (
         typeof t.id === 'string' &&
         (t.name === undefined || typeof t.name === 'string') &&
         preloadCount(t.addedOrder) &&
+        (t.addedUtcNs === undefined ||
+          (typeof t.addedUtcNs === 'string' && /^-?[1-9]\d{0,27}$/.test(t.addedUtcNs))) &&
         preloadStrings(t.groupIds),
     )
   );

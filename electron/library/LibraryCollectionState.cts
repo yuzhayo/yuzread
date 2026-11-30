@@ -8,7 +8,12 @@ import type {
   LibraryTitleResult,
 } from '../../ShellHost.js';
 import { errorText, isRecord } from '../WindowConfig.cjs';
-import { directName, scanFolders, titleFiles } from './collection/LibraryCollectionTitleFiles.cjs';
+import {
+  directName,
+  legacyFolderCreationTime,
+  scanFolders,
+  titleFiles,
+} from './collection/LibraryCollectionTitleFiles.cjs';
 import type { TitleFolder } from './collection/LibraryCollectionTitleFiles.cjs';
 import { createCoverCache } from './collection/LibraryCollectionCover.cjs';
 
@@ -72,6 +77,9 @@ function storedCollection(v: unknown): v is StoredCollection {
       !id(title.id) ||
       titleIds.has(title.id) ||
       !natural(title.addedOrder) ||
+      (title.addedUtcNs !== undefined &&
+        title.addedUtcNs !== '0' &&
+        !(typeof title.addedUtcNs === 'string' && /^-?[1-9]\d{0,27}$/.test(title.addedUtcNs))) ||
       (title.binding !== undefined &&
         (v.version !== 2 ||
           !directName(title.name) ||
@@ -170,15 +178,17 @@ function reconcile(state: StoredCollection, folders: TitleFolder[]): StoredColle
   }
   const seen = new Set<string>();
   let nextOrder = state.titles.reduce((next, t) => Math.max(next, t.addedOrder + 1), 0);
-  const updated = folders.map(({ name, identity }): StoredTitle => {
+  const updated = folders.map(({ name, identity, addedUtcNs }): StoredTitle => {
     const k = key(identity, name);
     if (seen.has(k)) throw new Error('Ambiguous folder identity; previous catalog retained.');
     seen.add(k);
     const candidates = matches.get(k);
     if (candidates && candidates.length > 1) throw new Error('Ambiguous saved folder identity.');
     const existing = candidates?.[0];
+    const firstCreationTime = existing?.addedUtcNs ?? addedUtcNs;
     return {
       ...(existing ?? { id: randomUUID(), addedOrder: nextOrder++, groupIds: [] }),
+      ...(firstCreationTime !== undefined && { addedUtcNs: firstCreationTime }),
       name,
       binding: { root, identity, available: true },
     };
@@ -226,10 +236,11 @@ export async function createLibraryCollectionState(
           : {}),
         titles: state.titles
           .filter((t) => active(t, state))
-          .map(({ id, name, addedOrder, groupIds }) => ({
+          .map(({ id, name, addedOrder, addedUtcNs, groupIds }) => ({
             id,
             ...(name !== undefined ? { name } : {}),
             addedOrder,
+            ...(addedUtcNs !== undefined && { addedUtcNs }),
             groupIds,
           })),
       },
@@ -274,6 +285,13 @@ export async function createLibraryCollectionState(
     if (text !== undefined) {
       const existing: unknown = JSON.parse(text);
       if (!storedCollection(existing)) throw new Error('Unsupported or invalid Library collection');
+      // Recover dates in memory. Only a subsequent normal collection change writes the file.
+      for (const title of existing.titles) {
+        if (title.addedUtcNs === '0') delete title.addedUtcNs;
+        if (title.addedUtcNs !== undefined || !title.binding) continue;
+        const recovered = legacyFolderCreationTime(title.binding.identity);
+        if (recovered !== undefined) title.addedUtcNs = recovered;
+      }
       current = { ok: true, collection: existing };
     } else {
       const titles = Array.from({ length: capacity }, (_, addedOrder): LibraryTitleRecord => ({

@@ -42,6 +42,19 @@ test('sorting and filtering reach records beyond the preview bound', () => {
   );
   assert.equal(projectTitles(records, 'g', 'descending', 'Manga title')[0].id, 'id-1498');
 });
+test('date sort uses exact folder times, A–Z for ties and legacy order for undated titles', () => {
+  const titles = [
+    { name: 'Pine', addedUtcNs: '1700000000000000000' },
+    { name: 'Lake', addedUtcNs: '1700000000000000100' },
+    { name: 'Cedar', addedUtcNs: '1700000000000000000' },
+    { name: 'Elm', addedUtcNs: '-100' },
+    { name: 'Legacy A' },
+    { name: 'Legacy B' },
+  ].map((title, addedOrder) => ({ ...title, id: title.name, addedOrder, groupIds: [] }));
+  const names = (sort) => projectTitles(titles, null, sort, '').map((t) => t.name);
+  assert.deepEqual(names('newest'), ['Lake', 'Cedar', 'Pine', 'Elm', 'Legacy B', 'Legacy A']);
+  assert.deepEqual(names('oldest'), ['Elm', 'Cedar', 'Pine', 'Lake', 'Legacy A', 'Legacy B']);
+});
 test('continuous rows share one 12 px gap, clip partial rows and end without a blank page', () => {
   const snapshot = (over = {}) => ({
     spacingPx: 12,

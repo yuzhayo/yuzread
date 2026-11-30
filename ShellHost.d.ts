@@ -71,6 +71,8 @@ export interface LibraryTitleRecord {
   id: string;
   name?: string;
   addedOrder: number;
+  /** Folder creation time, in exact Unix nanoseconds. Omitted when unknown. */
+  addedUtcNs?: string;
   groupIds: string[];
 }
 export interface LibraryCollection {
