@@ -21,6 +21,8 @@ import { createReaderGlobalWheel } from './reader/ReaderGlobalWheel.cjs';
 import { readerGlobalWheelHelper } from './reader/ReaderGlobalWheelBuild.cjs';
 import { createLibraryLayoutState, defaultLibraryLayout } from './library/LibraryLayoutState.cjs';
 import { createLibraryCollectionState } from './library/LibraryCollectionState.cjs';
+import { createLibraryHistoryState } from './library/LibraryHistoryState.cjs';
+import { createReaderHistoryExchange } from './reader/ReaderHistoryExchange.cjs';
 import { chooseLibraryFolder } from './library/LibraryFolderPicker.cjs';
 import { loadLibraryAppearanceCatalog } from './library/LibraryPresentation.cjs';
 import { createLibraryAppearanceState } from './library/LibraryAppearanceState.cjs';
@@ -66,6 +68,9 @@ const channels = [
   'library:collection',
   'library:title',
   'library:open-chapter',
+  'library:history',
+  'reader:history-position',
+  'reader:history-flushed',
   'library:appearance',
   'library:frame-color-picker',
   'reader:open',
@@ -87,11 +92,8 @@ const unavailableReader = (): { ok: false; error: string } => ({
 
 // LOGIC — emitted entry remains one level below the original application root.
 const root = path.resolve(__dirname, '..');
-const application = selectSuiteApplication(
-  discoverSuiteApplications(root),
-  process.execPath,
-  process.argv,
-);
+const applications = discoverSuiteApplications(root);
+const application = selectSuiteApplication(applications, process.execPath, process.argv);
 const development = process.defaultApp === true || !app.isPackaged;
 const portable = detectPortableRuntime(process.execPath, app.getVersion());
 const qaRequested = process.argv.includes('--qa');
@@ -110,15 +112,18 @@ const externalOpens = createReaderExternalOpenQueue(
 if (application.id === 'reader') registerReaderScheme();
 app.setName(application.processName);
 if (process.platform === 'win32') app.setAppUserModelId(application.appId);
-const userData =
-  portableStorage?.userData ??
+const profileFor = (role: typeof application) =>
+  (portable
+    ? portablePaths(portable, role.id, qa ? qaProfileName : undefined).userData
+    : undefined) ??
   path.join(
     root,
     '.runtime',
     qa
-      ? `qa-profile-${qaProfileName || process.pid}${application.id === 'reader' ? '' : `-${application.id}`}`
-      : path.join('dev-userdata', application.userDataFolder),
+      ? `qa-profile-${qaProfileName || process.pid}${role.id === 'reader' ? '' : `-${role.id}`}`
+      : path.join('dev-userdata', role.userDataFolder),
   );
+const userData = profileFor(application);
 fs.mkdirSync(userData, { recursive: true });
 app.setPath('userData', userData);
 if (portableStorage) {
@@ -138,8 +143,9 @@ if (portableStorage) {
   process.env.TMP = portableStorage.temp;
 }
 const ownsLock = (qa && !process.argv.includes('--qa-lock')) || app.requestSingleInstanceLock();
-function launchChapterInReader(file: string) {
+function launchChapterInReader(file: string, token?: string) {
   const args = ['--app=reader', file];
+  if (token) args.push(`--library-history=${token}`);
   if (qa) {
     args.push('--qa', `--qa-profile=${qaProfileName || process.pid}`);
     if (process.argv.includes('--qa-lock')) args.push('--qa-lock');
@@ -156,6 +162,7 @@ let collectionStore: Awaited<ReturnType<typeof createLibraryCollectionState>> | 
 let appearanceStore: Awaited<ReturnType<typeof createLibraryAppearanceState>> | undefined;
 let scrollAnywhere: ReturnType<typeof createReaderGlobalWheel> | undefined;
 let quitting = false;
+let flushBeforeQuit: (() => boolean) | undefined;
 
 if (!ownsLock) app.quit();
 else {
@@ -225,6 +232,40 @@ else {
         portable === null,
       );
       window = currentWindow;
+      const history =
+        application.id === 'library'
+          ? createLibraryHistoryState(userData, (snapshot) => {
+              if (!currentWindow.isDestroyed() && !currentWindow.webContents.isDestroyed())
+                currentWindow.webContents.send('library:history-changed', snapshot);
+            })
+          : undefined;
+      const libraryRole = applications.find((role) => role.id === 'library');
+      const historyReader =
+        application.id === 'reader' && libraryRole
+          ? createReaderHistoryExchange(profileFor(libraryRole))
+          : undefined;
+      let closeAllowed = false,
+        closeRequest = 0;
+      let closeTimeout: ReturnType<typeof setTimeout> | undefined;
+      const finishClose = () => {
+        clearTimeout(closeTimeout);
+        closeAllowed = true;
+        if (!currentWindow.isDestroyed()) currentWindow.close();
+      };
+      flushBeforeQuit = () =>
+        !!historyReader?.active() && !closeAllowed && !currentWindow.isDestroyed();
+      currentWindow.on('close', (event) => {
+        if (
+          !flushBeforeQuit?.() ||
+          currentWindow.webContents.isDestroyed() ||
+          currentWindow.webContents.isCrashed()
+        )
+          return;
+        event.preventDefault();
+        if (closeTimeout) return;
+        closeTimeout = setTimeout(finishClose, 2500);
+        currentWindow.webContents.send('reader:history-flush', ++closeRequest);
+      });
       const archive =
         application.id === 'reader'
           ? createCbzReader(
@@ -328,8 +369,17 @@ else {
             ok: false,
             error: 'Library title is unavailable',
           },
+        'library:history': (command: unknown) => {
+          const collection = collectionStore;
+          return history && collection
+            ? history.command(command, collection.resolveHistoryChapter, launchChapterInReader)
+            : { ok: false, error: 'History is unavailable.' };
+        },
         'library:open-chapter': (request: unknown) =>
-          collectionStore?.openChapter(request, launchChapterInReader) ?? {
+          (history &&
+            collectionStore?.openChapter(request, (file, source) =>
+              history.issue(source, file, launchChapterInReader),
+            )) ?? {
             ok: false,
             error: 'Opening a Library chapter is unavailable in this application.',
           },
@@ -339,11 +389,34 @@ else {
             error: 'Library layout is unavailable in this application',
           },
         'reader:open': (options: unknown) => archive?.open(options) ?? unavailableReader(),
-        'reader:external-open': (options: unknown) => {
-          const file = externalOpens.take();
-          return file
-            ? (archive?.open(options, file) ?? unavailableReader())
-            : { ok: false, error: 'No external CBZ is pending' };
+        'reader:history-position': (update: unknown) =>
+          historyReader?.save(update) ?? unavailableReader(),
+        'reader:history-flushed': (request: unknown) => {
+          if (!historyReader || !closeTimeout || request !== closeRequest)
+            return { ok: false, error: 'No matching close request.' };
+          setImmediate(finishClose);
+          return { ok: true };
+        },
+        'reader:external-open': async (options: unknown) => {
+          const next = externalOpens.take();
+          if (!next || !archive) return { ok: false, error: 'No external CBZ is pending' };
+          if (typeof next === 'string') return archive.open(options, next);
+          if (!historyReader) return unavailableReader();
+          try {
+            const reading = historyReader.claim(next.token, next.file);
+            const result = await archive.open(options, next.file);
+            if (!result.ok || !('chapter' in result)) {
+              historyReader.finish(next.token);
+              return result;
+            }
+            historyReader.bind(next.token, result.chapter);
+            return { ...result, history: reading };
+          } catch {
+            return {
+              ok: false,
+              error: 'The History request expired or its chapter is unavailable.',
+            };
+          }
         },
         'reader:open-file': (filePath: unknown, options: unknown) =>
           typeof filePath === 'string'
@@ -357,7 +430,10 @@ else {
         ) => archive?.chapter(catalogId, entryId, options, priority) ?? unavailableReader(),
         'reader:prepare': (id: unknown, index: unknown, decodeWidth: unknown, priority?: unknown) =>
           archive?.prepare(id, index, decodeWidth, priority) ?? unavailableReader(),
-        'reader:release': (id: unknown) => archive?.release(id) ?? unavailableReader(),
+        'reader:release': (id: unknown) => {
+          if (typeof id === 'string') historyReader?.release(id);
+          return archive?.release(id) ?? unavailableReader();
+        },
         'reader:diagnostics': (events: unknown) =>
           archive?.diagnostics(events) ?? unavailableReader(),
         'reader:render-reserve': (owner: unknown, bytes: unknown, limit: unknown) =>
@@ -390,6 +466,10 @@ else {
         );
       for (const channel of channels) handle(channel, handlers[channel]);
       currentWindow.once('closed', () => {
+        historyReader?.close();
+        clearTimeout(closeTimeout);
+        flushBeforeQuit = undefined;
+        history?.close();
         native.dispose();
         sectionHover.dispose();
         void currentScrollAnywhere?.dispose();
@@ -404,6 +484,11 @@ else {
     });
   app.on('window-all-closed', () => app.quit());
   app.on('before-quit', (event) => {
+    if (flushBeforeQuit?.()) {
+      event.preventDefault();
+      window?.close();
+      return;
+    }
     if ((log || reader || preferences || scrollAnywhere || libraryLayout) && !quitting) {
       event.preventDefault();
       quitting = true;

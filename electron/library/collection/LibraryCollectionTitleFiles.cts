@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { Entry } from 'yauzl';
+import { archiveFileIdentity } from '../../ArchiveFileIdentity.cjs';
 
 const natural = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
 export function compareNames(a: string, b: string) {
@@ -61,15 +62,7 @@ export interface ListedArchive {
 async function supportedArchive(file: string, validated?: Set<string>) {
   const stat = await fs.lstat(file, { bigint: true });
   if (!stat.isFile()) throw new Error('Chapter file changed');
-  const key = JSON.stringify([
-    file,
-    String(stat.dev),
-    String(stat.ino),
-    String(stat.birthtimeNs),
-    String(stat.size),
-    String(stat.mtimeNs),
-    String(stat.ctimeNs),
-  ]);
+  const key = archiveFileIdentity(file, stat);
   // Some filesystems omit the file ID. Revalidate their archives rather than caching by time alone.
   const cache = stat.ino ? validated : undefined;
   if (cache?.has(key)) return key;

@@ -402,15 +402,25 @@
           "id": "workspace2",
           "componentId": "library.workspace2",
           "workspaceId": "workspace2",
-          "insetPx": "$layoutGapPx",
+          "gapPx": "$layoutGapPx",
+          "labels": {
+            "clear": "Clear All",
+            "pin": "Pin",
+            "unpin": "Unpin",
+            "delete": "Delete",
+            "open": "Resume reading"
+          },
           "parentId": "libraryBody",
-          "label": "Workspace 2",
+          "label": "History",
           "enabled": true,
           "bounds": { "x": 0, "y": 0, "width": 100, "height": 100 },
           "preset": "workspace",
           "interaction": { "pointerEvents": "none" },
           "parts": {
-            "heading": { "preset": "workspaceHeading", "size": { "width": 100, "height": 12 } }
+            "action": { "preset": "workspaceAction", "size": { "width": 100, "height": 5.4 } },
+            "body": { "preset": "workspaceBody", "size": { "width": 100, "height": 94.6 } },
+            "thumbnail": { "preset": "thumbnail", "size": { "width": 30, "height": 45 } },
+            "button": { "preset": "libraryTitleButton", "size": { "width": 100, "height": 100 } }
           }
         },
         {
@@ -544,6 +554,14 @@
     }
   ],
   "connections": [
+    {
+      "from": { "area": "native", "port": "history" },
+      "to": { "area": "libraryBody", "port": "history" }
+    },
+    {
+      "from": { "area": "libraryBody", "port": "changeHistory" },
+      "to": { "area": "native", "port": "changeHistory" }
+    },
     {
       "from": { "area": "libraryBody", "port": "frameColorPicker" },
       "to": { "area": "native", "port": "frameColorPicker" }

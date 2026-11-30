@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { historyToken } from '../HistoryExchange.cjs';
 
 // CONFIG AND CONTRACT — OS command lines are untrusted; only real absolute CBZ files enter.
 export function externalCbzArguments(args: readonly string[]): string[] {
@@ -27,13 +28,23 @@ export function externalCbzArguments(args: readonly string[]): string[] {
 
 // STATE AND COORDINATION — bounded FIFO; paths never cross into the renderer.
 export function createReaderExternalOpenQueue(initialArguments: readonly string[] = []) {
-  const pending: string[] = [];
+  const pending: (string | { file: string; token: string })[] = [];
   let revision = 0;
   const enqueue = (args: readonly string[]) => {
-    for (const file of externalCbzArguments(args)) {
-      if (pending.includes(file)) continue;
+    const files = externalCbzArguments(args);
+    const flags = args.filter((arg) => arg.startsWith('--library-history='));
+    const token = flags[0]?.slice('--library-history='.length);
+    if (flags.length && (flags.length !== 1 || files.length !== 1 || !historyToken(token)))
+      return revision;
+    for (const file of files) {
+      if (
+        token
+          ? pending.some((item) => typeof item !== 'string' && item.token === token)
+          : pending.includes(file)
+      )
+        continue;
       if (pending.length === 8) break;
-      pending.push(file);
+      pending.push(token ? { file, token } : file);
       revision += 1;
     }
     return revision;

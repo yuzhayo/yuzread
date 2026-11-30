@@ -1,4 +1,9 @@
 import { contract, createRequest, createState } from '@logic/ParentConnections.ts';
+import {
+  createReadingPositionPort,
+  createFlushPositionPort,
+  isHistoryReading,
+} from '@logic/HistoryPorts.ts';
 import { isObject, oneOf } from '@logic/VisualConfig.ts';
 import type { ActionSource } from '@logic/Diagnostics.ts';
 import type {
@@ -133,6 +138,7 @@ const openResult = (v: unknown): v is ReaderOpenResult => {
   return (
     chapter(value) &&
     catalog(list) &&
+    (v.history === undefined || isHistoryReading(v.history)) &&
     value.catalogId === list.id &&
     list.chapters.some((entry) => entry.id === value.entryId)
   );
@@ -201,6 +207,8 @@ const preferences = (value: unknown): value is ReaderPreferenceSnapshot | null =
     ));
 
 export const createBodyPorts = () => ({
+  saveHistoryPosition: createReadingPositionPort(),
+  flushHistoryPosition: createFlushPositionPort(),
   navigateChapter: createRequest(
     contract(
       'ui.reader.navigation.input',

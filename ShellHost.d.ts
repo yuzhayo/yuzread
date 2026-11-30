@@ -21,6 +21,28 @@ export interface ReaderMetricEvent {
   values: Record<string, ReaderMetricValue>;
 }
 export type Result = { ok: true } | Failure;
+export interface ReadingPosition {
+  sourceRevision: string;
+  pageId: string;
+  zoom: number;
+  pageX: number;
+  pageY: number;
+  viewX: number;
+  viewY: number;
+}
+export interface HistoryReading {
+  token: string;
+  position: ReadingPosition | null;
+}
+export type HistoryCommand =
+  { action: 'read' | 'clear' } | { action: 'pin' | 'unpin' | 'delete' | 'open'; titleId: string };
+export interface HistoryTitle {
+  id: string;
+  name: string;
+  pinned: boolean;
+}
+export type HistoryResult =
+  { ok: true; revision: number; titles: HistoryTitle[]; notice?: string } | Failure;
 // Scroll Anywhere is session-only: it is never written to preferences.
 export type ReaderScrollAnywhereReason = 'active' | 'off' | 'minimized' | 'not-ready' | 'failed';
 export interface ReaderScrollAnywhereState {
@@ -183,7 +205,13 @@ export interface ReaderOpenOptions {
 export type ReaderDropRequest = [file: File, options: ReaderOpenOptions];
 export type ReaderOpenResult =
   | { ok: true; canceled: true }
-  | { ok: true; chapter: Chapter; catalog: ReaderCatalog; budget?: ReaderBudget }
+  | {
+      ok: true;
+      chapter: Chapter;
+      catalog: ReaderCatalog;
+      budget?: ReaderBudget;
+      history?: HistoryReading;
+    }
   | Failure;
 export type ReaderChapterRequest = [
   catalogId: string,
@@ -268,6 +296,9 @@ export interface BootstrapData {
 }
 export type BootstrapResult = BootstrapData | Failure;
 export interface InvokeChannels {
+  'library:history': { args: [command: HistoryCommand]; result: HistoryResult };
+  'reader:history-position': { args: [update: HistoryReading]; result: Result };
+  'reader:history-flushed': { args: [request: number]; result: Result };
   'library:frame-color-picker': { args: []; result: Result };
   'library:appearance': {
     args: [change: LibraryAppearanceChange];
@@ -303,6 +334,8 @@ export interface InvokeChannels {
   'reader:scroll-anywhere-ready': { args: [ready: boolean]; result: Result };
 }
 export interface EventChannels {
+  'library:history-changed': HistoryResult;
+  'reader:history-flush': number;
   'shell:window-state': WindowState;
   'shell:section-hover': string[];
   'reader:external-open-pending': number;
@@ -322,6 +355,8 @@ export interface ShellHost {
   onWindowState(callback: (state: WindowState) => void): () => void;
   onSectionHover(callback: (sections: string[]) => void): () => void;
   library: {
+    history(command: HistoryCommand): Promise<HistoryResult>;
+    onHistory(callback: (snapshot: HistoryResult) => void): () => void;
     frameColorPicker(): Promise<Result>;
     setAppearance(change: LibraryAppearanceChange): Promise<LibraryAppearanceResult>;
     setLayout(layout: LibraryLayoutSnapshot): Promise<Result>;
@@ -330,6 +365,8 @@ export interface ShellHost {
     openChapter(request: LibraryChapterOpen): Promise<Result>;
   };
   reader: {
+    saveHistoryPosition(update: HistoryReading): Promise<Result>;
+    onHistoryFlush(callback: () => Promise<Result>): () => void;
     open(options: ReaderOpenOptions): Promise<ReaderOpenResult>;
     openExternal(options: ReaderOpenOptions): Promise<ReaderOpenResult>;
     onExternalOpen(callback: (revision: number) => void): () => void;

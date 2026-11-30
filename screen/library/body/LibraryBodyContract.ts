@@ -18,6 +18,7 @@ import {
   createOpenChapterPort,
 } from '@logic/LibraryCollectionPorts.ts';
 import { createAppearancePorts } from '@logic/LibraryAppearancePorts.ts';
+import { createHistoryPorts } from '@logic/HistoryPorts.ts';
 import { createRequest, createState } from '@logic/ParentConnections.ts';
 import {
   gridCommandContract,
@@ -42,6 +43,7 @@ export const createLibraryBodyPorts = () => ({
   ...createLibraryCollectionPorts(),
   openChapter: createOpenChapterPort(),
   ...createAppearancePorts(),
+  ...createHistoryPorts(),
   layoutMode: createLayoutModePort(),
   activeWorkspace: createActiveWorkspacePort(),
   openWorkspaceHome: createWorkspaceHomePort(),

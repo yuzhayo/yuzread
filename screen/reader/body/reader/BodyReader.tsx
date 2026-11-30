@@ -1,10 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { RefObject } from 'react';
+import {
+  captureReadingPosition,
+  createReadingCheckpoint,
+  restoreReadingPosition,
+} from './BodyReaderHistory.ts';
 import Box from '@mui/material/Box';
 import { configuredSx } from '@logic/Appearance.ts';
 import { errorText, finite, isColor, isObject } from '@logic/VisualConfig.ts';
 import type {
   Chapter,
+  HistoryReading,
   PageMetadata,
   ReaderOpenOptions,
   ReaderOpenResult,
@@ -40,6 +46,8 @@ import type {
   ScreenOpenResult,
 } from '../BodyContract.ts';
 export interface BodyReaderInput {
+  saveHistoryPosition(update: HistoryReading): Promise<Result>;
+  registerHistoryFlush(handler: () => Promise<Result>): () => void;
   openArchive(options: ReaderOpenOptions): Promise<ReaderOpenResult>;
   openExternalArchive(options: ReaderOpenOptions): Promise<ReaderOpenResult>;
   externalOpenRevision: number;
@@ -382,6 +390,8 @@ const acceptsParentPorts = (value: unknown): value is BodyPorts =>
     'native.reader.open.output.v4',
   ) &&
   hasStatePort(value, 'externalOpenRevision', 'native.reader.external-open.revision') &&
+  hasRequestPort(value, 'saveHistoryPosition', 'reader.history.position', 'ui.result') &&
+  hasRequestPort(value, 'flushHistoryPosition', 'reader.history.flush', 'ui.result') &&
   hasRequestPort(value, 'dropOpen', 'native.reader.drop.input', 'native.reader.open.output.v4') &&
   hasRequestPort(
     value,
@@ -413,6 +423,8 @@ export const child = defineChild(
   acceptsParentPorts,
   (ports) => ({
     openArchive: ports.archiveOpen.request,
+    saveHistoryPosition: ports.saveHistoryPosition.request,
+    registerHistoryFlush: ports.flushHistoryPosition.register,
     openExternalArchive: ports.externalOpen.request,
     externalOpenRevision: ports.externalOpenRevision.getSnapshot(),
     openDroppedArchive: ports.dropOpen.request,
@@ -977,6 +989,17 @@ export default function BodyReader({ config, input }: ChildProps<ReaderConfig, B
   const zoomValue = useRef(1),
     cancelZoom = useRef<(() => void) | null>(null);
   const surface = useRef<ReturnType<typeof attachReaderPixi> | null>(null);
+  const checkpoint = useMemo(
+    () =>
+      createReadingCheckpoint(input.saveHistoryPosition, (message) => {
+        if (alive.current) setDisplay((previous) => ({ ...previous, error: message }));
+      }),
+    [input.saveHistoryPosition],
+  );
+  useEffect(
+    () => input.registerHistoryFlush(checkpoint.flush),
+    [input.registerHistoryFlush, checkpoint],
+  );
   const configuredSpeed = input.preferences?.values.scrollSpeed,
     configuredSmoothDuration = input.preferences?.values.smoothScrollDurationMs,
     configuredMomentumDuration = input.preferences?.values.momentumDurationMs;
@@ -1826,6 +1849,7 @@ export default function BodyReader({ config, input }: ChildProps<ReaderConfig, B
     setDisplay((value) => ({ ...value, phase: 'scanning', error: '' }));
     let staging: ReaderChapter | undefined;
     try {
+      await checkpoint.flush();
       // Snapshot before async dialog/decode work. A resize while loading must not
       // enlarge boxes beyond the pixels prepared for this accepted chapter.
       const ratio = Math.max(0.1, window.devicePixelRatio || 1);
@@ -1878,14 +1902,51 @@ export default function BodyReader({ config, input }: ChildProps<ReaderConfig, B
       };
       candidate.current = staging;
       setDisplay((value) => ({ ...value, phase: 'preparing' }));
-      const first = Math.min(config.initialPages, staging.pages.length);
-      for (let index = 0; index < first; index++) {
-        const page = staging.pages[index];
-        if (!page) throw new Error('Page metadata is unavailable');
-        if (!(await prepare(staging, page, decodeWidth))) return;
-      }
       const view = viewport.current;
       if (!view) throw new Error('Reader is not mounted');
+      const position = response.history?.position;
+      const target = position ? staging.pages.find((p) => p.id === position.pageId) : undefined;
+      if (
+        position &&
+        (!target ||
+          position.sourceRevision !== staging.sourceRevision ||
+          !finite(position.zoom, config.minZoom, config.maxZoom))
+      )
+        throw new Error('The saved reading position does not match this chapter.');
+      if (position && target) {
+        // Warm only pages and tiles intersecting the saved viewport, before swapping scenes.
+        const heights = staging.pages.map(
+          (p) => displayBox(p, decodeWidth, ratio).height * position.zoom,
+        );
+        const gap = config.pageGap * position.zoom;
+        const targetTop = heights
+          .slice(0, target.index)
+          .reduce((sum, height) => sum + height + gap, 0);
+        const top =
+          targetTop +
+          (heights[target.index] ?? 0) * position.pageY -
+          view.clientHeight * position.viewY;
+        let origin = 0;
+        for (const page of staging.pages) {
+          const height = heights[page.index] ?? 0;
+          const start = Math.max(0, top - origin),
+            end = Math.min(height, top + view.clientHeight - origin);
+          if (
+            end > start &&
+            !(await prepare(staging, page, decodeWidth, 'demand', {
+              top: (start * ratio) / position.zoom,
+              height: ((end - start) * ratio) / position.zoom,
+            }))
+          )
+            return;
+          origin += height + gap;
+          if (origin >= top + view.clientHeight) break;
+        }
+      } else {
+        for (const page of staging.pages.slice(0, config.initialPages))
+          if (!(await prepare(staging, page, decodeWidth))) return;
+      }
+      const first = staging.images.size;
       const record = buildChapter(staging);
       const session: ReaderSession = {
         sceneId: crypto.randomUUID(),
@@ -1908,11 +1969,19 @@ export default function BodyReader({ config, input }: ChildProps<ReaderConfig, B
         observer: new IntersectionObserver(() => reconcile(session), { root: view }),
       };
       cancelZoom.current?.();
+      checkpoint.detach();
       reading.current = session;
       current.current = staging;
+      if (position && strip.current) {
+        strip.current.style.zoom = String(position.zoom);
+        zoomValue.current = position.zoom;
+        setZoom(position.zoom);
+      }
       renderReading(session, false);
       view.scrollTop = (index > 0 ? session.probeHeight : 0) * zoomValue.current;
       view.scrollLeft = 0;
+      const targetSlot = target && staging.slots[target.index];
+      if (position && targetSlot) restoreReadingPosition(view, targetSlot, position);
       surface.current?.stop();
       surface.current?.syncLayout();
       session.lastTop = view.scrollTop;
@@ -1920,6 +1989,12 @@ export default function BodyReader({ config, input }: ChildProps<ReaderConfig, B
       candidate.current = null;
       candidateCatalog.current = null;
       releaseReading(previousReading);
+      if (response.history) {
+        const tracked = staging;
+        checkpoint.track(response.history.token, () =>
+          tracked.alive ? captureReadingPosition(tracked, view, zoomValue.current) : null,
+        );
+      }
       setDisplay({
         name: staging.name,
         count: first,
@@ -1967,6 +2042,7 @@ export default function BodyReader({ config, input }: ChildProps<ReaderConfig, B
     const entry = previous.catalog.chapters[index];
     if (!entry) return { ok: false, error: 'Chapter is unavailable' };
     navigating.current = true;
+    await checkpoint.flush();
     syncNavigation();
     surface.current?.stop();
     cancelZoom.current?.();
@@ -2214,6 +2290,7 @@ export default function BodyReader({ config, input }: ChildProps<ReaderConfig, B
       view.scrollTop += after.top + pointY * next - y;
       zoomValue.current = next;
       setZoom(next);
+      checkpoint.schedule();
     };
     const flush = () => {
       const request = pending;
@@ -2266,6 +2343,7 @@ export default function BodyReader({ config, input }: ChildProps<ReaderConfig, B
     const view = viewport.current;
     if (!view) return undefined;
     const scroll = () => {
+      checkpoint.schedule();
       const session = reading.current;
       if (!session) return;
       if (session.restoredTop !== null && Math.abs(session.restoredTop - view.scrollTop) <= 1) {
@@ -2279,13 +2357,23 @@ export default function BodyReader({ config, input }: ChildProps<ReaderConfig, B
       reconcile(session);
     };
     view.addEventListener('scroll', scroll, { passive: true });
-    return () => view.removeEventListener('scroll', scroll);
-  }, []);
+    const settled = () => {
+      void checkpoint.flush();
+    };
+    view.addEventListener('scrollend', settled);
+    window.addEventListener('blur', settled);
+    return () => {
+      view.removeEventListener('scroll', scroll);
+      view.removeEventListener('scrollend', settled);
+      window.removeEventListener('blur', settled);
+    };
+  }, [checkpoint]);
 
   // LIFECYCLE AND CLEANUP — retire catalog and resident/in-flight generations on close.
   useEffect(() => {
     alive.current = true;
     const cleanup = () => {
+      checkpoint.detach();
       cancelZoom.current?.();
       alive.current = false;
       release(candidate.current);

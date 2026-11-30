@@ -1182,8 +1182,16 @@
     {
       "from": {
         "area": "body",
-        "port": "externalOpen"
+        "port": "saveHistoryPosition"
       },
+      "to": { "area": "native", "port": "saveHistoryPosition" }
+    },
+    {
+      "from": { "area": "native", "port": "flushHistoryPosition" },
+      "to": { "area": "body", "port": "flushHistoryPosition" }
+    },
+    {
+      "from": { "area": "body", "port": "externalOpen" },
       "to": {
         "area": "native",
         "port": "externalOpen"

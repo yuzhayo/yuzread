@@ -24,6 +24,41 @@ const preloadBudget = (v: unknown): v is import('../ShellHost.js').ReaderBudget 
   v.queuedJobs <= 64;
 const preloadBudgetField = (v: Record<string, unknown>) =>
   v.budget === undefined || preloadBudget(v.budget);
+const preloadHistoryReading = (v: unknown): v is import('../ShellHost.js').HistoryReading => {
+  if (
+    !preloadRecord(v) ||
+    typeof v.token !== 'string' ||
+    !/^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i.test(v.token)
+  )
+    return false;
+  const p = v.position;
+  return (
+    p === null ||
+    (preloadRecord(p) &&
+      typeof p.sourceRevision === 'string' &&
+      /^[a-f\d]{64}$/i.test(p.sourceRevision) &&
+      typeof p.pageId === 'string' &&
+      /^[a-f\d]{64}$/i.test(p.pageId) &&
+      typeof p.zoom === 'number' &&
+      p.zoom >= 0.25 &&
+      p.zoom <= 8 &&
+      [p.pageX, p.pageY, p.viewX, p.viewY].every((n) => typeof n === 'number' && n >= 0 && n <= 1))
+  );
+};
+const preloadHistory = (v: unknown): v is import('../ShellHost.js').HistoryResult =>
+  preloadFailure(v) ||
+  (preloadRecord(v) &&
+    v.ok === true &&
+    preloadCount(v.revision) &&
+    (v.notice === undefined || typeof v.notice === 'string') &&
+    Array.isArray(v.titles) &&
+    v.titles.every(
+      (t: unknown) =>
+        preloadRecord(t) &&
+        typeof t.id === 'string' &&
+        typeof t.name === 'string' &&
+        typeof t.pinned === 'boolean',
+    ));
 const preloadFailure = (value: unknown): value is import('../ShellHost.js').Failure =>
   preloadRecord(value) &&
   value.ok === false &&
@@ -250,6 +285,7 @@ const preloadOpenResult = (value: unknown): value is import('../ShellHost.js').R
   return (
     preloadChapter(chapter) &&
     preloadCatalog(catalog) &&
+    (value.history === undefined || preloadHistoryReading(value.history)) &&
     chapter.catalogId === catalog.id &&
     catalog.chapters.some((entry) => entry.id === chapter.entryId)
   );
@@ -352,6 +388,8 @@ const shellHost = {
   onWindowState: (callback) => preloadSubscribe('shell:window-state', callback, preloadWindowState),
   onSectionHover: (callback) => preloadSubscribe('shell:section-hover', callback, preloadStrings),
   library: {
+    history: (command) => preloadInvoke('library:history', [command], preloadHistory),
+    onHistory: (callback) => preloadSubscribe('library:history-changed', callback, preloadHistory),
     frameColorPicker: async () => {
       if (!document.activeElement?.matches('[data-editor="color"] input[type="color"]:open'))
         return { ok: false, error: 'No active Library color input.' };
@@ -372,6 +410,18 @@ const shellHost = {
     setLayout: (layout) => preloadInvoke('library:layout', [layout], preloadResult),
   },
   reader: {
+    saveHistoryPosition: (update) =>
+      preloadInvoke('reader:history-position', [update], preloadResult),
+    onHistoryFlush: (callback) =>
+      preloadSubscribe(
+        'reader:history-flush',
+        (request) => {
+          void callback()
+            .then(() => preloadInvoke('reader:history-flushed', [request], preloadResult))
+            .catch(() => {});
+        },
+        preloadPositive,
+      ),
     open: (options) => preloadInvoke('reader:open', [options], preloadOpenResult),
     openExternal: (options) => preloadInvoke('reader:external-open', [options], preloadOpenResult),
     onExternalOpen: (callback) => {

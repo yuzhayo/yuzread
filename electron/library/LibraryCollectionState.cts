@@ -19,6 +19,7 @@ import {
 } from './collection/LibraryCollectionTitleFiles.cjs';
 import type { ListedArchive, TitleFolder } from './collection/LibraryCollectionTitleFiles.cjs';
 import { createCoverCache } from './collection/LibraryCollectionCover.cjs';
+import type { HistorySource } from './LibraryHistoryState.cjs';
 
 interface StoredTitle extends LibraryTitleRecord {
   binding?: { root: string; identity: string; available: boolean };
@@ -342,6 +343,30 @@ export async function createLibraryCollectionState(
   }
   return {
     snapshot,
+    async resolveHistoryChapter(titleId: string, archive: ListedArchive) {
+      if (closing || !current.ok) throw new Error('Library collection is unavailable.');
+      const state = current.collection;
+      const title = state.titles.find((t) => t.id === titleId && active(t, state));
+      if (!title?.binding || !title.name)
+        throw new Error('This History title is unavailable in the current Library.');
+      try {
+        const file = await resolveListedArchive(
+          title.binding.root,
+          { name: title.name, identity: title.binding.identity },
+          archive,
+          verifiedArchives,
+        );
+        if (
+          closing ||
+          !current.ok ||
+          state.catalog?.revision !== current.collection.catalog?.revision
+        )
+          throw new Error();
+        return file;
+      } catch {
+        throw new Error('This chapter changed or is unavailable. Its History record was kept.');
+      }
+    },
     async readTitle(request: unknown): Promise<LibraryTitleResult> {
       if (closing || !current.ok || !titleRequest(request))
         return { ok: false, error: 'Invalid title request.' };
@@ -397,7 +422,7 @@ export async function createLibraryCollectionState(
     },
     async openChapter(
       request: unknown,
-      launch: (file: string) => Promise<unknown>,
+      launch: (file: string, source: HistorySource) => Promise<unknown>,
     ): Promise<Result> {
       const list = chapters;
       if (
@@ -423,7 +448,7 @@ export async function createLibraryCollectionState(
         };
       }
       try {
-        await launch(file);
+        await launch(file, { titleId: list.titleId, titleName: list.folder.name, chapter: entry });
         return { ok: true };
       } catch {
         return {

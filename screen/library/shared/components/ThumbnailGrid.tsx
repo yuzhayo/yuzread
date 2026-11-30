@@ -12,6 +12,7 @@ interface BrowseTitles {
   label: string;
   openTitle(titleId: string): void;
   images: ReadonlyMap<string, string>;
+  pinned?: ReadonlySet<string>;
   scrollTop: number;
   setScrollTop(value: number): void;
 }
@@ -100,12 +101,26 @@ export default function ThumbnailGrid({
                 imageFit="cover"
                 onSelect={() => browse.select(title.id)}
                 action={{
-                  label: `${browse.label}: ${title.name ?? index + 1}`,
+                  label: `${browse.label}: ${title.name ?? index + 1}${browse.pinned?.has(title.id) ? ' (pinned)' : ''}`,
                   activate: () => browse.openTitle(title.id),
                 }}
               />
             ) : (
               <Thumbnail part={part} fit="contain" selected={preview?.selectedIndex === index} />
+            )}
+            {title && browse?.pinned?.has(title.id) && (
+              <span
+                aria-hidden="true"
+                data-history-pin
+                style={{
+                  position: 'absolute',
+                  inset: 5,
+                  border: '3px double var(--yr-browseCover-ring, currentColor)',
+                  borderRadius: '3px',
+                  pointerEvents: 'none',
+                  boxShadow: '0 0 0 1px #222, inset 0 0 0 1px #222',
+                }}
+              />
             )}
           </div>
         );

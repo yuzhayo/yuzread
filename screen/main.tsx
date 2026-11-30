@@ -38,6 +38,13 @@ import {
   createOpenChapterPort,
 } from '@logic/LibraryCollectionPorts.ts';
 import { createAppearancePorts } from '@logic/LibraryAppearancePorts.ts';
+import {
+  createHistoryPorts,
+  createReadingPositionPort,
+  createFlushPositionPort,
+  isHistoryReading,
+} from '@logic/HistoryPorts.ts';
+import type { HistoryResult } from '../ShellHost.js';
 import './styles.css';
 
 // LOGIC — discover, validate, compose capabilities, then mount. No filesystem in UI.
@@ -142,6 +149,7 @@ async function start() {
     return (
       chapter(value) &&
       validCatalog(list) &&
+      (v.history === undefined || isHistoryReading(v.history)) &&
       value.catalogId === list.id &&
       list.chapters.some((entry) => entry.id === value.entryId)
     );
@@ -452,6 +460,9 @@ async function start() {
       libraryLayout(bootstrap.libraryLayout) ? bootstrap.libraryLayout : emptyLibraryLayout,
     ),
     ...createLibraryCollectionPorts(bootstrap.libraryCollection),
+    ...createHistoryPorts(),
+    saveHistoryPosition: createReadingPositionPort(),
+    flushHistoryPosition: createFlushPositionPort(),
     openChapter: createOpenChapterPort(),
     ...createAppearancePorts(bootstrap.libraryAppearance),
     saveLibraryLayout: createRequest(
@@ -461,12 +472,25 @@ async function start() {
     ),
   };
   const host = window.shellHost;
+  const publishHistory = (reply: HistoryResult) => {
+    const previous = ports.history.getSnapshot();
+    if (!reply.ok || !previous.ok || reply.revision >= previous.revision)
+      ports.history.publish(reply);
+  };
   const forwardWindowState = (next: WindowState) => {
     const current = ports.windowState.getSnapshot();
     if (next.maximized !== current.maximized || next.minimized !== current.minimized)
       ports.windowState.publish(next);
   };
   const cleanup = [
+    host.library.onHistory(publishHistory),
+    ports.changeHistory.register(async (command) => {
+      const reply = await host.library.history(command);
+      if (reply.ok || command.action === 'read') publishHistory(reply);
+      return reply.ok ? { ok: true } : reply;
+    }),
+    ports.saveHistoryPosition.register(host.reader.saveHistoryPosition),
+    host.reader.onHistoryFlush(() => ports.flushHistoryPosition.request(null)),
     ports.frameColorPicker.register(() => host.library.frameColorPicker()),
     ports.changeAppearance.register(async (change): Promise<Result> => {
       try {
