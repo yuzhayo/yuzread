@@ -6,13 +6,13 @@ must not have to retell the project history to each agent.
 
 ## Workspace checkpoint
 
-- **Last documentation update:** 2026-11-30 21:15 +07:00
-- **Documented implementation HEAD:** `160005d34a0af71d96568677dc5d732a669f7cff`
-- **Commit time:** 2026-11-30T21:15:21+07:00
-- **Commit subject:** `fix: keep Library window controls visible above the dashboard`
+- **Last documentation update:** 2026-11-30 21:29 +07:00
+- **Documented implementation HEAD:** `dd8af13b362aaca32aad08e4d85084fc9f7a25cb`
+- **Commit time:** 2026-11-30T21:28:51+07:00
+- **Commit subject:** `fix: align Library controls with one compact workspace gap`
 - **Branch/upstream:** `main` → `origin/main`
-- **Previous baseline:** `c40fad3` (daily portable with Section 3 chapter opening)
-- **Relationship:** Dev Library has a permanently visible window bar. The daily portable and ZIP built from `ad197da` still have the hover-only Library bar.
+- **Previous baseline:** `160005d` (permanently visible Library window bar)
+- **Relationship:** Dev Library has the fixed window bar and shared 8 px layout gap. The daily portable and ZIP built from `ad197da` still have the hover-only bar and previous spacing.
 
 Required preflight:
 
@@ -284,12 +284,13 @@ Current unfinished work is recorded in the **Current unfinished work** section b
   stay centered in the collapsed rail. Badges use 80% of their container height, capped at 32 px,
   in navigation and the live preview. The artwork is bundled, not loaded from Downloads; legacy
   text-marker declarations are still accepted. The buttons retain their accessible names.
-  In Workspace 1 the 9% action band meets the 91% body directly: different fills,
-  no horizontal divider. The body is one continuous 2:3 cover list with 12 px perimeter padding
-  and 12 px gaps between covers and rows. Browse artwork fills the tile at its original proportions;
+  `screen/library/config.json` owns `layoutGapPx` (8). References to `$layoutGapPx` are
+  resolved to pixels before screen validation. Workspace 1's toolbar controls take 5.4% of
+  workspace height plus one gap above them; the scrollable cover grid supplies the gap below.
+  Its 2:3 covers use the same outer, column and row spacing. Browse artwork fills the tile at its original proportions;
   any excess is cropped equally from opposite edges. The title screen shows the full cover.
   Each row starts one gap below the previous row, a
-  partly visible next row is drawn immediately, and the content ends 12 px after the last row
+  partly visible next row is drawn immediately, and the content ends one gap after the last row
   without a reserved blank page. Every full row reaches the right inset; a short final row
   stays left-aligned at the same cover size. Every browse cover
   opens the title screen for its record; the miniature in `Setting` is passive. Only Workspace 2
@@ -304,8 +305,9 @@ Current unfinished work is recorded in the **Current unfinished work** section b
   in one flex row (`flow`): it starts at 200px, can be dragged between 200px and
   420px, and collapses to a 56px rail. The workspace pane fills the remaining
   width, so native window resizing never stretches the sidebar. Each navigation entry occupies
-  4% of navigation height by default; icon rows can grow to fit a larger sidebar font. Navigation starts 12 px below the top, level with the title cover.
-  Rows start at 0%, 5% and 10% within navigation, leaving 1% between them.
+  4% of navigation content height by default; rows can grow to fit a larger sidebar font.
+  Navigation lays out its entries in order with the shared gap around and between them.
+  Its first entry starts level with the browse controls, title cover and first Settings card.
 - Each Library launch selects `SETTING` (`startupWorkspaceId: workspace3`) with the sidebar
   expanded at 200 px. Interactive changes are still written to Library's `library-layout.json`,
   but the shipped screen does not connect that saved snapshot to the startup layout.
@@ -332,8 +334,8 @@ Current unfinished work is recorded in the **Current unfinished work** section b
   `WorkspacePorts` codecs; `WorkspaceSurface` adds a heading and accepts workspace content
   below it. Workspace 2 uses this surface. Shared code has no Library route list.
 - `Setting` uses `WorkspaceFrame` directly. `Workspace 3` is its accessible region name only.
-  Its initially collapsed `GRID THUMBNAIL` card begins 12% down the workspace with 1.5% insets
-  on each side. The left half contains the horizontal count control and the Auto Fill
+  Its initially collapsed `GRID THUMBNAIL` card starts one shared gap from the top and sides.
+  The left half contains the horizontal count control and the Auto Fill
   toggle. The horizontal control uses four equal columns: plain label, minus, value, plus. The gaps
   are 8 px, without divider lines. `HORIZONTAL` and `AUTO FILL` are plain text
   centered inside transparent, non-interactive cells with a 1 px border and rounded corners.
@@ -377,10 +379,9 @@ Current unfinished work is recorded in the **Current unfinished work** section b
   Its defaults come from app-level presets and window settings; removing the Settings workspace does not
   prevent Library startup or application of saved overrides. Reader and Downloader receive no appearance
   snapshot and reject appearance writes.
-- The Library card header uses `paddingY: 1` (1% of workspace height above and below
-  the label). At 760 px high, the header measured 33.375 px. Screenshot and measurements:
-  `.runtime/library-setting-header-20261129-131116/`.
-- In the 1350 × 1103 workspace, portable verification measured 20.25 px on each side and
+- Dev Library Settings card headers and bodies use the configured pixel inset. The previous
+  percentage-based header is recorded in `.runtime/library-setting-header-20261129-131116/`.
+- In the older 1350 × 1103 portable workspace, verification measured 20.25 px on each side and
   a 132.36 px top offset, unchanged when the card expanded. Each sidebar row was 43.23 px
   high. Screenshots and preservation evidence: `.runtime/library-setting-spacing-20261129-135333/`.
 - A single click or Space selects one cover and fills the action-row title. Double-click or Enter
@@ -430,15 +431,15 @@ Current unfinished work is recorded in the **Current unfinished work** section b
   padding can use up to 80% of workspace height. Section 2 fills the rest, with a 20% minimum. At a
   fixed height, further widening grows only Section 3. Library declares these
   percentages in `columnSplit` and has no fixed pixel cap.
-- Title `spacingPx: 12` applies to the child edges on both axes: 12 px at each outside
-  edge, 6 px per side at the horizontal and vertical joins. The visible Section 1 cover
+- Title `spacingPx` uses the shared gap on both axes: one gap at each outside edge
+  and half a gap per side at the horizontal and vertical joins. The visible Section 1 cover
   uses `fit="contain"`. A transparent, keyboard-accessible button covers only its top half;
   activation closes the nested screen and focuses the Library workspace. The bottom half has no action.
 - Section 2 displays the selected record's name, falling back to `Manga title` for unnamed
   titles. `TitleScreenSection2.tsx` owns the two-column grid, content-sized minimum rows and scrolling for enlarged fonts.
   The heading sits above two rows of equal-sized `LibraryButton` controls. `Open folder` and `Check updates`
   are UI-only. The lower Group button edits any number of memberships for the open title; Resume is disabled. Action IDs, placeholder text,
-  labels, visuals and the 6 px gap are declared in `screen/library/config.json`.
+  labels, visuals and the shared layout gap are declared in `screen/library/config.json`.
   Default- and minimum-size portable checks and screenshot: `.runtime/library-title-actions-20261129-151733/`.
 - Section 3 lists the opened title's direct supported `.cbz` chapters without filename extensions.
   The initial order is natural (`Chapter 2` before `Chapter 10`). Legacy placeholders may

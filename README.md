@@ -787,3 +787,13 @@ Workspaces contain only their labels; catalog behavior remains unimplemented.
 **Why:** The controls should be available without hovering at the top edge or covering the first row.
 
 **Result:** Relaunched the normal dev Library and verified the close button, sidebar toggle and first navigation row were visible. `check:code` and three focused layout checks passed.
+
+## 2026-11-30 21:29 +07:00 - Align the Library sidebar and toolbar
+
+**Summary:** One 8 px layout setting controls the insets and gaps in Library navigation, browse controls, the cover grid, title sections and Settings cards.
+
+**Done:** The first sidebar button and the toolbar start on the same horizontal line. The first row of covers supplies the space below the toolbar, avoiding a double gap.
+
+**Why:** Centering controls inside a percentage-height strip left extra space that changed with the window size.
+
+**Result:** At 1550 × 1103 and 960 × 760, the workspace measured 8 px above and below the toolbar and between cover columns and sidebar rows. `check:code` and 26 layout/grid tests passed. The normal dev app reopened on Library; portable was not rebuilt.
