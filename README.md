@@ -727,3 +727,13 @@ Workspaces contain only their labels; catalog behavior remains unimplemented.
 **Why:** Showing the whole image in the grid left strips of empty background when its proportions differed from the tile.
 
 **Result:** In the normal dev Library, a 193 × 278 cover filled a 322.5 × 483.75 tile, retained its selection ring, and appeared uncropped on the title screen. `check:code` and the screen build passed. Portable was not rebuilt.
+
+## 2026-11-30 18:51 +07:00 - Fill the Library width and scroll rows automatically
+
+**Summary:** Removed the manual VERTICAL control. Full rows fill the browse pane at the selected HORIZONTAL count; covers keep their 2:3 shape and 12 px gaps.
+
+**Done:** Dev starts with four columns. Auto Fill adjusts only the column count around the captured cover width; turning it off restores the manual count. Settings uses the same row calculation as the browse grid. The fresh-profile demo count remains 494.
+
+**Why:** Fitting a fixed number of rows vertically limited cover width and left a large empty strip on wide windows.
+
+**Result:** The focused dev UI check measured full-width rows and preview agreement at 1800 × 500. Increasing height to 1050 showed more covers without changing their width. `check:code`, both dev builds and 28 focused grid, layout and collection checks passed. Portable was not rebuilt.

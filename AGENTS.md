@@ -6,13 +6,13 @@ must not have to retell the project history to each agent.
 
 ## Workspace checkpoint
 
-- **Last documentation update:** 2026-11-30 18:35 +07:00
-- **Documented implementation HEAD:** `b1ecfc9ba86fc74ec19a5cce22d03a5a37821e65`
-- **Commit time:** 2026-11-30T18:35:46+07:00
-- **Commit subject:** `fix: fill Library grid thumbnails with centered cover art`
+- **Last documentation update:** 2026-11-30 18:51 +07:00
+- **Documented implementation HEAD:** `8ad8c3f467202632f82adc6bed7be2edfa0da87e`
+- **Commit time:** 2026-11-30T18:51:11+07:00
+- **Commit subject:** `fix: fit Library grid columns to width and let rows scroll`
 - **Branch/upstream:** `main` → `origin/main`
-- **Previous baseline:** `5df89d8` (Library title-folder creation-time sorting)
-- **Relationship:** Development Library fills grid thumbnails with centered artwork and sorts by folder creation time. Daily portable still contains the full artwork in each tile and uses discovery order for its date sorts.
+- **Previous baseline:** `b1ecfc9` (center-cropped browse artwork)
+- **Relationship:** Dev fills each complete grid row to the right inset. Daily portable still has manual vertical sizing, contained cover artwork and discovery-order date sorting.
 
 Required preflight:
 
@@ -290,7 +290,8 @@ Current unfinished work is recorded in the **Current unfinished work** section b
   any excess is cropped equally from opposite edges. The title screen shows the full cover.
   Each row starts one gap below the previous row, a
   partly visible next row is drawn immediately, and the content ends 12 px after the last row
-  without a reserved blank page. Extra horizontal space stays on the right. Every browse cover
+  without a reserved blank page. Every full row reaches the right inset; a short final row
+  stays left-aligned at the same cover size. Every browse cover
   opens the title screen for its record; the miniature in `Setting` is passive. Only Workspace 2
   has a visible workspace heading.
 - Both panes always use the full window height. Entering the top 1% reveals the
@@ -326,9 +327,9 @@ Current unfinished work is recorded in the **Current unfinished work** section b
   below it. Workspace 2 uses this surface. Shared code has no Library route list.
 - `Setting` uses `WorkspaceFrame` directly. `Workspace 3` is its accessible region name only.
   Its initially collapsed `GRID THUMBNAIL` card begins 12% down the workspace with 1.5% insets
-  on each side. The left half contains horizontal/vertical count controls and the Auto Fill
-  toggle. Manual rows use four equal columns: plain label, minus, value, plus. The gaps
-  are 8 px, without divider lines. `HORIZONTAL`, `VERTICAL` and `AUTO FILL` are plain text
+  on each side. The left half contains the horizontal count control and the Auto Fill
+  toggle. The horizontal control uses four equal columns: plain label, minus, value, plus. The gaps
+  are 8 px, without divider lines. `HORIZONTAL` and `AUTO FILL` are plain text
   centered inside transparent, non-interactive cells with a 1 px border and rounded corners.
   The grid section's `options.labelOutline` configures the cell border. Only the separate `ON`/`OFF` button
   toggles Auto Fill; it spans the last three columns. Rows are at least 46 px tall and
@@ -391,9 +392,9 @@ Current unfinished work is recorded in the **Current unfinished work** section b
   REFRESH/SCAN uses the path chosen in Settings. Choosing a new root does not scan or swap
   the current catalog.
 - `ThumbnailGridContract.ts` computes the continuous row window; `ThumbnailGrid.tsx` draws
-  the intersecting rows plus its small column buffer. The preview payload carries the visible
-  `first` index, `count`, clipped `scrollTop` and relative `selectedIndex`, so the Settings
-  miniature shows the same partial row and selection without a title list or artwork requests.
+  the intersecting rows plus one browse buffer row on either side. The preview receives
+  the filtered title count, selection index and scroll offset. It uses the same row calculation
+  to show the same partial row and selection without a title list or artwork requests.
   Pre-scan demo records follow the same window instead of a one-page slice.
 - Below GRID THUMBNAIL, the initially collapsed PATH and GROUP cards share the scrollable settings
   area. PATH chooses a directory through the Windows picker. GROUP adds named rows and toggles
@@ -437,14 +438,14 @@ Current unfinished work is recorded in the **Current unfinished work** section b
   header toggles sort order. Leaving a title releases its chapter read. A thin
   draggable scrollbar overlays the rows and fades when idle, without reserving width.
   Portable sorting, header bounds, idle fade and drag: `.runtime/library-one-column-20261129-150033/`.
-- Workspace 1 measures a body-sized element outside its hidden frame. At the first valid size,
-  the thumbnail part's 30%/45% 2:3 guide seeds whole counts once. Actual cover dimensions fit
-  the chosen rows and columns after padding/gaps. Manual counts stay fixed on resize. Auto Fill
-  captures the current cover size, disables the steppers, and adjusts effective counts on resize.
-  Switching it off restores both manual counts. Choices last for the current Library session.
-- The shipped maxima (19 columns, 26 rows) fit the minimum browse body with the sidebar fully
-  widened and space for the cover border. A fresh profile seeds 494 demo records. Focused
-  portable evidence, including matching preview and browse screenshots:
+- Workspace 1 measures a body-sized element outside its hidden frame so Settings has a preview
+  before visiting Library. Dev starts at four manual columns (maximum 19). Width after gaps and
+  padding determines cover width; the thumbnail part supplies the aspect ratio. Height only
+  determines which rows are visible. Auto Fill captures cover width once, disables manual
+  stepping, and chooses the nearest column count on width changes. Switching it off restores
+  the manual count. These choices last for the current Library session.
+- A fresh profile seeds 494 demo records (`demoTitleCount`), independently of grid geometry.
+  Earlier portable evidence for the previous two-axis layout:
   `.runtime/grid-preview-1795942688345-portable/`. Seven persistent files matched before and
   after rebuilding and QA: `.runtime/library-thumbnail-grid-20261129-155024/`.
 - Scans qualify immediate child folders by a ZIP-based CBZ with a supported image entry.
@@ -736,7 +737,7 @@ C:\Apps\yuzread\
 │   │   │   │   ├── LibraryBodyWorkspace1Action.tsx Configured top action band and visible SORT mode.
 │   │   │   │   ├── LibraryBodyWorkspace1Body.tsx  Render the browse grid and forward activation.
 │   │   │   │   ├── LibraryBodyWorkspace1Grid.ts  Measure the body, fit covers and own session density.
-│   │   │   │   ├── LibraryBodyWorkspace1Browse.ts Filter/sort records, track scroll and calculate the preview window.
+│   │   │   │   ├── LibraryBodyWorkspace1Browse.ts Filter/sort records and supply preview count, selection and scroll offset.
 │   │   │   │   └── LibraryBodyWorkspace1View.tsx Resolve the selected title ID and switch between browse and title.
 │   │   │   └── workspace3\
 │   │   │       ├── LibraryBodyWorkspace3Sections.ts Validate and bind parent-local registrations in declaration order.
