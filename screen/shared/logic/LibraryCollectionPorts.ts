@@ -1,6 +1,7 @@
 import type {
   LibraryCollectionCommand,
   LibraryCollectionResult,
+  LibraryChapterOpen,
   LibraryTitleRequest,
   LibraryTitleResult,
   Result,
@@ -18,6 +19,30 @@ const strings = (v: unknown): v is string[] =>
   Array.isArray(v) && v.every((s: unknown) => typeof s === 'string');
 const ordinal = (v: unknown): v is number =>
   typeof v === 'number' && Number.isSafeInteger(v) && v >= 0;
+const identifier = (v: unknown): v is string => typeof v === 'string' && /^[\w.-]{1,128}$/.test(v);
+const resultContract = contract(
+  'ui.result',
+  (v: unknown): v is Result =>
+    isObject(v) && (v.ok === true || (v.ok === false && typeof v.error === 'string')),
+);
+export const createOpenChapterPort = () =>
+  createRequest(
+    contract(
+      'library.chapter.open',
+      (v: unknown): v is LibraryChapterOpen =>
+        isObject(v) &&
+        Object.keys(v).length === 3 &&
+        identifier(v.titleId) &&
+        ordinal(v.revision) &&
+        identifier(v.chapterId),
+    ),
+    resultContract,
+    { ok: false, error: 'Library chapter opening is unavailable.' },
+  );
+export const hasOpenChapterPort = (
+  v: unknown,
+): v is { openChapter: ReturnType<typeof createOpenChapterPort> } =>
+  hasRequestPort(v, 'openChapter', 'library.chapter.open', 'ui.result');
 function snapshot(v: unknown): v is LibraryCollectionResult | null {
   if (v === null) return true;
   if (!isObject(v)) return false;
@@ -78,10 +103,10 @@ export function createLibraryCollectionPorts(initial: LibraryCollectionResult | 
         'library.title.request',
         (v: unknown): v is LibraryTitleRequest =>
           isObject(v) &&
-          typeof v.titleId === 'string' &&
-          /^[\w.-]{1,128}$/.test(v.titleId) &&
+          identifier(v.titleId) &&
           ordinal(v.revision) &&
-          (v.kind === 'cover' || v.kind === 'chapters' || v.kind === 'releaseChapters'),
+          (v.kind === 'cover' ||
+            ((v.kind === 'chapters' || v.kind === 'releaseChapters') && identifier(v.listId))),
       ),
       contract(
         'library.title.result',
@@ -98,17 +123,22 @@ export function createLibraryCollectionPorts(initial: LibraryCollectionResult | 
                     (typeof v.image === 'string' &&
                       v.image.length <= 350000 &&
                       /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(v.image)))) ||
-                (v.kind === 'chapters' && strings(v.chapters) && v.chapters.length <= 10000))),
+                (v.kind === 'chapters' &&
+                  Array.isArray(v.chapters) &&
+                  v.chapters.length <= 10000 &&
+                  v.chapters.every(
+                    (row: unknown) =>
+                      isObject(row) &&
+                      identifier(row.id) &&
+                      typeof row.name === 'string' &&
+                      row.name.length <= 255,
+                  )))),
       ),
       { ok: false, error: 'Library title is unavailable' },
     ),
     changeCollection: createRequest(
       contract('library.collection.command', command),
-      contract(
-        'ui.result',
-        (v: unknown): v is Result =>
-          isObject(v) && (v.ok === true || (v.ok === false && typeof v.error === 'string')),
-      ),
+      resultContract,
       { ok: false, error: 'Library collection is unavailable' },
     ),
   };

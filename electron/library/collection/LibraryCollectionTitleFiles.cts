@@ -54,19 +54,25 @@ export function supportedPage(entry: Entry) {
     !entry.fileName.split('/').some((part) => part.startsWith('.') || part === '__MACOSX')
   );
 }
+export interface ListedArchive {
+  name: string;
+  fingerprint: string;
+}
 async function supportedArchive(file: string, validated?: Set<string>) {
-  const stat = validated ? await fs.stat(file, { bigint: true }) : null;
-  const key = stat?.ino
-    ? JSON.stringify([
-        file,
-        String(stat.dev),
-        String(stat.ino),
-        String(stat.size),
-        String(stat.mtimeNs),
-        String(stat.ctimeNs),
-      ])
-    : null;
-  if (key && validated?.has(key)) return true;
+  const stat = await fs.lstat(file, { bigint: true });
+  if (!stat.isFile()) throw new Error('Chapter file changed');
+  const key = JSON.stringify([
+    file,
+    String(stat.dev),
+    String(stat.ino),
+    String(stat.birthtimeNs),
+    String(stat.size),
+    String(stat.mtimeNs),
+    String(stat.ctimeNs),
+  ]);
+  // Some filesystems omit the file ID. Revalidate their archives rather than caching by time alone.
+  const cache = stat.ino ? validated : undefined;
+  if (cache?.has(key)) return key;
   try {
     const { openPromise } = await import('yauzl');
     const zip = await openPromise(file, { autoClose: false });
@@ -74,11 +80,11 @@ async function supportedArchive(file: string, validated?: Set<string>) {
       if (zip.entryCount > 100000) return false;
       for await (const entry of zip.eachEntry())
         if (supportedPage(entry)) {
-          if (validated && key) {
-            if (validated.size >= 10000) validated.clear();
-            validated.add(key);
+          if (cache) {
+            if (cache.size >= 10000) cache.clear();
+            cache.add(key);
           }
-          return true;
+          return key;
         }
       return false;
     } finally {
@@ -91,6 +97,18 @@ async function supportedArchive(file: string, validated?: Set<string>) {
   }
 }
 const artwork = /^cover\.(png|jpe?g|webp|gif|avif|tiff?)$/i;
+// Recheck the listed file against the same archive identity used when it was accepted.
+export async function resolveListedArchive(
+  root: string,
+  title: TitleFolder,
+  chapter: ListedArchive,
+  validated: Set<string>,
+) {
+  const file = await directPath(await titleDirectory(root, title), chapter.name);
+  if ((await supportedArchive(file, validated)) !== chapter.fingerprint)
+    throw new Error('Chapter file changed');
+  return file;
+}
 export async function titleFiles(
   root: string,
   title: TitleFolder,
@@ -105,11 +123,12 @@ export async function titleFiles(
     .filter((n) => /\.cbz$/i.test(n))
     .sort(compareNames);
   if (candidates.length > 10000) throw new Error('Chapter folder exceeds the catalog limit');
-  const chapters: string[] = [];
+  const chapters: ListedArchive[] = [];
   for (const name of candidates) {
     signal?.throwIfAborted();
-    if (await supportedArchive(await directPath(directory, name), validated)) {
-      chapters.push(name);
+    const fingerprint = await supportedArchive(await directPath(directory, name), validated);
+    if (fingerprint) {
+      chapters.push({ name, fingerprint });
       if (firstOnly) break;
     }
   }

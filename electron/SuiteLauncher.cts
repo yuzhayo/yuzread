@@ -19,7 +19,11 @@ export interface SuiteLaunchResult {
 }
 
 // DISCOVERY AND CONNECTIONS — the configured default and CLI select one declared app.
-export function planSuiteLaunch(root: string, args: readonly string[]): SuiteLaunchPlan {
+export function planSuiteLaunch(
+  root: string,
+  args: readonly string[],
+  portableRoot?: string,
+): SuiteLaunchPlan {
   const applications = discoverSuiteApplications(root);
   const config: unknown = JSON.parse(
     fs.readFileSync(path.join(root, 'electron/suite.json'), 'utf8'),
@@ -46,9 +50,12 @@ export function planSuiteLaunch(root: string, args: readonly string[]): SuiteLau
   return {
     applicationId: application.id,
     processName: application.processName,
-    executable: path.join(root, '.runtime/suite-runtime', `${application.processName}.exe`),
-    args: [root, ...forwarded],
-    cwd: root,
+    executable: path.join(
+      portableRoot ?? path.join(root, '.runtime/suite-runtime'),
+      `${application.processName}.exe`,
+    ),
+    args: portableRoot ? forwarded : [root, ...forwarded],
+    cwd: portableRoot ?? root,
   };
 }
 

@@ -12,6 +12,7 @@ import {
   suiteName,
 } from './SuiteApplications.cjs';
 import { createDiagnosticLog } from './DiagnosticLog.cjs';
+import { planSuiteLaunch, launchSuiteApplication } from './SuiteLauncher.cjs';
 import { createSectionHover } from './SectionHover.cjs';
 import { registerReaderScheme, createCbzReader } from './reader/CbzArchive.cjs';
 import { createReaderPreferences } from './reader/ReaderPreferences.cjs';
@@ -64,6 +65,7 @@ const channels = [
   'library:layout',
   'library:collection',
   'library:title',
+  'library:open-chapter',
   'library:appearance',
   'reader:open',
   'reader:external-open',
@@ -135,6 +137,14 @@ if (portableStorage) {
   process.env.TMP = portableStorage.temp;
 }
 const ownsLock = (qa && !process.argv.includes('--qa-lock')) || app.requestSingleInstanceLock();
+function launchChapterInReader(file: string) {
+  const args = ['--app=reader', file];
+  if (qa) {
+    args.push('--qa', `--qa-profile=${qaProfileName || process.pid}`);
+    if (process.argv.includes('--qa-lock')) args.push('--qa-lock');
+  }
+  return launchSuiteApplication(planSuiteLaunch(root, args, portable?.root));
+}
 if (ownsLock && portableStorage) preparePortablePrimaryRuntime(portableStorage);
 let window: BrowserWindow | undefined;
 let log: ReturnType<typeof createDiagnosticLog> | undefined;
@@ -305,6 +315,11 @@ else {
           collectionStore?.readTitle(request) ?? {
             ok: false,
             error: 'Library title is unavailable',
+          },
+        'library:open-chapter': (request: unknown) =>
+          collectionStore?.openChapter(request, launchChapterInReader) ?? {
+            ok: false,
+            error: 'Opening a Library chapter is unavailable in this application.',
           },
         'library:layout': (value: unknown) =>
           currentLibraryLayout?.update(value) ?? {

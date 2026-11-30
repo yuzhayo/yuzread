@@ -577,6 +577,10 @@
       "to": { "area": "native", "port": "readTitle" }
     },
     {
+      "from": { "area": "libraryBody", "port": "openChapter" },
+      "to": { "area": "native", "port": "openChapter" }
+    },
+    {
       "from": { "area": "libraryWindowsBar", "port": "toggleSidebar" },
       "to": { "area": "librarySidebar", "port": "toggleSidebar" }
     },

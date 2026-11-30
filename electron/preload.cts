@@ -118,7 +118,17 @@ const preloadTitleResult = (v: unknown): v is import('../ShellHost.js').LibraryT
     typeof v.titleId === 'string' &&
     preloadCount(v.revision) &&
     (v.kind === 'releaseChapters' ||
-      (v.kind === 'chapters' && preloadStrings(v.chapters) && v.chapters.length <= 10000) ||
+      (v.kind === 'chapters' &&
+        Array.isArray(v.chapters) &&
+        v.chapters.length <= 10000 &&
+        v.chapters.every(
+          (row: unknown) =>
+            preloadRecord(row) &&
+            typeof row.id === 'string' &&
+            /^[\w.-]{1,128}$/.test(row.id) &&
+            typeof row.name === 'string' &&
+            row.name.length <= 255,
+        )) ||
       (v.kind === 'cover' &&
         (v.image === null ||
           (typeof v.image === 'string' &&
@@ -353,6 +363,7 @@ const shellHost = {
     changeCollection: (command) =>
       preloadInvoke('library:collection', [command], preloadCollectionResult),
     readTitle: (request) => preloadInvoke('library:title', [request], preloadTitleResult),
+    openChapter: (request) => preloadInvoke('library:open-chapter', [request], preloadResult),
     setLayout: (layout) => preloadInvoke('library:layout', [layout], preloadResult),
   },
   reader: {

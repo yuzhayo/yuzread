@@ -22,7 +22,10 @@ import {
   parentBinding,
 } from '../screen/shared/logic/ParentConnections.ts';
 import { createWindowControlPorts } from '../screen/shared/logic/WindowControlPorts.ts';
-import { createLibraryCollectionPorts } from '../screen/shared/logic/LibraryCollectionPorts.ts';
+import {
+  createLibraryCollectionPorts,
+  createOpenChapterPort,
+} from '../screen/shared/logic/LibraryCollectionPorts.ts';
 import { createAppearancePorts } from '../screen/shared/logic/LibraryAppearancePorts.ts';
 import {
   createNavigationState,
@@ -277,7 +280,9 @@ async function inspectApplication(config, modules) {
     sink,
   );
   const windows = createWindowControlPorts();
+  const openChapter = createOpenChapterPort();
   const native = parentBinding({
+    openChapter,
     windowAction: windows.action,
     windowState: windows.windowState,
     title: windows.title,
@@ -300,12 +305,36 @@ async function inspectApplication(config, modules) {
   return {
     sink,
     plan,
+    native,
+    openChapter,
     close() {
       plan.areas.forEach((item) => item.dispose());
       native.dispose();
     },
   };
 }
+
+test('Section 3 can send its chapter identity through the actual Library body-to-native connection', async () => {
+  const f = await inspectApplication(library, libraryModules);
+  const parents = new Map(f.plan.areas.map((area) => [area.config.id, area]));
+  parents.set('native', f.native);
+  const disconnect = connectParents(f.plan.connections, parents);
+  const received = [];
+  f.openChapter.register((request) => {
+    received.push(request);
+    return { ok: true };
+  });
+  try {
+    const endpoint = parents.get('libraryBody').endpoints.openChapter;
+    const request = { titleId: 'title', revision: 1, chapterId: 'chapter' };
+    assert.deepEqual(await endpoint.invoke(request), { ok: true });
+    await assert.rejects(endpoint.invoke({ ...request, chapterId: '' }), /Invalid parent input/);
+    assert.deepEqual(received, [request]);
+  } finally {
+    disconnect();
+    f.close();
+  }
+});
 
 test('real Library declarations discover three unique pairs with valid layout and ports', async () => {
   const fixture = await inspectApplication(library, libraryModules);

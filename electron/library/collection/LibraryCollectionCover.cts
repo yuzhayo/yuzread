@@ -69,7 +69,7 @@ export function createCoverCache(cache: string) {
     turn = 0;
   async function load(id: string, root: string, title: TitleFolder) {
     const files = await titleFiles(root, title, true);
-    const chapter = files.chapters[0];
+    const chapter = files.chapters[0]?.name;
     for (const name of [...files.covers, ...(chapter ? [chapter] : [])]) {
       if (closing) break;
       try {

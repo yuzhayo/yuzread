@@ -5,7 +5,7 @@ import { boundsStyle } from '@logic/Appearance.ts';
 import { boundsOverlap, finite, isId, isObject, validBounds } from '@logic/VisualConfig.ts';
 import type { Bounds } from '@logic/VisualConfig.ts';
 import { isSortableTableConfig } from '../SortableTable.tsx';
-import type { SortableTableConfig } from '../SortableTable.tsx';
+import type { SortableTableConfig, TableRowActions } from '../SortableTable.tsx';
 
 type TitleButton = string | null | { id: string; label: string };
 interface TitleSection {
@@ -35,7 +35,7 @@ export function titlePlaceholder(config: TitleScreenConfig) {
 interface TitleScreenContent {
   title: TitleScreenItem;
   image?: string | undefined;
-  tableRows?: string[][] | undefined;
+  tableActions?: TableRowActions | undefined;
   tableStatus?: string | undefined;
   thumbnail?: ResolvedPart;
   onClose?: () => void;

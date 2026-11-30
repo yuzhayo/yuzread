@@ -4,6 +4,7 @@ import type {
   LibraryTitleRecord,
   LibraryCollectionCommand,
   LibraryTitleRequest,
+  LibraryChapterOpen,
   LibraryTitleResult,
   LibraryAppearanceData,
   LibraryAppearanceChange,
@@ -12,7 +13,10 @@ import type {
 import type { TitleScreenConfig } from '@ui/screen/TitleScreen.tsx';
 import type { WorkspaceScreenNavigation } from '@ui/WorkspaceFrame.tsx';
 import { createLayoutModePort } from '@logic/AreaLayoutState.ts';
-import { createLibraryCollectionPorts } from '@logic/LibraryCollectionPorts.ts';
+import {
+  createLibraryCollectionPorts,
+  createOpenChapterPort,
+} from '@logic/LibraryCollectionPorts.ts';
 import { createAppearancePorts } from '@logic/LibraryAppearancePorts.ts';
 import { createRequest, createState } from '@logic/ParentConnections.ts';
 import {
@@ -36,6 +40,7 @@ import {
 // CONFIG AND CONTRACT — workspace identity and placement relays, without selection policy.
 export const createLibraryBodyPorts = () => ({
   ...createLibraryCollectionPorts(),
+  openChapter: createOpenChapterPort(),
   ...createAppearancePorts(),
   layoutMode: createLayoutModePort(),
   activeWorkspace: createActiveWorkspacePort(),
@@ -130,6 +135,7 @@ export interface LibraryBodyWorkspace1Screen {
   titleId: string;
 }
 export interface LibraryBodyWorkspace1ViewProps {
+  openChapter(request: LibraryChapterOpen): Promise<Result>;
   navigation: WorkspaceScreenNavigation<LibraryBodyWorkspace1Screen>;
   titles: readonly LibraryTitleRecord[];
   browse: LibraryBrowse;

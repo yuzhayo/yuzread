@@ -1,7 +1,7 @@
 import { hasParts, isNamedRecord } from '@logic/ConfigValidation.ts';
 import { finite, isObject } from '@logic/VisualConfig.ts';
 import { useSyncExternalStore, useLayoutEffect } from 'react';
-import { hasCollectionPorts } from '@logic/LibraryCollectionPorts.ts';
+import { hasCollectionPorts, hasOpenChapterPort } from '@logic/LibraryCollectionPorts.ts';
 import type { LibraryCollectionPorts } from '@logic/LibraryCollectionPorts.ts';
 import type { ComponentType } from 'react';
 import { isTitleScreenConfig, titlePlaceholder } from '@ui/screen/TitleScreen.tsx';
@@ -21,6 +21,7 @@ import type { GridOwnerInput } from './workspace1/LibraryBodyWorkspace1Grid.ts';
 import { discoverWorkspaceRegions } from './workspace1/LibraryBodyWorkspace1Regions.ts';
 import { useWorkspaceBrowse, browsePreview } from './workspace1/LibraryBodyWorkspace1Browse.ts';
 import type {
+  LibraryBodyPorts,
   LibraryBodyWorkspace1Region,
   LibraryBodyWorkspace1RegionConfig,
   LibraryBodyWorkspace1Screen,
@@ -119,7 +120,8 @@ export default function LibraryBodyWorkspace1({
   LibraryBodyWorkspace1RegionConfig,
   WorkspaceFrameInput &
     GridOwnerInput &
-    LibraryCollectionPorts & { publishPreview: GridPorts['gridPreview']['publish'] }
+    LibraryCollectionPorts &
+    Pick<LibraryBodyPorts, 'openChapter'> & { publishPreview: GridPorts['gridPreview']['publish'] }
 >) {
   const { probe, grid } = useThumbnailGrid(config, input);
   const result = useSyncExternalStore(input.collection.subscribe, input.collection.getSnapshot);
@@ -158,6 +160,7 @@ export default function LibraryBodyWorkspace1({
               labels={config.browseLabels}
               browse={browse}
               changeCollection={input.changeCollection.request}
+              openChapter={input.openChapter.request}
               titleScreen={config.titleScreen}
               parts={config.parts}
               renderBrowse={(openTitle) => {
@@ -181,8 +184,16 @@ export const child = defineChild(
   LibraryBodyWorkspace1,
   validateConfig,
   { componentId: 'library.workspace1', configKeys, partKeys },
-  (value): value is WorkspaceFramePorts & GridPorts & LibraryCollectionPorts =>
-    acceptsWorkspaceFrame(value) && hasGridPorts(value) && hasCollectionPorts(value),
+  (
+    value,
+  ): value is WorkspaceFramePorts &
+    GridPorts &
+    LibraryCollectionPorts &
+    Pick<LibraryBodyPorts, 'openChapter'> =>
+    acceptsWorkspaceFrame(value) &&
+    hasGridPorts(value) &&
+    hasCollectionPorts(value) &&
+    hasOpenChapterPort(value),
   (ports, report) => ({
     ...workspaceFrameInput(ports, report),
     gridState: ports.gridState,
@@ -190,6 +201,7 @@ export const child = defineChild(
     collection: ports.collection,
     changeCollection: ports.changeCollection,
     readTitle: ports.readTitle,
+    openChapter: ports.openChapter,
     publishPreview: ports.gridPreview.publish,
   }),
 );

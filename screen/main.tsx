@@ -33,7 +33,10 @@ import type {
   LibraryLayoutSnapshot,
 } from '../ShellHost.js';
 import { emptyLibraryLayout } from '@logic/SidebarSizePorts.ts';
-import { createLibraryCollectionPorts } from '@logic/LibraryCollectionPorts.ts';
+import {
+  createLibraryCollectionPorts,
+  createOpenChapterPort,
+} from '@logic/LibraryCollectionPorts.ts';
 import { createAppearancePorts } from '@logic/LibraryAppearancePorts.ts';
 import './styles.css';
 
@@ -449,6 +452,7 @@ async function start() {
       libraryLayout(bootstrap.libraryLayout) ? bootstrap.libraryLayout : emptyLibraryLayout,
     ),
     ...createLibraryCollectionPorts(bootstrap.libraryCollection),
+    openChapter: createOpenChapterPort(),
     ...createAppearancePorts(bootstrap.libraryAppearance),
     saveLibraryLayout: createRequest(
       contract('native.library.layout.save.input', libraryLayout),
@@ -496,6 +500,7 @@ async function start() {
     ),
     ports.saveReaderPreference.register(host.reader.setPreference),
     ports.readTitle.register(host.library.readTitle),
+    ports.openChapter.register(host.library.openChapter),
     ports.changeCollection.register(async (command): Promise<Result> => {
       try {
         const reply = await host.library.changeCollection(command);

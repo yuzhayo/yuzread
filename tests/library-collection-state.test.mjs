@@ -132,9 +132,22 @@ test('first scan preserves legacy bytes; rescans bind folders, not slots, across
     JSON.parse(await fs.readFile(file, 'utf8')).titles.find((x) => x.id === 'unbound'),
     legacy.titles[0],
   );
-  const read = (titleId, kind) =>
-    store.readTitle({ titleId, kind, revision: snap().catalog.revision });
-  assert.deepEqual((await read(a.id, 'chapters')).chapters, ['Chapter 2', 'Chapter 10']);
+  const read = (titleId, kind, listId = 'current') =>
+    store.readTitle({ titleId, kind, listId, revision: snap().catalog.revision });
+  const rows = (await read(a.id, 'chapters')).chapters;
+  assert.deepEqual(
+    rows.map((row) => row.name),
+    ['Chapter 2', 'Chapter 10'],
+  );
+  const launched = [];
+  const open = (titleId, chapterId) =>
+    store.openChapter({ titleId, chapterId, revision: snap().catalog.revision }, async (file) =>
+      launched.push(file),
+    );
+  assert.equal((await open(a.id, rows[1].id)).ok, true);
+  assert.equal((await open(b.id, rows[0].id)).ok, false);
+  assert.equal((await open(a.id, 'unknown')).ok, false);
+  assert.deepEqual(launched, [path.join(root, 'Manga 1', 'Chapter 10.CBZ')]);
   const pixel = async (id) => {
     const { image } = await read(id, 'cover');
     return [
@@ -157,13 +170,27 @@ test('first scan preserves legacy bytes; rescans bind folders, not slots, across
   const interrupted = read(a.id, 'chapters');
   assert.equal((await read(a.id, 'releaseChapters')).kind, 'releaseChapters');
   assert.equal((await interrupted).ok, false);
-  assert.deepEqual((await read(b.id, 'chapters')).chapters, ['Chapter 2']);
+  const second = (await read(b.id, 'chapters', 'next')).chapters;
+  assert.deepEqual(
+    second.map((row) => row.name),
+    ['Chapter 2'],
+  );
+  await read(b.id, 'releaseChapters', 'earlier');
+  assert.equal((await open(b.id, second[0].id)).ok, true);
+  assert.equal((await open(a.id, rows[0].id)).ok, false);
   const brokenPages = path.join(dir, 'broken-pages.zip');
   await fs.writeFile(path.join(pages, 'invalid.png'), 'unreadable image');
   execFileSync('tar.exe', ['-a', '-cf', brokenPages, '-C', pages, 'invalid.png']);
   await fs.copyFile(brokenPages, path.join(root, 'Manga 2', 'Chapter 2.cbz'));
   assert.equal((await read(b.id, 'cover')).image, null);
-  assert.deepEqual((await read(b.id, 'chapters')).chapters, ['Chapter 2']);
+  assert.equal((await open(b.id, second[0].id)).ok, false);
+  const replaced = (await read(b.id, 'chapters')).chapters;
+  assert.deepEqual(
+    replaced.map((row) => row.name),
+    ['Chapter 2'],
+  );
+  await read(b.id, 'releaseChapters');
+  assert.equal((await open(b.id, replaced[0].id)).ok, false);
   await store.change({ action: 'membership', titleId: a.id, groupId: 'g', included: true });
   await fs.rename(path.join(root, 'Manga 1'), path.join(root, 'Renamed'));
   await fs.copyFile(archive, path.join(root, 'Renamed', 'Chapter 3.cbz'));
@@ -175,9 +202,12 @@ test('first scan preserves legacy bytes; rescans bind folders, not slots, across
   assert.equal(renamed.addedUtcNs, a.addedUtcNs);
   const other = path.join(dir, 'other');
   await fs.mkdir(other);
+  const sameChapter = (await read(renamed.id, 'chapters')).chapters[0];
   await pick(other);
   assert.equal(snap().catalog.root, root);
+  assert.equal((await open(renamed.id, sameChapter.id)).ok, true);
   await scan();
+  assert.equal((await open(renamed.id, sameChapter.id)).ok, false);
   assert.deepEqual(snap().titles, []);
   await fs.mkdir(path.join(other, 'Renamed'));
   await fs.copyFile(archive, path.join(other, 'Renamed', 'part.cbz'));

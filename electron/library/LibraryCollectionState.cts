@@ -5,16 +5,19 @@ import type {
   LibraryCollection,
   LibraryCollectionResult,
   LibraryTitleRecord,
+  LibraryTitleRequest,
   LibraryTitleResult,
+  Result,
 } from '../../ShellHost.js';
 import { errorText, isRecord } from '../WindowConfig.cjs';
 import {
   directName,
   legacyFolderCreationTime,
+  resolveListedArchive,
   scanFolders,
   titleFiles,
 } from './collection/LibraryCollectionTitleFiles.cjs';
-import type { TitleFolder } from './collection/LibraryCollectionTitleFiles.cjs';
+import type { ListedArchive, TitleFolder } from './collection/LibraryCollectionTitleFiles.cjs';
 import { createCoverCache } from './collection/LibraryCollectionCover.cjs';
 
 interface StoredTitle extends LibraryTitleRecord {
@@ -36,6 +39,15 @@ const name = (v: unknown): v is string =>
   typeof v === 'string' && v.trim().length > 0 && v.length <= 256;
 const natural = (v: unknown): v is number =>
   typeof v === 'number' && Number.isSafeInteger(v) && v >= 0;
+function titleRequest(v: unknown): v is LibraryTitleRequest {
+  return (
+    isRecord(v) &&
+    id(v.titleId) &&
+    natural(v.revision) &&
+    (v.kind === 'cover' ||
+      ((v.kind === 'chapters' || v.kind === 'releaseChapters') && id(v.listId)))
+  );
+}
 function storedCollection(v: unknown): v is StoredCollection {
   if (
     !isRecord(v) ||
@@ -201,7 +213,21 @@ export async function createLibraryCollectionState(
   const file = path.join(directory, 'library-collection.json');
   const covers = createCoverCache(cacheDirectory);
   const verifiedArchives = new Set<string>();
-  let chapters: { titleId: string; revision: number; abort: AbortController } | undefined;
+  let chapters:
+    | {
+        titleId: string;
+        revision: number;
+        listId: string;
+        abort: AbortController;
+        files: Map<string, ListedArchive>;
+        root: string;
+        folder: TitleFolder;
+      }
+    | undefined;
+  function releaseChapters() {
+    chapters?.abort.abort();
+    chapters = undefined;
+  }
   let current: { ok: true; collection: StoredCollection } | { ok: false; error: string };
   let scan: { abort: AbortController; task: Promise<LibraryCollectionResult> } | undefined;
   function snapshot(): LibraryCollectionResult {
@@ -256,6 +282,7 @@ export async function createLibraryCollectionState(
       scan?.abort.abort();
       scan = undefined;
     }
+    if (chapters && chapters.revision !== collection.catalog?.revision) releaseChapters();
     current = { ok: true, collection };
   };
   try {
@@ -316,21 +343,16 @@ export async function createLibraryCollectionState(
   return {
     snapshot,
     async readTitle(request: unknown): Promise<LibraryTitleResult> {
-      if (
-        closing ||
-        !current.ok ||
-        !isRecord(request) ||
-        !id(request.titleId) ||
-        !natural(request.revision) ||
-        (request.kind !== 'cover' &&
-          request.kind !== 'chapters' &&
-          request.kind !== 'releaseChapters')
-      )
+      if (closing || !current.ok || !titleRequest(request))
         return { ok: false, error: 'Invalid title request.' };
       const result = { ok: true, titleId: request.titleId, revision: request.revision } as const;
       if (request.kind === 'releaseChapters') {
-        if (chapters?.titleId === request.titleId && chapters.revision === request.revision)
-          chapters.abort.abort();
+        if (
+          chapters?.titleId === request.titleId &&
+          chapters.revision === request.revision &&
+          chapters.listId === request.listId
+        )
+          releaseChapters();
         return { ...result, kind: 'releaseChapters' };
       }
       const state = current.collection;
@@ -346,22 +368,69 @@ export async function createLibraryCollectionState(
             kind: 'cover',
             image: await covers.read(title.id, root, folder, request.revision),
           };
-        chapters?.abort.abort();
+        releaseChapters();
         const abort = new AbortController();
-        chapters = { titleId: title.id, revision: request.revision, abort };
-        try {
-          const files = await titleFiles(root, folder, false, abort.signal, verifiedArchives);
-          abort.signal.throwIfAborted();
-          return {
-            ...result,
-            kind: 'chapters',
-            chapters: files.chapters.map((n) => n.slice(0, -4)),
-          };
-        } finally {
-          if (chapters?.abort === abort) chapters = undefined;
-        }
+        const entries = new Map<string, ListedArchive>();
+        chapters = {
+          titleId: title.id,
+          revision: request.revision,
+          listId: request.listId,
+          root,
+          folder,
+          abort,
+          files: entries,
+        };
+        const files = await titleFiles(root, folder, false, abort.signal, verifiedArchives);
+        abort.signal.throwIfAborted();
+        return {
+          ...result,
+          kind: 'chapters',
+          chapters: files.chapters.map((chapter) => {
+            const chapterId = randomUUID();
+            entries.set(chapterId, chapter);
+            return { id: chapterId, name: chapter.name.slice(0, -4) };
+          }),
+        };
       } catch {
         return { ok: false, error: 'Title files are unavailable. Refresh the Library.' };
+      }
+    },
+    async openChapter(
+      request: unknown,
+      launch: (file: string) => Promise<unknown>,
+    ): Promise<Result> {
+      const list = chapters;
+      if (
+        closing ||
+        !list ||
+        !isRecord(request) ||
+        Object.keys(request).length !== 3 ||
+        request.titleId !== list.titleId ||
+        request.revision !== list.revision ||
+        !id(request.chapterId)
+      )
+        return { ok: false, error: 'Chapter is no longer available. Reopen the title.' };
+      const entry = list.files.get(request.chapterId);
+      if (!entry) return { ok: false, error: 'Chapter is no longer available. Reopen the title.' };
+      let file: string;
+      try {
+        file = await resolveListedArchive(list.root, list.folder, entry, verifiedArchives);
+        list.abort.signal.throwIfAborted();
+      } catch {
+        return {
+          ok: false,
+          error: 'Chapter changed or is unavailable. Reopen the title and try again.',
+        };
+      }
+      try {
+        await launch(file);
+        return { ok: true };
+      } catch {
+        return {
+          ok: false,
+          error:
+            'Could not start Yuzread Reader. Check that its executable is available and try again.',
+        };
       }
     },
     async change(
@@ -413,7 +482,7 @@ export async function createLibraryCollectionState(
     close: async () => {
       closing = true;
       scan?.abort.abort();
-      chapters?.abort.abort();
+      releaseChapters();
       verifiedArchives.clear();
       await Promise.all([pending, scan?.task, covers.close()]);
     },

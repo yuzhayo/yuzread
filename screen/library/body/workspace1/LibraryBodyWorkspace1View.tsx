@@ -2,7 +2,7 @@ import TitleScreen from '@ui/screen/TitleScreen.tsx';
 import LibraryButton from '../../shared/components/LibraryButton.tsx';
 import LibraryGroupPicker from '../../shared/components/LibraryGroupPicker.tsx';
 import type { LibraryBodyWorkspace1ViewProps } from '../LibraryBodyContract.ts';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 
 // UI — this workspace maps its screen names to content; the frame handles returning home.
 function LibraryBodyWorkspace1View({
@@ -11,6 +11,7 @@ function LibraryBodyWorkspace1View({
   labels,
   browse,
   changeCollection,
+  openChapter,
   titleScreen,
   parts,
   renderBrowse,
@@ -23,9 +24,12 @@ function LibraryBodyWorkspace1View({
   const [detail, setDetail] = useState<{
     id: string;
     revision: number;
-    rows: string[][];
+    listId: string;
+    rows: { id: string; cells: string[] }[];
+    selected: string | null;
     status: string;
   } | null>(null);
+  const pendingOpen = useRef<string | null>(null);
   const [cover, setCover] = useState<{ id: string; revision: number; image: string | null } | null>(
     null,
   );
@@ -36,11 +40,19 @@ function LibraryBodyWorkspace1View({
       return;
     }
     let active = true;
+    const listId = crypto.randomUUID();
     const unavailable = () => {
       if (active)
-        setDetail({ id, revision, rows: [], status: 'Chapters unavailable. Refresh the Library.' });
+        setDetail({
+          id,
+          revision,
+          listId,
+          selected: null,
+          rows: [],
+          status: 'Chapters unavailable. Refresh the Library.',
+        });
     };
-    void readTitle({ kind: 'chapters', titleId: id, revision }).then((reply) => {
+    void readTitle({ kind: 'chapters', titleId: id, revision, listId }).then((reply) => {
       if (!active) return;
       if (
         !reply.ok ||
@@ -54,7 +66,9 @@ function LibraryBodyWorkspace1View({
       setDetail({
         id,
         revision,
-        rows: reply.chapters.map((name) => [name]),
+        listId,
+        selected: null,
+        rows: reply.chapters.map((chapter) => ({ id: chapter.id, cells: [chapter.name] })),
         status: reply.chapters.length ? '' : 'No chapters found.',
       });
     }, unavailable);
@@ -72,10 +86,36 @@ function LibraryBodyWorkspace1View({
       .catch(() => {});
     return () => {
       active = false;
-      void readTitle({ kind: 'releaseChapters', titleId: id, revision }).catch(() => {});
+      void readTitle({ kind: 'releaseChapters', titleId: id, revision, listId }).catch(() => {});
     };
   }, [id, revision, readTitle]);
   const current = detail && detail.id === id && detail.revision === revision ? detail : null;
+  function selectChapter(chapterId: string) {
+    setDetail((previous) =>
+      previous && previous.listId === current?.listId
+        ? { ...previous, selected: chapterId, status: '' }
+        : previous,
+    );
+  }
+  async function activateChapter(chapterId: string) {
+    if (!current || pendingOpen.current === current.listId) return;
+    const { listId, id: titleId, revision: catalogRevision } = current;
+    pendingOpen.current = listId;
+    selectChapter(chapterId);
+    let error = '';
+    try {
+      const result = await openChapter({ titleId, revision: catalogRevision, chapterId });
+      if (!result.ok) error = result.error;
+    } catch {
+      error = 'Could not open the chapter in Yuzread Reader. Try again.';
+    } finally {
+      if (pendingOpen.current === listId) pendingOpen.current = null;
+    }
+    if (error)
+      setDetail((previous) =>
+        previous?.listId === listId ? { ...previous, status: error } : previous,
+      );
+  }
   return title ? (
     <TitleScreen
       key={title.id}
@@ -85,7 +125,16 @@ function LibraryBodyWorkspace1View({
           ? (cover.image ?? undefined)
           : undefined
       }
-      tableRows={revision === undefined ? undefined : (current?.rows ?? [])}
+      tableActions={
+        revision === undefined
+          ? undefined
+          : {
+              rows: current?.rows ?? [],
+              selected: current?.selected ?? null,
+              select: selectChapter,
+              activate: (chapterId) => void activateChapter(chapterId),
+            }
+      }
       tableStatus={revision === undefined ? undefined : (current?.status ?? 'Loading chapters…')}
       config={titleScreen}
       thumbnail={parts.thumbnail}

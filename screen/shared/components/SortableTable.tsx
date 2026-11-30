@@ -5,6 +5,12 @@ import SortableTableScrollbar from './SortableTableScrollbar.tsx';
 interface SortableColumn {
   label: string;
 }
+export interface TableRowActions {
+  rows: { id: string; cells: string[] }[];
+  selected: string | null;
+  select(id: string): void;
+  activate(id: string): void;
+}
 export interface SortableTableConfig {
   label: string;
   columns: SortableColumn[];
@@ -42,11 +48,19 @@ export function isSortableTableConfig(value: unknown): value is SortableTableCon
 
 // The view reorders its own rows; the source order is never modified or persisted.
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
-export default function SortableTable({ config }: { config: SortableTableConfig }) {
+export default function SortableTable({
+  config,
+  actions,
+}: {
+  config: SortableTableConfig;
+  actions?: TableRowActions | undefined;
+}) {
   const viewport = useRef<HTMLDivElement>(null);
   const viewportId = useId();
   const [sort, setSort] = useState<{ column: number; descending: boolean } | null>(null);
-  const rows = config.rows.map((cells, sourceIndex) => ({ cells, sourceIndex }));
+  const rows = actions
+    ? [...actions.rows]
+    : config.rows.map((cells, index) => ({ cells, id: String(index) }));
   if (sort)
     rows.sort((a, b) => {
       const order = collator.compare(a.cells[sort.column] ?? '', b.cells[sort.column] ?? '');
@@ -128,12 +142,39 @@ export default function SortableTable({ config }: { config: SortableTableConfig 
           </tr>
         </thead>
         <tbody>
-          {rows.map(({ cells, sourceIndex }, index) => (
+          {rows.map(({ cells, id }, index) => (
             <tr
-              key={sourceIndex}
+              key={id}
+              tabIndex={actions ? 0 : undefined}
+              aria-current={actions?.selected === id ? true : undefined}
+              onClick={
+                actions &&
+                ((event) => {
+                  event.currentTarget.focus({ preventScroll: true });
+                  actions.select(id);
+                })
+              }
+              onDoubleClick={actions && (() => actions.activate(id))}
+              onKeyDown={
+                actions &&
+                ((event) => {
+                  if (
+                    event.key !== 'Enter' ||
+                    event.altKey ||
+                    event.ctrlKey ||
+                    event.metaKey ||
+                    event.shiftKey
+                  )
+                    return;
+                  event.preventDefault();
+                  if (!event.repeat) actions.activate(id);
+                })
+              }
               style={{
                 height: config.rowHeightPx,
                 background: index % 2 === 0 ? config.colors.row : config.colors.alternate,
+                cursor: actions ? 'pointer' : undefined,
+                boxShadow: actions?.selected === id ? 'inset 0 0 0 2px currentColor' : undefined,
               }}
             >
               {cells.map((cell, column) => (

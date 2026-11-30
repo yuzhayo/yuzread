@@ -90,15 +90,23 @@ export type LibraryCollectionCommand =
   | { action: 'removeGroup'; groupId: string }
   | { action: 'membership'; titleId: string; groupId: string; included: boolean };
 export type LibraryCollectionResult = { ok: true; collection: LibraryCollection } | Failure;
-export interface LibraryTitleRequest {
+export type LibraryTitleRequest = {
   titleId: string;
   revision: number;
-  kind: 'chapters' | 'cover' | 'releaseChapters';
+} & ({ kind: 'cover' } | { kind: 'chapters' | 'releaseChapters'; listId: string });
+export interface LibraryChapterRow {
+  id: string;
+  name: string;
+}
+export interface LibraryChapterOpen {
+  titleId: string;
+  revision: number;
+  chapterId: string;
 }
 export type LibraryTitleResult =
   | Failure
   | ({ ok: true; titleId: string; revision: number } & (
-      | { kind: 'chapters'; chapters: string[] }
+      | { kind: 'chapters'; chapters: LibraryChapterRow[] }
       | { kind: 'cover'; image: string | null }
       | { kind: 'releaseChapters' }
     ));
@@ -270,6 +278,7 @@ export interface InvokeChannels {
   'shell:startup-error': { args: [message: string]; result: Result };
   'library:layout': { args: [layout: LibraryLayoutSnapshot]; result: Result };
   'library:title': { args: [request: LibraryTitleRequest]; result: LibraryTitleResult };
+  'library:open-chapter': { args: [request: LibraryChapterOpen]; result: Result };
   'library:collection': {
     args: [command: LibraryCollectionCommand];
     result: LibraryCollectionResult;
@@ -316,6 +325,7 @@ export interface ShellHost {
     setLayout(layout: LibraryLayoutSnapshot): Promise<Result>;
     changeCollection(command: LibraryCollectionCommand): Promise<LibraryCollectionResult>;
     readTitle(request: LibraryTitleRequest): Promise<LibraryTitleResult>;
+    openChapter(request: LibraryChapterOpen): Promise<Result>;
   };
   reader: {
     open(options: ReaderOpenOptions): Promise<ReaderOpenResult>;
