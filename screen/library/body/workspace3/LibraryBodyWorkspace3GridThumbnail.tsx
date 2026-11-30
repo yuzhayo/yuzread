@@ -10,11 +10,9 @@ import type { ResolvedPart } from '@logic/ConfigValidation.ts';
 import { finite, isColor, isObject } from '@logic/VisualConfig.ts';
 import LibraryButton from '../../shared/components/LibraryButton.tsx';
 import ThumbnailGrid from '../../shared/components/ThumbnailGrid.tsx';
-import type { GridCommand } from '../../shared/components/ThumbnailGridContract.ts';
 
 const labelKeys = [
   'horizontal',
-  'vertical',
   'increase',
   'decrease',
   'autoFill',
@@ -68,30 +66,6 @@ export default function LibraryBodyWorkspace3GridThumbnail({
     border: labelOutline && `${labelOutline.widthPx}px solid ${labelOutline.color}`,
     borderRadius: parts.gridButton.visual.geometry.radius,
   };
-  const locked = !grid || grid.autoFill;
-  function stepper(
-    label: string,
-    value: number | undefined,
-    maximum: number | undefined,
-    down: GridCommand,
-    up: GridCommand,
-  ) {
-    return (
-      <LibraryNumberRow
-        label={label}
-        value={value ?? '–'}
-        labelStyle={labelStyle}
-        parts={parts}
-        minHeight={buttonSizePx}
-        decrease={labels.decrease}
-        increase={labels.increase}
-        disabled={locked}
-        atMin={value === 1}
-        atMax={value === maximum}
-        onStep={(step) => void input.send(step < 0 ? down : up)}
-      />
-    );
-  }
   return (
     <div
       data-grid-settings
@@ -112,8 +86,19 @@ export default function LibraryBodyWorkspace3GridThumbnail({
           gap: gapPx,
         }}
       >
-        {stepper(labels.horizontal, grid?.columns, grid?.maxColumns, 'removeColumn', 'addColumn')}
-        {stepper(labels.vertical, grid?.rows, grid?.maxRows, 'removeRow', 'addRow')}
+        <LibraryNumberRow
+          label={labels.horizontal}
+          value={grid?.columns ?? '–'}
+          labelStyle={labelStyle}
+          parts={parts}
+          minHeight={buttonSizePx}
+          decrease={labels.decrease}
+          increase={labels.increase}
+          disabled={!grid || grid.autoFill}
+          atMin={grid?.columns === 1}
+          atMax={grid?.columns === grid?.maxColumns}
+          onStep={(step) => void input.send(step < 0 ? 'removeColumn' : 'addColumn')}
+        />
         <span data-step-label id={autoLabelId} style={labelStyle}>
           {labels.autoFill}
         </span>
@@ -132,7 +117,7 @@ export default function LibraryBodyWorkspace3GridThumbnail({
         style={{
           position: 'relative',
           minWidth: 0,
-          minHeight: 3 * buttonSizePx + 2 * gapPx,
+          minHeight: 2 * buttonSizePx + gapPx,
           height: 'min(32cqh, 100cqw)',
         }}
       >

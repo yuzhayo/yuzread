@@ -295,7 +295,8 @@
             "ascending": "A–Z",
             "descending": "Z–A"
           },
-          "gridSizing": { "spacingPx": 12, "maxColumns": 19, "maxRows": 26 },
+          "gridSizing": { "spacingPx": 12, "initialColumns": 4, "maxColumns": 19 },
+          "demoTitleCount": 494,
           "titleScreen": {
             "label": "Title screen",
             "spacingPx": 12,
@@ -438,7 +439,6 @@
                 },
                 "labels": {
                   "horizontal": "HORIZONTAL",
-                  "vertical": "VERTICAL",
                   "increase": "INCREASE",
                   "decrease": "DECREASE",
                   "autoFill": "AUTO FILL",

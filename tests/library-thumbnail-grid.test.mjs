@@ -34,9 +34,8 @@ test('sorting and filtering reach records beyond the preview bound', () => {
   assert.ok(last.first > 1024);
   assert.ok(
     previewContract.accept({
-      count: last.end - last.first,
-      selectedIndex: 0,
-      first: last.first,
+      count: sorted.length,
+      selectedIndex: last.first,
       scrollTop: last.top,
     }),
   );
@@ -59,15 +58,12 @@ test('continuous rows share one 12 px gap, clip partial rows and end without a b
   const snapshot = (over = {}) => ({
     spacingPx: 12,
     maxColumns: 19,
-    maxRows: 26,
+    initialColumns: 4,
     width: 828,
     height: 620,
     columns: 4,
-    rows: 2,
     coverWidth: 192,
     coverHeight: 288,
-    manualColumns: 4,
-    manualRows: 2,
     autoFill: false,
     ...over,
   });
@@ -97,30 +93,40 @@ test('continuous rows share one 12 px gap, clip partial rows and end without a b
   assert.ok(top(cut.first, grid) < cut.top && top(cut.first, grid) + grid.coverHeight > cut.top);
   const end = browseWindow(grid, 9, Number.MAX_SAFE_INTEGER);
   assert.deepEqual([end.first, end.end, end.top], [0, 9, totalHeight - grid.height]);
-  assert.equal(end.top + grid.height, totalHeight, 'the last row bottom plus one gap ends the list');
+  assert.equal(
+    end.top + grid.height,
+    totalHeight,
+    'the last row bottom plus one gap ends the list',
+  );
 });
-test('manual counts seed once, fit both axes and obey drawable limits', async () => {
+test('manual columns fill the width; height only changes which rows are visible', async () => {
   const m = grid();
   m.resize(0, 0);
   assert.equal(m.getSnapshot(), null);
   m.resize(1000, 700);
-  const setCount = (axis, target, up, down) => {
-    while (m.getSnapshot()[axis] !== target)
-      assert.ok(m.command(m.getSnapshot()[axis] < target ? up : down));
+  const setColumns = (target) => {
+    while (m.getSnapshot().columns !== target)
+      assert.ok(m.command(m.getSnapshot().columns < target ? 'addColumn' : 'removeColumn'));
   };
-  setCount('columns', 4, 'addColumn', 'removeColumn');
-  setCount('rows', 3, 'addRow', 'removeRow');
-  const seeded = m.getSnapshot();
-  assert.ok(Math.abs(seeded.coverHeight - (seeded.coverWidth * 3) / 2) < 1e-9);
+  assert.equal(m.getSnapshot().columns, 4);
   const before = m.getSnapshot();
   m.resize(0, 0);
   m.resize(NaN, 100);
   m.resize(1000, 700);
   assert.equal(m.getSnapshot(), before);
-  setCount('columns', 1, 'addColumn', 'removeColumn');
-  setCount('rows', 1, 'addRow', 'removeRow');
+  for (const width of [520, 1320, 1800]) {
+    m.resize(width, 1000);
+    const wide = m.getSnapshot();
+    assert.equal(wide.columns, 4);
+    assert.equal(wide.coverWidth * 4 + 5 * wide.spacingPx, width);
+    assert.equal(wide.coverHeight, (wide.coverWidth * 3) / 2);
+    m.resize(width, 240);
+    const short = m.getSnapshot();
+    assert.equal(short.coverWidth, wide.coverWidth);
+    assert.ok(browseWindow(short, 177, 0).end < browseWindow(wide, 177, 0).end);
+  }
+  setColumns(1);
   assert.equal(m.command('removeColumn'), false);
-  assert.equal(m.command('removeRow'), false);
   const native = await load('../electron/library/config.json');
   const w =
     native.minWidth - config.areas.find((a) => a.id === 'librarySidebar').handles.sidebar.max;
@@ -128,35 +134,39 @@ test('manual counts seed once, fit both axes and obey drawable limits', async ()
     gap = ws.gridSizing.spacingPx,
     minCover = 2 * config.presets.thumbnail.geometry.borderWidth + 1;
   assert.equal(ws.gridSizing.maxColumns, Math.floor((w - gap) / (gap + minCover)));
-  assert.equal(ws.gridSizing.maxRows, Math.floor((h - gap) / (gap + (minCover * 3) / 2)));
-  setCount('columns', ws.gridSizing.maxColumns, 'addColumn', 'removeColumn');
-  setCount('rows', ws.gridSizing.maxRows, 'addRow', 'removeRow');
+  setColumns(ws.gridSizing.maxColumns);
   assert.equal(m.command('addColumn'), false);
-  assert.equal(m.command('addRow'), false);
   m.resize(10, 10);
   assert.equal(m.getSnapshot(), null);
   m.resize(w, h);
   const s = m.getSnapshot();
   assert.equal(s.columns, ws.gridSizing.maxColumns);
-  assert.equal(s.rows, ws.gridSizing.maxRows);
   assert.ok(s.coverWidth >= minCover);
+  m.resize(w, 2160);
+  const dense = browseWindow(m.getSnapshot(), 5000, 0);
+  assert.ok(dense.end > 1024 && dense.end < 5000, 'a tall viewport can show more than 1024 covers');
 });
-test('Auto Fill holds its reference across resizes and restores both manual counts', () => {
+test('Auto Fill uses the captured width and restores the manual column count', () => {
   const m = grid();
   m.resize(1000, 700);
   const original = m.getSnapshot();
   m.command('toggleAuto');
   assert.equal(m.command('addColumn'), false);
-  assert.equal(m.command('removeRow'), false);
+  assert.equal(m.command('removeColumn'), false);
   m.resize(1600, 1100);
   const grown = m.getSnapshot();
-  assert.ok(grown.columns > original.columns && grown.rows > original.rows);
+  assert.equal(
+    grown.columns,
+    Math.round((1600 - grown.spacingPx) / (original.coverWidth + grown.spacingPx)),
+  );
+  assert.equal(grown.columns * (grown.coverWidth + grown.spacingPx) + grown.spacingPx, 1600);
+  m.resize(1600, 240);
+  assert.equal(m.getSnapshot().coverWidth, grown.coverWidth);
   m.resize(400, 800);
   m.resize(1600, 1100);
   assert.deepEqual(m.getSnapshot(), grown);
   m.command('toggleAuto');
   assert.equal(m.getSnapshot().columns, original.columns);
-  assert.equal(m.getSnapshot().rows, original.rows);
   const pending = grid();
   pending.command('toggleAuto');
   pending.resize(1200, 900);

@@ -4,21 +4,18 @@ import { finite, isObject, oneOf } from '@logic/VisualConfig.ts';
 
 export interface GridSizing {
   spacingPx: number;
+  initialColumns: number;
   maxColumns: number;
-  maxRows: number;
 }
 export interface GridSnapshot extends GridSizing {
   width: number;
   height: number;
   columns: number;
-  rows: number;
   coverWidth: number;
   coverHeight: number;
-  manualColumns: number;
-  manualRows: number;
   autoFill: boolean;
 }
-export type GridCommand = 'addColumn' | 'removeColumn' | 'addRow' | 'removeRow' | 'toggleAuto';
+export type GridCommand = 'addColumn' | 'removeColumn' | 'toggleAuto';
 // Rows are continuous: each row starts one gap below the previous one. The last row's bottom
 // gets the same gap as padding, so a short list fits and a longer list has no trailing blank page.
 export function browseWindow(grid: GridSnapshot, count: number, offset: number) {
@@ -38,8 +35,7 @@ export const isGridSizing = (v: unknown): v is GridSizing =>
   isObject(v) &&
   finite(v.spacingPx, 1, 64) &&
   count(v.maxColumns, 128) &&
-  count(v.maxRows, 128) &&
-  v.maxColumns * v.maxRows <= 1024;
+  count(v.initialColumns, v.maxColumns);
 export const gridStateContract = {
   id: 'library.thumbnail-grid.state',
   accept(v: unknown): v is GridSnapshot | null {
@@ -48,9 +44,6 @@ export const gridStateContract = {
       (isObject(v) &&
         isGridSizing(v) &&
         count(v.columns, v.maxColumns) &&
-        count(v.manualColumns, v.maxColumns) &&
-        count(v.rows, v.maxRows) &&
-        count(v.manualRows, v.maxRows) &&
         [v.width, v.height, v.coverWidth, v.coverHeight].every(
           (n) => typeof n === 'number' && Number.isFinite(n) && n > 0,
         ) &&
@@ -61,16 +54,16 @@ export const gridStateContract = {
 export const gridCommandContract = {
   id: 'library.thumbnail-grid.command',
   accept: (v: unknown): v is GridCommand =>
-    oneOf(v, ['addColumn', 'removeColumn', 'addRow', 'removeRow', 'toggleAuto'] as const),
+    oneOf(v, ['addColumn', 'removeColumn', 'toggleAuto'] as const),
 };
 export const gridResultContract = {
   id: 'library.thumbnail-grid.accepted',
   accept: (v: unknown): v is boolean => typeof v === 'boolean',
 };
 export interface GridPreview {
+  /** Total filtered titles. The preview renders only the rows intersecting its viewport. */
   count: number;
   selectedIndex: number;
-  first: number;
   scrollTop: number;
 }
 export const previewContract = {
@@ -79,12 +72,10 @@ export const previewContract = {
     return (
       isObject(v) &&
       Number.isInteger(v.count) &&
-      finite(v.count, 0, 1024) &&
+      finite(v.count, 0, 0xffffffff) &&
       Number.isInteger(v.selectedIndex) &&
       finite(v.selectedIndex, -1, v.count - 1) &&
-      Number.isInteger(v.first) &&
-      finite(v.first, 0, 1_000_000) &&
-      finite(v.scrollTop, 0, 1_000_000)
+      finite(v.scrollTop, 0, Number.MAX_SAFE_INTEGER)
     );
   },
 };

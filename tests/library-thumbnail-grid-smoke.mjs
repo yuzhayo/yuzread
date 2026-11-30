@@ -25,33 +25,28 @@ async function verifyStepperWidths(page, auto) {
   near(autoLabel.height, bounds.height);
   near(autoLabel.y + autoLabel.height / 2, bounds.y + bounds.height / 2);
   assert.ok(bounds.height >= 46);
-  let previousBottom;
-  for (const name of ['HORIZONTAL', 'VERTICAL']) {
-    const group = page.getByRole('group', { name, exact: true });
-    const label = await group.getByText(name, { exact: true }).boundingBox();
-    assert.ok(label);
-    const [minus, value, plus] = await group
-      .locator('button, output')
-      .evaluateAll((cells) => cells.map((cell) => cell.getBoundingClientRect().toJSON()));
-    near(label.x, autoLabel.x);
-    near(label.width, autoLabel.width);
-    near(label.width, value.width);
-    near(label.height, value.height);
-    near(label.y + label.height / 2, value.top + value.height / 2);
-    near(minus.left - label.x - label.width, 8);
-    near(minus.left, bounds.x);
-    near(plus.right, bounds.x + bounds.width);
-    near(minus.width, value.width);
-    near(plus.width, value.width);
-    near(minus.top, value.top);
-    near(plus.top, value.top);
-    near(value.left - minus.right, 8);
-    near(plus.left - value.right, 8);
-    near(value.height, bounds.height);
-    if (previousBottom !== undefined) near(value.top - previousBottom, 8);
-    previousBottom = value.bottom;
-  }
-  near(bounds.y - previousBottom, 8);
+  const group = page.getByRole('group', { name: 'HORIZONTAL', exact: true });
+  const label = await group.getByText('HORIZONTAL', { exact: true }).boundingBox();
+  assert.ok(label);
+  const [minus, value, plus] = await group
+    .locator('button, output')
+    .evaluateAll((cells) => cells.map((cell) => cell.getBoundingClientRect().toJSON()));
+  near(label.x, autoLabel.x);
+  near(label.width, autoLabel.width);
+  near(label.width, value.width);
+  near(label.height, value.height);
+  near(label.y + label.height / 2, value.top + value.height / 2);
+  near(minus.left - label.x - label.width, 8);
+  near(minus.left, bounds.x);
+  near(plus.right, bounds.x + bounds.width);
+  near(minus.width, value.width);
+  near(plus.width, value.width);
+  near(minus.top, value.top);
+  near(plus.top, value.top);
+  near(value.left - minus.right, 8);
+  near(plus.left - value.right, 8);
+  near(value.height, bounds.height);
+  near(bounds.y - value.bottom, 8);
 }
 
 // Measure covers in browse coordinates, even when the same plane is miniaturized in Settings.
@@ -78,7 +73,6 @@ async function measure(plane) {
       scaleY: outer.height / height,
       scrollTop: Number(el.dataset.scrollTop),
       columns: Number(el.dataset.columns),
-      rows: Number(el.dataset.rows),
       covers,
     };
   });
@@ -88,6 +82,7 @@ function verifyGeometry(g) {
   assert.ok(g.covers.length > 0);
   const { width: w, height: h } = g.covers[0];
   near(w, (h * 2) / 3);
+  near(g.columns * w + (g.columns + 1) * 12, g.width);
   let previousIndex = -1;
   for (const cover of g.covers) {
     assert.ok(Number.isInteger(cover.index) && cover.index > previousIndex);
@@ -196,7 +191,8 @@ try {
         .scrollTop === '0',
   );
   await button('SETTING').click();
-  for (const name of ['HORIZONTAL', 'VERTICAL', 'AUTO FILL']) {
+  assert.equal(await page.getByText('VERTICAL', { exact: true }).count(), 0);
+  for (const name of ['HORIZONTAL', 'AUTO FILL']) {
     const label = page.getByText(name, { exact: true });
     const appearance = await label.evaluate((el) => {
       const css = getComputedStyle(el);
@@ -240,15 +236,11 @@ try {
   });
   await button('SETTING').click();
   await button('INCREASE HORIZONTAL').click();
-  await button('INCREASE VERTICAL').press('Enter');
   const manual = await measure(preview);
   verifyGeometry(manual);
   assert.equal(manual.columns, initial.columns + 1);
-  assert.equal(manual.rows, initial.rows + 1);
   await button('DECREASE HORIZONTAL').click();
-  await button('INCREASE HORIZONTAL').click();
-  await button('DECREASE VERTICAL').click();
-  await button('INCREASE VERTICAL').click();
+  await button('INCREASE HORIZONTAL').press('Enter');
   const controls = await page
     .locator('[data-grid-settings] > div')
     .evaluateAll((nodes) => nodes.map((el) => el.getBoundingClientRect().toJSON()));
@@ -263,7 +255,7 @@ try {
   const bodyBox = await body.boundingBox();
   near(bodyBox.width, actual.width);
   near(bodyBox.height, actual.height);
-  assert.deepEqual([actual.columns, actual.rows], [manual.columns, manual.rows]);
+  assert.equal(actual.columns, manual.columns);
   const actualByIndex = new Map(actual.covers.map((cover) => [cover.index, cover]));
   for (const cover of manual.covers) {
     const measured = actualByIndex.get(cover.index);
@@ -285,12 +277,7 @@ try {
   await auto.press('Space');
   assert.equal(await auto.innerText(), 'ON');
   assert.equal(await auto.getAttribute('aria-pressed'), 'true');
-  for (const name of [
-    'INCREASE HORIZONTAL',
-    'DECREASE HORIZONTAL',
-    'INCREASE VERTICAL',
-    'DECREASE VERTICAL',
-  ])
+  for (const name of ['INCREASE HORIZONTAL', 'DECREASE HORIZONTAL'])
     assert.ok(await button(name).isDisabled());
   await card.click();
   await card.click();
@@ -326,24 +313,16 @@ try {
   near(resized.width, 600);
   assert.equal(
     resized.columns,
-    Math.max(1, Math.floor((resized.width - 12) / (12 + manual.covers[0].width) + 1e-6)),
-  );
-  assert.equal(
-    resized.rows,
-    Math.max(1, Math.floor((resized.height - 12) / (12 + manual.covers[0].height) + 1e-6)),
+    Math.max(1, Math.round((resized.width - 12) / (12 + manual.covers[0].width))),
   );
   assert.equal(
     Number(await page.locator('output[aria-label="HORIZONTAL"]').innerText()),
     resized.columns,
   );
-  assert.equal(
-    Number(await page.locator('output[aria-label="VERTICAL"]').innerText()),
-    resized.rows,
-  );
   await button('LIBRARY').click();
   const autoBrowse = await measure(browse);
   verifyGeometry(autoBrowse);
-  assert.deepEqual([autoBrowse.columns, autoBrowse.rows], [resized.columns, resized.rows]);
+  assert.equal(autoBrowse.columns, resized.columns);
   const autoIds = await browseTitleIds(browse);
   const shared = Math.min(autoIds.length, manualIds.length);
   assert.deepEqual(autoIds.slice(0, shared), manualIds.slice(0, shared));
@@ -356,12 +335,30 @@ try {
   await auto.click();
   assert.equal(await auto.innerText(), 'OFF');
   assert.equal(await auto.getAttribute('aria-pressed'), 'false');
+  await button('DECREASE HORIZONTAL').click();
+  await resize(1800, 500);
+  await settled();
+  const wide = await measure(preview);
+  assert.equal(wide.columns, 4);
+  verifyGeometry(wide);
+  await button('LIBRARY').click();
+  const wideBrowse = await measure(browse);
+  verifyGeometry(wideBrowse);
+  near(wideBrowse.width, wide.width);
+  near(wideBrowse.covers[0].width, wide.covers[0].width);
+  await button('SETTING').click();
+  await resize(1800, 1050);
+  await settled();
+  const tall = await measure(preview);
+  near(tall.covers[0].width, wide.covers[0].width);
+  assert.ok(tall.covers.length > wide.covers.length);
+  await button('INCREASE HORIZONTAL').click();
   await resize(720, 500);
   await divider.press('End');
   await settled();
   const small = await measure(preview);
   verifyGeometry(small);
-  assert.deepEqual([small.columns, small.rows], [manual.columns, manual.rows]);
+  assert.equal(small.columns, manual.columns);
   assert.ok(await button('INCREASE HORIZONTAL').isEnabled());
   const inside = await page.locator('[data-grid-settings]').evaluate((el) => {
     const left = el.firstElementChild.getBoundingClientRect();
@@ -375,6 +372,11 @@ try {
   await page.screenshot({ path: path.join(evidence, 'minimum.png') });
   await button('LIBRARY').click();
   await browse.waitFor();
+  // Returning from a title can retain a scroll offset. Compare the same range of IDs.
+  await browse.evaluate((el) => el.scrollTo(0, 0));
+  await page.waitForFunction(
+    () => document.querySelector('#workspace1 [data-thumbnail-grid]')?.dataset.scrollTop === '0',
+  );
   const smallIds = await browseTitleIds(browse),
     sharedSmall = Math.min(smallIds.length, manualIds.length);
   assert.deepEqual(smallIds.slice(0, sharedSmall), manualIds.slice(0, sharedSmall));
@@ -400,9 +402,9 @@ try {
   assert.deepEqual(await page.evaluate(() => window.shellDev.records()), []);
   console.log({
     verdict: 'PASS',
-    initial: [initial.columns, initial.rows],
-    manual: [manual.columns, manual.rows],
-    autoAfterResize: [resized.columns, resized.rows],
+    initialColumns: initial.columns,
+    manualColumns: manual.columns,
+    autoColumnsAfterResize: resized.columns,
     distinctTitlesOpened: manual.covers.length,
     reflowedTitle: autoIds[moved],
     evidence,

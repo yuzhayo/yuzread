@@ -32,16 +32,13 @@ export default function ThumbnailGrid({
   part: ResolvedPart;
   background: string;
 } & GridContents) {
-  const { columns, rows, spacingPx, coverWidth, coverHeight, width, height } = grid;
+  const { columns, spacingPx, coverWidth, coverHeight, width, height } = grid;
   const viewport = useRef<HTMLDivElement>(null);
-  const window = browse
-    ? browseWindow(grid, browse.titles.length, browse.scrollTop)
-    : {
-        first: preview?.first ?? 0,
-        end: (preview?.first ?? 0) + (preview?.count ?? 0),
-        top: preview?.scrollTop ?? 0,
-        totalHeight: 0,
-      };
+  const window = browseWindow(
+    grid,
+    browse?.titles.length ?? preview?.count ?? 0,
+    browse?.scrollTop ?? preview?.scrollTop ?? 0,
+  );
   const first = browse ? Math.max(0, window.first - columns) : window.first,
     last = browse ? Math.min(browse.titles.length, window.end + columns) : window.end,
     covers = browse
@@ -59,7 +56,6 @@ export default function ThumbnailGrid({
       ref={viewport}
       onScroll={browse ? (e) => browse.setScrollTop(e.currentTarget.scrollTop) : undefined}
       data-columns={columns}
-      data-rows={rows}
       data-first={window.first}
       data-scroll-top={window.top}
       style={{
@@ -109,11 +105,7 @@ export default function ThumbnailGrid({
                 }}
               />
             ) : (
-              <Thumbnail
-                part={part}
-                fit="contain"
-                selected={preview?.selectedIndex === localIndex}
-              />
+              <Thumbnail part={part} fit="contain" selected={preview?.selectedIndex === index} />
             )}
           </div>
         );

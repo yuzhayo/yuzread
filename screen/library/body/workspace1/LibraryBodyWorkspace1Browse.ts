@@ -3,18 +3,11 @@ import type { LibraryTitleRecord, LibraryCollectionResult } from '../../../../Sh
 import type { BrowseSort, LibraryBrowse } from '../LibraryBodyContract.ts';
 import { displayTitleName } from '@ui/screen/TitleScreen.tsx';
 import type { LibraryCollectionPorts } from '@logic/LibraryCollectionPorts.ts';
-import type { GridSnapshot } from '../../shared/components/ThumbnailGridContract.ts';
-import { browseWindow } from '../../shared/components/ThumbnailGridContract.ts';
-export function previewWindow(browse: LibraryBrowse, grid: GridSnapshot | null) {
-  if (!grid) return { count: 0, selectedIndex: -1, first: 0, scrollTop: 0 };
-  const { first, end, top } = browseWindow(grid, browse.visible.length, browse.scrollTop);
-  const count = end - first;
-  const index = browse.selected ? browse.visible.indexOf(browse.selected) - first : -1;
+export function browsePreview(browse: LibraryBrowse) {
   return {
-    count,
-    selectedIndex: index >= 0 && index < count ? index : -1,
-    first,
-    scrollTop: top,
+    count: browse.visible.length,
+    selectedIndex: browse.selected ? browse.visible.indexOf(browse.selected) : -1,
+    scrollTop: browse.scrollTop,
   };
 }
 

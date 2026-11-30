@@ -19,7 +19,7 @@ import type { GridPorts } from '../shared/components/ThumbnailGridContract.ts';
 import { useThumbnailGrid } from './workspace1/LibraryBodyWorkspace1Grid.ts';
 import type { GridOwnerInput } from './workspace1/LibraryBodyWorkspace1Grid.ts';
 import { discoverWorkspaceRegions } from './workspace1/LibraryBodyWorkspace1Regions.ts';
-import { useWorkspaceBrowse, previewWindow } from './workspace1/LibraryBodyWorkspace1Browse.ts';
+import { useWorkspaceBrowse, browsePreview } from './workspace1/LibraryBodyWorkspace1Browse.ts';
 import type {
   LibraryBodyWorkspace1Region,
   LibraryBodyWorkspace1RegionConfig,
@@ -45,6 +45,7 @@ export const configKeys = [
   'openTitleLabel',
   'titleScreen',
   'gridSizing',
+  'demoTitleCount',
   'browseLabels',
   'actionRow',
 ] as const;
@@ -129,10 +130,10 @@ export default function LibraryBodyWorkspace1({
     input.changeCollection.request,
     input.readTitle.request,
   );
-  const { count, selectedIndex, first, scrollTop } = previewWindow(browse, grid);
+  const { count, selectedIndex, scrollTop } = browsePreview(browse);
   useLayoutEffect(
-    () => input.publishPreview({ count, selectedIndex, first, scrollTop }),
-    [input.publishPreview, count, selectedIndex, first, scrollTop],
+    () => input.publishPreview({ count, selectedIndex, scrollTop }),
+    [input.publishPreview, count, selectedIndex, scrollTop],
   );
   const { size } = config.parts.body;
   return (

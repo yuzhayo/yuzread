@@ -178,6 +178,8 @@ const selectedWorkspace = async (entry) => {
       const plane = body.querySelector('[data-thumbnail-grid]');
       const thumbnail = body.querySelector('[data-thumbnail]').getBoundingClientRect();
       const bodyRect = body.getBoundingClientRect();
+      const columns = Number(plane.dataset.columns);
+      const visibleRows = Math.ceil((bodyRect.height - 12) / (thumbnail.height + 12));
       return {
         count: workspace.querySelectorAll('[data-workspace-region]').length,
         gap: body.getBoundingClientRect().top - action.getBoundingClientRect().bottom,
@@ -191,7 +193,10 @@ const selectedWorkspace = async (entry) => {
         insets: [thumbnail.x - bodyRect.x, thumbnail.y - bodyRect.y],
         slots: plane.querySelectorAll('[data-thumbnail]').length,
         actions: plane.querySelectorAll('button[data-thumbnail]').length,
-        capacity: Number(plane.dataset.columns) * Number(plane.dataset.rows),
+        expectedSlots: columns * (visibleRows + 1), // Browse also renders one buffer row.
+        rightInset:
+          bodyRect.right -
+          plane.querySelector(`[data-index="${columns - 1}"]`).getBoundingClientRect().right,
       };
     });
     assert.equal(bands.count, 2);
@@ -201,8 +206,9 @@ const selectedWorkspace = async (entry) => {
     );
     assert.notEqual(...bands.colors);
     assert.deepEqual(bands.borders, ['0px', '0px']);
-    assert.equal(bands.slots, bands.capacity);
-    assert.equal(bands.actions, bands.capacity);
+    assert.equal(bands.slots, bands.expectedSlots);
+    assert.equal(bands.actions, bands.slots);
+    assert.ok(Math.abs(bands.rightInset - 12) < 0.1, 'a full row reaches the right inset');
     bands.insets.forEach((value) => assert.ok(Math.abs(value - 12) < 0.1, 'fixed browse inset'));
     await thumbnailShape();
   } else if (entry.workspaceId === 'workspace3') {

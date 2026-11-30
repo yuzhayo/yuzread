@@ -104,24 +104,13 @@ export function libraryDemoCapacity(config: unknown): number {
     for (const area of config.areas) {
       if (!isRecord(area) || !Array.isArray(area.children)) continue;
       for (const child of area.children) {
-        if (
-          !isRecord(child) ||
-          child.componentId !== 'library.workspace1' ||
-          !isRecord(child.gridSizing)
-        )
-          continue;
-        const { maxColumns, maxRows } = child.gridSizing;
-        if (
-          natural(maxColumns) &&
-          natural(maxRows) &&
-          maxColumns * maxRows > 0 &&
-          maxColumns * maxRows <= 1024
-        )
-          return maxColumns * maxRows;
+        if (!isRecord(child) || child.componentId !== 'library.workspace1') continue;
+        const count = child.demoTitleCount;
+        if (natural(count) && count > 0 && count <= 1024) return count;
       }
     }
   }
-  throw new Error('Library demo collection requires valid grid limits');
+  throw new Error('Library demo collection requires a demoTitleCount between 1 and 1024');
 }
 
 function changeGroups(

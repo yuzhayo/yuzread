@@ -45,7 +45,6 @@ export const createLibraryBodyPorts = () => ({
   gridPreview: createState(previewContract, {
     count: 0,
     selectedIndex: -1,
-    first: 0,
     scrollTop: 0,
   }),
   gridCommand: createRequest(gridCommandContract, gridResultContract, false),
