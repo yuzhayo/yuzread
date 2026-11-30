@@ -148,7 +148,7 @@
           "interaction": { "dragRegion": "drag" },
           "content": { "horizontalAlign": "flex-end" },
           "order": ["minimize", "defaultSize", "close"],
-          "partAspectRatio": { "width": 1, "height": 1.5 },
+          "partAspectRatio": { "width": 1.5, "height": 1 },
           "gap": 2,
           "labels": {
             "minimize": "Minimize window",
