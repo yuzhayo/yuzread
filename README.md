@@ -827,3 +827,13 @@ Workspaces contain only their labels; catalog behavior remains unimplemented.
 **Why:** A background-only hover was reapplying percentage padding over the card’s fixed 8 px inset.
 
 **Result:** Verified all six headers at 1550 px and 960 px window widths, including hover feedback, the fixed inset and keyboard focus on PATH. The dev Library reopened on Settings; `check:code` passed.
+
+## 2026-11-30 22:23 +07:00 - Match title artwork to the Library grid
+
+**Summary:** The title screen now fills its thumbnail with the same centered crop as the browse grid.
+
+**Done:** Set `imageFit="cover"` on the Section 1 artwork.
+
+**Why:** Fitting the whole image left inner bars on covers with different proportions.
+
+**Result:** Verified identical artwork fit and position for FlashLight in both dev views. `check:code` and the screen build passed.

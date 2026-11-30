@@ -6,12 +6,12 @@ must not have to retell the project history to each agent.
 
 ## Workspace checkpoint
 
-- **Last documentation update:** 2026-11-30 22:12 +07:00
-- **Documented implementation HEAD:** `15ab2cdf4a258759ae22fdf9d829ee31281981f2`
-- **Commit time:** 2026-11-30T22:12:18+07:00
-- **Commit subject:** `fix: keep Settings labels aligned when interaction colors change`
+- **Last documentation update:** 2026-11-30 22:23 +07:00
+- **Documented implementation HEAD:** `f9a767d7e308bda9c0979d68a447076163addb91`
+- **Commit time:** 2026-11-30T22:22:49+07:00
+- **Commit subject:** `fix: fill the title thumbnail with the same crop as Library browse`
 - **Branch/upstream:** `main` → `origin/main`
-- **Previous baseline:** `c913759` (Library caption buttons 1.5 times as wide as tall)
+- **Previous baseline:** `15ab2cd` (stable Settings header alignment)
 - **Relationship:** Dev Library has the fixed window bar and shared 8 px layout gap. The daily portable and ZIP built from `ad197da` still have the hover-only bar and previous spacing.
 
 Required preflight:
@@ -288,7 +288,7 @@ Current unfinished work is recorded in the **Current unfinished work** section b
   resolved to pixels before screen validation. Workspace 1's toolbar controls take 5.4% of
   workspace height plus one gap above them; the scrollable cover grid supplies the gap below.
   Its 2:3 covers use the same outer, column and row spacing. Browse artwork fills the tile at its original proportions;
-  any excess is cropped equally from opposite edges. The title screen shows the full cover.
+  any excess is cropped equally from opposite edges. The title screen uses the same artwork fit.
   Each row starts one gap below the previous row, a
   partly visible next row is drawn immediately, and the content ends one gap after the last row
   without a reserved blank page. Every full row reaches the right inset; a short final row
@@ -437,7 +437,7 @@ Current unfinished work is recorded in the **Current unfinished work** section b
   percentages in `columnSplit` and has no fixed pixel cap.
 - Title `spacingPx` uses the shared gap on both axes: one gap at each outside edge
   and half a gap per side at the horizontal and vertical joins. The visible Section 1 cover
-  uses `fit="contain"`. A transparent, keyboard-accessible button covers only its top half;
+  fits its frame inside the section (`fit="contain"`) and fills that frame with centered artwork (`imageFit="cover"`). A transparent, keyboard-accessible button covers only its top half;
   activation closes the nested screen and focuses the Library workspace. The bottom half has no action.
 - Section 2 displays the selected record's name, falling back to `Manga title` for unnamed
   titles. `TitleScreenSection2.tsx` owns the two-column grid, content-sized minimum rows and scrolling for enlarged fonts.
