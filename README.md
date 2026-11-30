@@ -937,3 +937,13 @@ Workspaces contain only their labels; catalog behavior remains unimplemented.
 **Why:** Bring the saved-position shortcut into the daily-use copy while preserving its catalog, settings and other persistent files.
 
 **Result:** All four package checks passed. The 119 compiled files and 11 configuration files matched the build in both the portable folder and ZIP. All ten files under portable `data`, `logs` and `crash-dumps` kept their names and SHA-256 hashes. ZIP SHA-256: `7c3109ff5be8660ba13a492227496cd8b59c0739a82f5259574e8655faa717cb`. No apps were launched during this rebuild.
+
+## 2026-12-01 04:28 +07:00 - Open a manga's title folder from Library
+
+**Summary:** Open folder on a scanned title sends its verified directory to Windows File Explorer. It works independently of chapter selection and reading history.
+
+**Done:** Added the title-folder button action and native catalog lookup. Library reports missing, replaced or stale folders on the title screen. Closed the previous portable Library, rebuilt the daily portable and ZIP from `392aa0e`, and confirmed the updated dev Library and Reader windows opened.
+
+**Why:** The title ID identifies the correct folder even if a different Library root has been chosen in Settings but not yet scanned.
+
+**Result:** `npm run check:code`, five focused connection/catalog checks and four package checks passed. All eleven persistent portable files retained their names and SHA-256 hashes; 130 application/config files matched the build in both outputs. ZIP SHA-256: `f841339b7a5567c64a1dd5d8d0808adcd46708f390155fca897cca85426333a7`. Tests checked the directory handed to the opener; a live Explorer window was not tested.

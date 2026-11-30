@@ -6,13 +6,13 @@ must not have to retell the project history to each agent.
 
 ## Workspace checkpoint
 
-- **Last documentation update:** 2026-12-01 04:07 +07:00
-- **Documented implementation HEAD:** `f5bbe3135acb479e25a6970e6b95506e2b440409`
-- **Commit time:** 2026-12-01T04:04:05+07:00
-- **Commit subject:** `feat: resume the displayed Library title from its History bookmark`
+- **Last documentation update:** 2026-12-01 04:28 +07:00
+- **Documented implementation HEAD:** `392aa0ec321a3693bbd6d07917a330cc0420bbf3`
+- **Commit time:** 2026-12-01T04:27:34+07:00
+- **Commit subject:** `feat: open the displayed manga folder in Windows File Explorer`
 - **Branch/upstream:** `main` → `origin/main`
-- **Previous baseline:** `59a64f5` (closed-renderer recovery and portable rebuild documented)
-- **Relationship:** Dev, the daily portable and the clean ZIP include title-screen Resume. The 04:07 portable build from `91a9ca5` preserved all ten persistent files. ZIP SHA-256: `7c3109ff5be8660ba13a492227496cd8b59c0739a82f5259574e8655faa717cb`.
+- **Previous baseline:** `c042441` (portable with title-screen Resume documented)
+- **Relationship:** Dev, the daily portable and the clean ZIP include title-screen Open folder and Resume. The 04:28 rebuild preserved all eleven portable persistent files. ZIP SHA-256: `f841339b7a5567c64a1dd5d8d0808adcd46708f390155fca897cca85426333a7`.
 
 Required preflight:
 
@@ -452,8 +452,8 @@ Current unfinished work is recorded in the **Current unfinished work** section b
   activation closes the nested screen and focuses the Library workspace. The bottom half has no action.
 - Section 2 displays the selected record's name, falling back to `Manga title` for unnamed
   titles. `TitleScreenSection2.tsx` owns the two-column grid, content-sized minimum rows and scrolling for enlarged fonts.
-  The heading sits above two rows of equal-sized `LibraryButton` controls. `Open folder` and `Check updates`
-  are UI-only. The lower Group button edits memberships for the open title. **Resume** uses the same History open command as a History cover, with the displayed title's ID regardless of the highlighted chapter row. It is enabled only when that title has a bookmark, pinned or unpinned. Library reads saved History at startup and on focus and subscribes to changes; visiting History first is unnecessary. Missing or changed chapters leave the bookmark intact and report an error on the title. Action IDs, placeholder text,
+  The heading sits above two rows of equal-sized `LibraryButton` controls. **Open folder** asks Windows File Explorer to open the displayed title's scanned directory. The screen sends only the title ID and catalog revision. Native Library resolves the direct child under its catalog root and checks its recorded filesystem identity (or creation time where no file ID was available). A stale, missing or replaced directory reports an error on the title. Chapter selection and History are independent of this action. `Check updates` is still UI-only.
+  The lower Group button edits memberships for the open title. **Resume** uses the same History open command as a History cover, with the displayed title's ID regardless of the highlighted chapter row. It is enabled only when that title has a bookmark, pinned or unpinned. Library reads saved History at startup and on focus and subscribes to changes; visiting History first is unnecessary. Missing or changed chapters leave the bookmark intact and report an error on the title. Action IDs, placeholder text,
   labels, visuals and the shared layout gap are declared in `screen/library/config.json`.
   Default- and minimum-size portable checks and screenshot: `.runtime/library-title-actions-20261129-151733/`.
 - Section 3 lists the opened title's direct supported `.cbz` chapters without filename extensions.
@@ -603,7 +603,7 @@ the operator's dev Reader, not to the replay.
   direction contract, not the physical mouse.
 - Closed-renderer recovery passed `check:code` and a packaged Explorer-style replay, then
   shipped in the rebuilt portable; no UI verification gap remains for that scenario.
-- The lower cover action, folder/update commands, search and extended manga
+- The lower cover action, Check updates, search and extended manga
   metadata are unfinished. Section 3 supports explicit chapter opening only.
   The sidebar provides the return to the workspace. A focused dev check verified that the title action passes the saved chapter, page, zoom and page/viewport coordinates into Reader's handoff after restarting the History store. The actual button click and on-screen bottom-panel restore were not exercised. UI automation remains stopped at the operator's request.
 - Downloader acquisition/business behavior is not implemented.
@@ -691,7 +691,7 @@ C:\Apps\yuzread\
 │   │   ├── LibraryColorPickerFrame.node.d.ts Type contract for the compiled Node-API export.
 │   │   ├── LibraryColorPickerBuild.ps1     Build the x64 native binding into electron-built/library.
 │   │   ├── LibraryPresentation.cts        Load the app-level catalog and resolve named palette references in Library layouts.
-│   │   ├── LibraryCollectionState.cts     Durable catalog/groups and current title’s in-memory chapter IDs.
+│   │   ├── LibraryCollectionState.cts     Durable catalog/groups, current chapter IDs and verified title-folder opening.
 │   │   ├── LibraryHistoryState.cts        Persist recent titles and pins, reconcile Reader progress and revoke deleted records.
 │   │   ├── collection/LibraryCollectionTitleFiles.cts Shallow CBZ discovery, folder identity and listed archive validation.
 │   │   ├── collection/LibraryCollectionCover.cts      Bounded thumbnail decoding, caching and resource lifetime.
@@ -810,7 +810,7 @@ C:\Apps\yuzread\
 │   │   │   │   ├── LibraryBodyWorkspace1Body.tsx  Render the browse grid and forward activation.
 │   │   │   │   ├── LibraryBodyWorkspace1Grid.ts  Measure the body, fit covers and own session density.
 │   │   │   │   ├── LibraryBodyWorkspace1Browse.ts Filter/sort records and supply preview count, selection and scroll offset.
-│   │   │   │   └── LibraryBodyWorkspace1View.tsx Open a listed chapter or resume the displayed title from History.
+│   │   │   │   └── LibraryBodyWorkspace1View.tsx Open the title folder, open a chapter or resume the displayed title.
 │   │   │   └── workspace3\
 │   │   │       ├── LibraryBodyWorkspace3Sections.ts Validate and bind parent-local registrations in declaration order.
 │   │   │       ├── LibraryBodyWorkspace3Appearance.tsx FONT SIZE and COLORS controls, current row, staged color Save and reset.
@@ -846,9 +846,9 @@ C:\Apps\yuzread\
 ├── tests\                                 [verification/source] Focused checks and QA drivers.
 │   ├── code-contract-check.mjs            Static source coverage/ownership guard.
 │   ├── contract.test.mjs                  Screen schema, discovery and contract tests.
-│   ├── library-layout.test.mjs            Layout, navigation, chapter opening and title Resume connection checks.
+│   ├── library-layout.test.mjs            Layout, navigation, chapter, title folder and Resume connection checks.
 │   ├── library-layout-state.test.mjs      Native Library layout store round-trip and validation.
-│   ├── library-collection-state.test.mjs  Durable group changes, restart, failure/retry and pending picker checks.
+│   ├── library-collection-state.test.mjs  Durable catalog/groups, title-folder identity, restart and picker checks.
 │   ├── library-catalog-fixture.mjs        Isolated title folders, colored pages and genuine CBZ archives for Library QA.
 │   ├── library-appearance-state.test.mjs   Appearance defaults, concurrent edits, atomic batches, reset and storage failure preservation.
 │   ├── library-ownership-smoke.mjs        Isolated startup without Settings and packaged Library/Reader card behavior.
