@@ -6,12 +6,12 @@ must not have to retell the project history to each agent.
 
 ## Workspace checkpoint
 
-- **Last documentation update:** 2026-11-30 21:29 +07:00
-- **Documented implementation HEAD:** `dd8af13b362aaca32aad08e4d85084fc9f7a25cb`
-- **Commit time:** 2026-11-30T21:28:51+07:00
-- **Commit subject:** `fix: align Library controls with one compact workspace gap`
+- **Last documentation update:** 2026-11-30 22:02 +07:00
+- **Documented implementation HEAD:** `7b2d2ff30c2dc8b47c77b04455fd202a6c8b7f9f`
+- **Commit time:** 2026-11-30T22:02:32+07:00
+- **Commit subject:** `fix: narrow Library caption buttons to a 1:1.5 ratio`
 - **Branch/upstream:** `main` → `origin/main`
-- **Previous baseline:** `160005d` (permanently visible Library window bar)
+- **Previous baseline:** `dd8af13` (shared Library layout gap)
 - **Relationship:** Dev Library has the fixed window bar and shared 8 px layout gap. The daily portable and ZIP built from `ad197da` still have the hover-only bar and previous spacing.
 
 Required preflight:
@@ -296,6 +296,8 @@ Current unfinished work is recorded in the **Current unfinished work** section b
   opens the title screen for its record; the miniature in `Setting` is passive. Only Workspace 2
   has a visible workspace heading.
 - The draggable Library window bar always occupies the top 5% of the window.
+  The right-aligned minimize, maximize/restore and close buttons each use a 1:1.5
+  width-to-height ratio (`libraryWindowControls.partAspectRatio`); unused space remains draggable.
   The sidebar and workspace share the remaining 95% in both expanded and collapsed modes.
   The hamburger toggles the sidebar; the middle
   window button maximizes or restores the previous size and position. Its icon,

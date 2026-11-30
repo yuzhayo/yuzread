@@ -797,3 +797,13 @@ Workspaces contain only their labels; catalog behavior remains unimplemented.
 **Why:** Centering controls inside a percentage-height strip left extra space that changed with the window size.
 
 **Result:** At 1550 × 1103 and 960 × 760, the workspace measured 8 px above and below the toolbar and between cover columns and sidebar rows. `check:code` and 26 layout/grid tests passed. The normal dev app reopened on Library; portable was not rebuilt.
+
+## 2026-11-30 22:02 +07:00 - Narrow the Library window buttons
+
+**Summary:** Set the three top-right caption buttons to a 1:1.5 width-to-height ratio.
+
+**Done:** The buttons stay right-aligned as the window resizes, leaving the spare bar space available for dragging.
+
+**Why:** Their previous widths stretched with the window instead of following their height.
+
+**Result:** Verified all three button sizes at two window sizes and exercised maximize and restore. `check:code` passed. The relaunched dev Library showed a 30 × 45 device-pixel close button.
