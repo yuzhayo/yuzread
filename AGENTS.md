@@ -6,13 +6,13 @@ must not have to retell the project history to each agent.
 
 ## Workspace checkpoint
 
-- **Last documentation update:** 2026-12-01 01:46 +07:00
+- **Last documentation update:** 2026-12-01 02:33 +07:00
 - **Documented implementation HEAD:** `89d65ff3aad9f6ae22ee3201b945a163b9ff769d`
 - **Commit time:** 2026-12-01T01:25:39+07:00
 - **Commit subject:** `feat: add Library History with pinned covers and exact Reader resume`
 - **Branch/upstream:** `main` → `origin/main`
 - **Previous baseline:** `1892dd7` (continuous native color picker drag documented)
-- **Relationship:** Dev has the History shelf and Reader viewpoint handoff, in addition to the window bar, 8 px layout and color picker changes. The daily portable and ZIP are still the earlier `ad197da` build.
+- **Relationship:** Dev and daily portable now share the `89d65ff3` implementation: History shelf, Reader viewpoint handoff, window bar, 8 px layout and color picker changes. On 2026-12-01 02:33 the portable was rebuilt from source and the dev Library color file was copied into its `data`; the clean ZIP carries source config but no user data.
 
 Required preflight:
 
@@ -567,8 +567,15 @@ real record for `The Reborn Young Lord Is an Assassin` with a checkpointed page-
 viewpoint (zoom 1, `pageY` ≈ 0.711) plus one pending chapter request; the native file was
 written at 01:29, after the History commit, and dev `library-layout.json` at 01:31. No
 captured screen evidence accompanies that state, so it shows the checkpoint path ran but
-does not prove exact restore. The daily portable Library has no `library-history.json` and
-remains the earlier `ad197da` build. No Yuzread or Electron process was running at the check.
+does not prove exact restore. No Yuzread or Electron process was running at the check.
+
+On 2026-12-01 02:33 the portable suite was rebuilt from source with
+`npm run build:portable`. All eight copied config files matched their source SHA-256,
+all ten persistent files under `data`, `logs` and `crash-dumps` kept their hashes, and the
+ZIP checksum matched. The dev `library-appearance.json` (28 color overrides) was then copied
+into `portable/Yuzread/data/library/`; the previous two-override portable file is backed up
+at `.runtime/portable-appearance-backup-20261201-023313/`. No portable History file was
+copied, no app was launched, and the clean ZIP does not contain the copied colors.
 
 ### Current unfinished work
 
@@ -584,7 +591,7 @@ remains the earlier `ad197da` build. No Yuzread or Electron process was running 
   direction contract, not the physical mouse.
 - The lower cover action, the title-screen Resume button, folder/update commands, search, extended manga
   metadata are unfinished. Section 3 supports explicit chapter opening only.
-  The sidebar provides the return to the workspace. Dev History passed the code checks and builds, and its userData now holds one real checkpointed record, but live shelf interactions and exact bottom-panel restore still have no captured UI evidence. UI automation remains stopped at the operator's request.
+  The sidebar provides the return to the workspace. Dev History passed the code checks and builds, and its userData now holds one real checkpointed record; the rebuilt portable carries the History code but no History file. Live shelf interactions and exact bottom-panel restore still have no captured UI evidence. UI automation remains stopped at the operator's request.
 - Downloader acquisition/business behavior is not implemented.
 - Downloader-to-Library completed-file layout still requires explicit design.
 - GitHub Release publication and automatic update behavior are not implemented.

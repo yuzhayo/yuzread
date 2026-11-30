@@ -887,3 +887,13 @@ Workspaces contain only their labels; catalog behavior remains unimplemented.
 **Why:** The commit-time notes could not know about dev state written afterwards; a future agent needs the current shape of the workspace, not the state at commit time.
 
 **Result:** Documentation-only change. No source, settings, manga files or running app were touched; portable and ZIP were not rebuilt. Exact History shelf interaction and viewpoint restore still have no captured UI evidence.
+
+## 2026-12-01 02:33 +07:00 - Rebuild portable and copy dev Library colors
+
+**Summary:** Rebuilt the portable Reader, Library and Downloader from current source, then placed the dev Library's saved colors into the portable Library profile.
+
+**Done:** `npm run build:portable` passed typecheck, contract guard, native and helper builds, the screen build and suite runtime assembly. All eight copied config files matched source SHA-256 and all ten persistent data/log/crash files kept their hashes. Copied `.runtime/dev-userdata/YuzreadLibrary/library-appearance.json` (28 overrides) into `portable/Yuzread/data/library/`; the old two-override file was backed up under `.runtime/portable-appearance-backup-20261201-023313/`.
+
+**Why:** The daily portable was still the older build and its Library had only two saved colors, while dev had the newer layout code and the chosen palette.
+
+**Result:** Portable and ZIP now come from `89d65ff3`; ZIP SHA-256 `580b013294b48a5bb738da69a5f41068fd18994e21310767e496af3252727245`. The portable appearance file is byte-identical to dev. The ZIP is a clean build and does not contain user data, so a fresh extraction still starts with default colors. No app was launched and no UI interaction was tested.
