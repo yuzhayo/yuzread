@@ -1,4 +1,5 @@
 import { createLayoutModePort } from '@logic/AreaLayoutState.ts';
+import { createLibraryCollectionPort } from '@logic/LibraryCollectionPorts.ts';
 import {
   createActiveWorkspacePort,
   createSidebarTogglePort,
@@ -22,6 +23,7 @@ export const createLibrarySidebarPorts = (area: ResolvedArea) => {
   const handle = area.handles?.sidebar;
   if (!handle) throw new Error('Library sidebar requires declared width handles');
   return {
+    collection: createLibraryCollectionPort(),
     sidebarWidth: createSidebarWidthPort(clampSidebarWidth(handle.initial, handle)),
     layoutMode: createLayoutModePort(),
     activeWorkspace: createActiveWorkspacePort(),

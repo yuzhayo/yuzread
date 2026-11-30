@@ -3,6 +3,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { _electron } from 'playwright-core';
+import { configuredLibraryFixture } from './library-catalog-fixture.mjs';
 
 const root = path.resolve(fileURLToPath(new URL('../', import.meta.url))),
   product = path.join(root, 'portable', 'Yuzread');
@@ -57,7 +58,7 @@ async function noSettings() {
   const { createLibraryCollectionState } =
     await import('../electron-built/library/LibraryCollectionState.cjs');
   const manga = await catalogFixture(scratch, 1);
-  const store = await createLibraryCollectionState(userData, 1);
+  const store = await createLibraryCollectionState(userData);
   await store.change({ action: 'chooseFolder' }, async () => manga.root);
   assert.ok((await store.change({ action: 'scan' })).ok);
   await store.close();
@@ -120,6 +121,7 @@ async function verifyLibrary(app, page) {
     'GROUP',
     'FONT SIZE',
     'COLORS',
+    'AUTO PALETTE',
   ]);
   assert.equal(await cards.locator('[data-setting-section-body]:visible').count(), 0);
   for (const card of await cards.all())
@@ -143,7 +145,7 @@ async function verifyLibrary(app, page) {
       !document.querySelector('[data-setting-section=path] [data-setting-section-body] button')
         .disabled,
   );
-  assert.equal(await page.getByRole('textbox', { name: 'Library folder' }).inputValue(), '');
+  assert.equal(await page.getByRole('textbox', { name: 'Library folder' }).inputValue(), scratch);
   await button(page, 'GROUP').click();
   await button(page, 'Add').click();
   const draft = page.getByRole('textbox', { name: 'Group name' });
@@ -170,7 +172,7 @@ async function verifyLibrary(app, page) {
       );
     } else assert.ok((await editor.locator('[data-swatch]').count()) > 0);
     await button(page, label).click();
-    assert.equal(await editor.count(), 0);
+    assert.ok(await editor.isHidden());
   }
   assert.deepEqual(await page.evaluate(() => window.shellDev.records()), []);
 }
@@ -202,6 +204,7 @@ async function verifyReader(app, page) {
 try {
   if (process.argv.includes('--without-settings')) await noSettings();
   else {
+    await configuredLibraryFixture(path.join(product, '.qa', profile, 'library/data'), scratch);
     for (const [role, check] of [
       ['library', verifyLibrary],
       ['reader', verifyReader],
@@ -219,7 +222,7 @@ try {
     verdict: 'PASS',
     check: process.argv.includes('--without-settings')
       ? 'native start, saved theme and enlarged title without Settings'
-      : 'five discovered Library sections and shared Reader/Library card lifecycle',
+      : 'configured Library sections and shared Reader/Library card lifecycle',
     evidence,
   });
 } finally {

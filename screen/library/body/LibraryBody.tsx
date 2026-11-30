@@ -5,6 +5,7 @@ import { useSyncExternalStore } from 'react';
 import { createLibraryBodyPorts } from './LibraryBodyContract.ts';
 import type { LibraryBodyPorts } from './LibraryBodyContract.ts';
 import LibraryAppearanceSheet from '../shared/components/LibraryAppearanceSheet.tsx';
+import LibraryFolderLock from '../shared/components/LibraryFolderLock.tsx';
 
 // CONFIG AND CONTRACT — Library workspace composition, without child selection rules.
 export const areaId = 'libraryBody';
@@ -16,7 +17,18 @@ export default function LibraryBody({ config, ports, report }: AreaProps<Library
   return (
     <>
       <LibraryAppearanceSheet source={ports.appearance} />
-      <AreaChildren nodes={config.nodes} ports={ports} report={report} />
+      <LibraryFolderLock source={ports.collection}>
+        <AreaChildren
+          nodes={config.nodes.filter((node) => node.config.duringFolderSetup !== true)}
+          ports={ports}
+          report={report}
+        />
+      </LibraryFolderLock>
+      <AreaChildren
+        nodes={config.nodes.filter((node) => node.config.duringFolderSetup === true)}
+        ports={ports}
+        report={report}
+      />
     </>
   );
 }

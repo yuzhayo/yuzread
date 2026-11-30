@@ -5,6 +5,7 @@ import type { AreaProps } from '@logic/AreaDiscovery.ts';
 import { clampSidebarWidth } from '@logic/SidebarSizePorts.ts';
 import type { LibrarySidebarPorts } from './LibrarySidebarContract.ts';
 import { createLibrarySidebarPorts } from './LibrarySidebarContract.ts';
+import LibraryFolderLock from '../shared/components/LibraryFolderLock.tsx';
 
 // CONFIG AND CONTRACT — sidebar composition root; its children own navigation and dragging.
 export const areaId = 'librarySidebar';
@@ -57,6 +58,10 @@ export default function LibrarySidebar({ config, ports, report }: AreaProps<Libr
     ];
     return () => detach.forEach((release) => release());
   }, [ports]);
-  return <AreaChildren nodes={config.nodes} ports={ports} report={report} />;
+  return (
+    <LibraryFolderLock source={ports.collection}>
+      <AreaChildren nodes={config.nodes} ports={ports} report={report} />
+    </LibraryFolderLock>
+  );
 }
 export const bind = bindArea(LibrarySidebar, createLibrarySidebarPorts);

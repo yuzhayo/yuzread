@@ -99,18 +99,13 @@ function storedCollection(v: unknown): v is StoredCollection {
   return true;
 }
 
-export function libraryDemoCapacity(config: unknown): number {
-  if (isRecord(config) && Array.isArray(config.areas)) {
-    for (const area of config.areas) {
-      if (!isRecord(area) || !Array.isArray(area.children)) continue;
-      for (const child of area.children) {
-        if (!isRecord(child) || child.componentId !== 'library.workspace1') continue;
-        const count = child.demoTitleCount;
-        if (natural(count) && count > 0 && count <= 1024) return count;
-      }
-    }
-  }
-  throw new Error('Library demo collection requires a demoTitleCount between 1 and 1024');
+// Old seed rows contained only a generated UUID, a slot number and empty memberships.
+function isUntouchedDemoTitle(title: StoredTitle) {
+  return (
+    Object.keys(title).length === 3 &&
+    /^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/i.test(title.id) &&
+    title.groupIds.length === 0
+  );
 }
 
 function changeGroups(
@@ -200,7 +195,6 @@ function reconcile(state: StoredCollection, folders: TitleFolder[]): StoredColle
 
 export async function createLibraryCollectionState(
   directory: string,
-  capacity: number,
   cacheDirectory = path.join(directory, 'cover-cache'),
   enumerate = scanFolders,
 ) {
@@ -274,6 +268,8 @@ export async function createLibraryCollectionState(
     if (text !== undefined) {
       const existing: unknown = JSON.parse(text);
       if (!storedCollection(existing)) throw new Error('Unsupported or invalid Library collection');
+      // The next normal atomic save drops unused seed rows. Never rewrite a catalog on open.
+      existing.titles = existing.titles.filter((title) => !isUntouchedDemoTitle(title));
       // Recover dates in memory. Only a subsequent normal collection change writes the file.
       for (const title of existing.titles) {
         if (title.addedUtcNs === '0') delete title.addedUtcNs;
@@ -283,12 +279,10 @@ export async function createLibraryCollectionState(
       }
       current = { ok: true, collection: existing };
     } else {
-      const titles = Array.from({ length: capacity }, (_, addedOrder): LibraryTitleRecord => ({
-        id: randomUUID(),
-        addedOrder,
-        groupIds: [],
-      }));
-      await save({ version: 1, revision: 0, folder: '', titles, groups: [] });
+      current = {
+        ok: true,
+        collection: { version: 1, revision: 0, folder: '', titles: [], groups: [] },
+      };
     }
   } catch (error) {
     current = { ok: false, error: 'Cannot load Library collection. The saved file was kept.' };
@@ -385,9 +379,9 @@ export async function createLibraryCollectionState(
             previous.folder === folder ? previous : { ...previous, folder },
           );
         }
+        if (!current.collection.folder) throw new Error('Choose a Library folder first.');
         if (command.action === 'scan') {
-          if (closing || !current.collection.folder)
-            throw new Error('Choose a Library folder first.');
+          if (closing) throw new Error('Library is closing');
           if (scan) return await scan.task;
           const root = current.collection.folder;
           const abort = new AbortController();

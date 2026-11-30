@@ -6,6 +6,7 @@ import { createLibraryCollectionState } from '../electron-built/library/LibraryC
 import { catalogFixture } from './library-catalog-fixture.mjs';
 import sharp from 'sharp';
 import { execFileSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 
 test('Library preserves independent memberships, IDs and folder through failures, edits and restart', async () => {
   const scratch = path.resolve('.agents-temp');
@@ -13,7 +14,22 @@ test('Library preserves independent memberships, IDs and folder through failures
   const dir = await fs.mkdtemp(path.join(scratch, 'collection-test-'));
   const file = path.join(dir, 'library-collection.json');
   try {
-    const store = await createLibraryCollectionState(dir, 3);
+    await fs.writeFile(
+      file,
+      JSON.stringify({
+        version: 1,
+        revision: 0,
+        folder: '',
+        groups: [],
+        titles: ['first', 'second'].map((id, addedOrder) => ({
+          id,
+          name: id,
+          addedOrder,
+          groupIds: [],
+        })),
+      }),
+    );
+    const store = await createLibraryCollectionState(dir);
     const change = (cmd, picker = () => assert.fail('unexpected folder dialog')) =>
       store.change(cmd, picker);
     const snap = () => store.snapshot().collection;
@@ -35,7 +51,7 @@ test('Library preserves independent memberships, IDs and folder through failures
       set(title, b, true),
     ]);
     assert.deepEqual(snap().titles[0].groupIds, [a.id, b.id]);
-    assert.deepEqual((await createLibraryCollectionState(dir, 3)).snapshot(), store.snapshot());
+    assert.deepEqual((await createLibraryCollectionState(dir)).snapshot(), store.snapshot());
     await set(title, b, false);
     await change({ action: 'removeGroup', groupId: a.id });
     assert.deepEqual(snap().titles[0].groupIds, []);
@@ -55,7 +71,7 @@ test('Library preserves independent memberships, IDs and folder through failures
     assert.equal((await latePick).ok, false);
     assert.equal(snap().folder, dir);
     await fs.writeFile(file, '{"version":99}');
-    const broken = await createLibraryCollectionState(dir, 3);
+    const broken = await createLibraryCollectionState(dir);
     assert.equal(broken.snapshot().ok, false);
     assert.equal((await broken.change({ action: 'removeGroup', groupId: b.id })).ok, false);
     assert.equal(await fs.readFile(file, 'utf8'), '{"version":99}');
@@ -86,7 +102,7 @@ test('first scan preserves legacy bytes; rescans bind folders, not slots, across
   };
   const original = JSON.stringify(legacy, null, 2);
   await fs.writeFile(file, original);
-  let store = await createLibraryCollectionState(dir, 513);
+  let store = await createLibraryCollectionState(dir);
   const scan = () => store.change({ action: 'scan' });
   const pick = (folder) => store.change({ action: 'chooseFolder' }, async () => folder);
   const snap = () => store.snapshot().collection;
@@ -183,7 +199,7 @@ test('first scan preserves legacy bytes; rescans bind folders, not slots, across
   for (const title of oldCatalog.titles) delete title.addedUtcNs;
   const oldBytes = JSON.stringify(oldCatalog);
   await fs.writeFile(file, oldBytes);
-  store = await createLibraryCollectionState(dir, 513);
+  store = await createLibraryCollectionState(dir);
   assert.deepEqual(snap(), last);
   assert.equal(await fs.readFile(file, 'utf8'), oldBytes);
   await fs.rename(`${root}.offline`, root);
@@ -203,7 +219,17 @@ test('superseded scan A→B→A cannot commit and simultaneous membership change
   t.after(() => fs.rm(dir, { recursive: true, force: true }));
   let gate = Promise.withResolvers(),
     calls = 0;
-  const store = await createLibraryCollectionState(dir, 1, undefined, async () => {
+  await fs.writeFile(
+    path.join(dir, 'library-collection.json'),
+    JSON.stringify({
+      version: 1,
+      revision: 0,
+      folder: '',
+      groups: [],
+      titles: [{ id: 'known', name: 'Known', addedOrder: 0, groupIds: [] }],
+    }),
+  );
+  const store = await createLibraryCollectionState(dir, undefined, async () => {
     calls++;
     return gate.promise;
   });
@@ -231,5 +257,53 @@ test('superseded scan A→B→A cannot commit and simultaneous membership change
   assert.ok((await pending).ok);
   const disk = JSON.parse(await fs.readFile(path.join(dir, 'library-collection.json'), 'utf8'));
   assert.deepEqual(disk.titles[0].groupIds, [state.groups[0].id]);
+  await store.close();
+});
+
+test('first use stays empty until a folder is saved and only untouched legacy seeds are removed', async (t) => {
+  const base = path.resolve('.agents-temp');
+  await fs.mkdir(base, { recursive: true });
+  const dir = await fs.mkdtemp(path.join(base, 'first-folder-'));
+  t.after(() => fs.rm(dir, { recursive: true, force: true }));
+  const file = path.join(dir, 'library-collection.json');
+  let store = await createLibraryCollectionState(dir);
+  const choose = (folder) => store.change({ action: 'chooseFolder' }, async () => folder);
+  assert.deepEqual(store.snapshot().collection.titles, []);
+  assert.equal((await choose(null)).collection.folder, '');
+  assert.equal((await store.change({ action: 'addGroup', name: 'early' })).ok, false);
+  await assert.rejects(fs.access(file), { code: 'ENOENT' });
+  await fs.mkdir(file);
+  assert.equal((await choose(dir)).ok, false);
+  assert.equal(store.snapshot().collection.folder, '');
+  await fs.rmdir(file);
+  await choose(dir);
+  await store.close();
+  const keep = { id: randomUUID(), addedOrder: 1, groupIds: ['real'] };
+  const catalog = {
+    version: 2,
+    revision: 3,
+    folder: dir,
+    catalog: { root: dir, revision: 3 },
+    groups: [{ id: 'real', name: 'Real' }],
+    titles: [
+      { id: randomUUID(), addedOrder: 0, groupIds: [] },
+      keep,
+      {
+        id: randomUUID(),
+        name: 'Offline',
+        addedOrder: 2,
+        groupIds: [],
+        binding: { root: dir, identity: '', available: false },
+      },
+      { id: randomUUID(), name: 'Named', addedOrder: 3, groupIds: [] },
+    ],
+  };
+  await fs.writeFile(file, JSON.stringify(catalog));
+  store = await createLibraryCollectionState(dir);
+  assert.equal(store.snapshot().collection.folder, dir);
+  assert.deepEqual(store.snapshot().collection.titles, []);
+  assert.equal(await fs.readFile(file, 'utf8'), JSON.stringify(catalog));
+  await store.change({ action: 'addGroup', name: 'Later' });
+  assert.deepEqual(JSON.parse(await fs.readFile(file, 'utf8')).titles, catalog.titles.slice(1));
   await store.close();
 });

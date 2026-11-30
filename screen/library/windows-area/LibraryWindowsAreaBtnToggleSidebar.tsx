@@ -1,4 +1,3 @@
-import Box from '@mui/material/Box';
 import ActionButton, { hasActionIcon } from '@ui/ActionButton.tsx';
 import { defineChild } from '@logic/AreaDiscovery.ts';
 import type { ChildProps, ConfigReport, IssueReport } from '@logic/AreaDiscovery.ts';
@@ -6,6 +5,9 @@ import type { ResolvedConfig } from '@logic/ConfigValidation.ts';
 import { hasRequestPort, hasStatePort } from '@logic/ParentConnections.ts';
 import type { RequestPort, StatePort } from '@logic/ParentConnections.ts';
 import type { WorkspaceResult } from '@logic/WorkspacePorts.ts';
+import LibraryFolderLock, {
+  type LibraryCollectionSource,
+} from '../shared/components/LibraryFolderLock.tsx';
 import { errorText, isObject } from '@logic/VisualConfig.ts';
 
 // CONFIG AND CONTRACT — header control forwards a toggle, never owns sidebar state.
@@ -14,10 +16,12 @@ interface ToggleConfig extends ResolvedConfig {
   labels: { expand: string; collapse: string };
 }
 interface TogglePorts {
+  collection: LibraryCollectionSource;
   toggleSidebar: RequestPort<null, WorkspaceResult>;
   layoutMode: StatePort<string | null>;
 }
 interface ToggleInput {
+  collection: LibraryCollectionSource;
   collapsed: boolean;
   toggle(value: null): Promise<WorkspaceResult>;
   report: IssueReport;
@@ -36,6 +40,7 @@ function validate(config: ResolvedConfig, report: ConfigReport): config is Toggl
   return valid;
 }
 const accepts = (value: unknown): value is TogglePorts =>
+  hasStatePort(value, 'collection', 'library.collection') &&
   hasRequestPort(value, 'toggleSidebar', 'ui.sidebar.toggle', 'ui.workspace.result') &&
   hasStatePort(value, 'layoutMode', 'ui.layout.mode');
 export const child = defineChild(
@@ -45,6 +50,7 @@ export const child = defineChild(
   { componentId: 'library.toggleSidebar', configKeys: ['icon', 'labels'] },
   accepts,
   (ports, report): ToggleInput => ({
+    collection: ports.collection,
     collapsed: ports.layoutMode.getSnapshot() === 'collapsed',
     toggle: ports.toggleSidebar.request,
     report,
@@ -69,7 +75,7 @@ export default function LibraryWindowsAreaBtnToggleSidebar({
     }
   };
   return (
-    <Box className="fill">
+    <LibraryFolderLock source={input.collection}>
       <ActionButton
         config={config}
         icon={config.icon}
@@ -80,6 +86,6 @@ export default function LibraryWindowsAreaBtnToggleSidebar({
           void toggle();
         }}
       />
-    </Box>
+    </LibraryFolderLock>
   );
 }

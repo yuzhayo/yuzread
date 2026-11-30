@@ -10,6 +10,7 @@ import {
   discoverSuiteApplications,
 } from '../electron-built/SuiteApplications.cjs';
 import { verifyLibraryStartup } from './library-startup.mjs';
+import { configuredLibraryFixture } from './library-catalog-fixture.mjs';
 import {
   verifyTitleActions,
   verifyTitleChildSpacing,
@@ -26,6 +27,13 @@ const scratch = path.join(root, '.agents-temp', profile);
 const portableRoot = path.join(root, 'portable', 'Yuzread');
 await mkdir(evidence, { recursive: true });
 await mkdir(scratch, { recursive: true });
+await configuredLibraryFixture(
+  portable
+    ? path.join(portableRoot, '.qa', profile, 'library/data')
+    : path.join(root, '.runtime', `qa-profile-${profile}-library`),
+  scratch,
+  100,
+);
 const env = { ...process.env, TEMP: scratch, TMP: scratch };
 delete env.ELECTRON_RUN_AS_NODE;
 const config = loadSuiteScreenConfiguration(

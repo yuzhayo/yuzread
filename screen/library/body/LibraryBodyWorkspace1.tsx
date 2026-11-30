@@ -45,7 +45,6 @@ export const configKeys = [
   'openTitleLabel',
   'titleScreen',
   'gridSizing',
-  'demoTitleCount',
   'browseLabels',
   'actionRow',
 ] as const;

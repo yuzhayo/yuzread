@@ -3,6 +3,21 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import sharp from 'sharp';
 
+// Populated legacy records for tests of the configured UI, never seeded by the application.
+export async function configuredLibraryFixture(userData, folder, count = 0) {
+  await fs.mkdir(userData, { recursive: true });
+  const titles = Array.from({ length: count }, (_, addedOrder) => ({
+    id: `fixture-${addedOrder}`,
+    addedOrder,
+    groupIds: [],
+  }));
+  await fs.writeFile(
+    path.join(userData, 'library-collection.json'),
+    JSON.stringify({ version: 1, revision: 0, folder, groups: [], titles }),
+    { flag: 'wx' },
+  );
+}
+
 // Insert page 10 first: archive storage order must never decide the cover.
 export async function catalogFixture(scratch, count = 2) {
   const root = path.join(scratch, 'Manga [local]');

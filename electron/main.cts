@@ -19,10 +19,7 @@ import { createReaderExternalOpenQueue } from './reader/ReaderExternalOpen.cjs';
 import { createReaderGlobalWheel } from './reader/ReaderGlobalWheel.cjs';
 import { readerGlobalWheelHelper } from './reader/ReaderGlobalWheelBuild.cjs';
 import { createLibraryLayoutState, defaultLibraryLayout } from './library/LibraryLayoutState.cjs';
-import {
-  createLibraryCollectionState,
-  libraryDemoCapacity,
-} from './library/LibraryCollectionState.cjs';
+import { createLibraryCollectionState } from './library/LibraryCollectionState.cjs';
 import { chooseLibraryFolder } from './library/LibraryFolderPicker.cjs';
 import { loadLibraryAppearanceCatalog } from './library/LibraryPresentation.cjs';
 import { createLibraryAppearanceState } from './library/LibraryAppearanceState.cjs';
@@ -196,7 +193,6 @@ else {
         application.id === 'library'
           ? await createLibraryCollectionState(
               app.getPath('userData'),
-              libraryDemoCapacity(screenConfig),
               portableStorage
                 ? path.join(portableStorage.readerCache, 'library-covers')
                 : undefined,

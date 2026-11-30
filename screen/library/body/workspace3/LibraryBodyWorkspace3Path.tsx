@@ -1,7 +1,6 @@
-import { useState } from 'react';
 import Box from '@mui/material/Box';
 import { configuredSx } from '@logic/Appearance.ts';
-import LibraryButton from '../../shared/components/LibraryButton.tsx';
+import LibraryChooseFolderButton from '../../shared/components/LibraryChooseFolderButton.tsx';
 import type {
   LibraryCollectionSettingsProps,
   LibrarySettingsSectionDefinition,
@@ -15,18 +14,6 @@ export default function LibraryBodyWorkspace3Path({
   labels,
   parts,
 }: LibraryCollectionSettingsProps<PathLabels>) {
-  const [busy, setBusy] = useState(false),
-    [error, setError] = useState('');
-  const choose = async () => {
-    setBusy(true);
-    setError('');
-    try {
-      const result = await change({ action: 'chooseFolder' });
-      if (!result.ok) setError(result.error);
-    } finally {
-      setBusy(false);
-    }
-  };
   return (
     <div
       style={{
@@ -50,17 +37,12 @@ export default function LibraryBodyWorkspace3Path({
           textAlign: 'left',
         }}
       />
-      <LibraryButton
+      <LibraryChooseFolderButton
         part={parts.gridButton}
         label={labels.browse}
-        disabled={busy || !collection}
-        onClick={() => void choose()}
+        disabled={!collection}
+        change={change}
       />
-      {error && (
-        <span role="alert" style={{ gridColumn: '1 / -1' }}>
-          {error}
-        </span>
-      )}
     </div>
   );
 }

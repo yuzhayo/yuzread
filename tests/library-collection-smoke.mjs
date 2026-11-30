@@ -19,6 +19,7 @@ const data = portable ? path.join(qa, 'library/data') : qa;
 const scratch = path.join(root, '.agents-temp', profile),
   evidence = path.join(root, '.runtime', `${profile}-${portable ? 'portable' : 'development'}`);
 const env = { ...process.env, TEMP: scratch, TMP: scratch };
+const editorOnly = process.argv.includes('--editor-only');
 delete env.ELECTRON_RUN_AS_NODE;
 await fs.mkdir(scratch, { recursive: true });
 await fs.mkdir(data, { recursive: true });
@@ -30,11 +31,17 @@ const titles = [
 ].map(([id, name, addedOrder]) => ({ id, name, addedOrder, groupIds: [] }));
 await fs.writeFile(
   path.join(data, 'library-collection.json'),
-  JSON.stringify({ version: 1, revision: 0, groups: [], titles, folder: '' }),
+  JSON.stringify({
+    version: 1,
+    revision: 0,
+    groups: [],
+    titles,
+    folder: editorOnly ? scratch : '',
+  }),
   { flag: 'wx' },
 );
 let app, page;
-const launch = async () => {
+const launch = async (expectSetup = false) => {
   app = await _electron.launch({
     executablePath: path.join(
       portable ? product : path.join(root, '.runtime/suite-runtime'),
@@ -46,7 +53,7 @@ const launch = async () => {
   });
   page = await app.firstWindow();
   page.setDefaultTimeout(8000);
-  await verifyLibraryStartup(app, page);
+  if (!expectSetup) await verifyLibraryStartup(app, page);
 };
 const btn = (name) => page.getByRole('button', { name, exact: true });
 const groupTable = () => page.getByRole('table', { name: 'Group name' });
@@ -102,9 +109,47 @@ async function checkEditorWidths(narrow) {
 }
 async function verifyCollection() {
   const fixture = await catalogFixture(scratch, 36);
-  await btn('PATH').click();
-  for (const choice of [fixture.root, null]) {
-    await btn('Browse…').click();
+  const setup = page.getByRole('dialog', { name: 'Set up your Library' });
+  const choose = setup.getByRole('button', { name: 'Choose library folder' });
+  await setup.waitFor();
+  assert.ok(await choose.evaluate((el) => el === document.activeElement));
+  for (const control of [btn('LIBRARY'), btn('GROUP')]) {
+    assert.deepEqual(
+      await control.evaluate((el) => {
+        el.focus();
+        const r = el.getBoundingClientRect();
+        const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        const lock = el.closest('[inert]');
+        return [
+          document.activeElement === el,
+          el.contains(hit),
+          lock && getComputedStyle(lock).filter,
+        ];
+      }),
+      [false, false, 'grayscale(1)'],
+    );
+  }
+  for (const selector of [
+    '#librarySidebar nav button',
+    '[data-setting-section-header]',
+    '[data-instance="librarySidebarToggle"] button',
+  ]) {
+    assert.ok(
+      await page
+        .locator(selector)
+        .first()
+        .evaluate((el) => !!el.closest('[inert]')),
+    );
+  }
+  assert.equal(
+    await page
+      .locator('[data-instance="libraryWindowControls"] button')
+      .first()
+      .evaluate((el) => !!el.closest('[inert]')),
+    false,
+  );
+  const pick = async (button, choice) => {
+    await button.click();
     await promisify(execFile)(
       'powershell.exe',
       [
@@ -118,14 +163,26 @@ async function verifyCollection() {
       ],
       { timeout: 22000, env },
     );
-    await page.waitForFunction(
-      (folder) =>
-        document.querySelector('input[aria-label="Library folder"]').value === folder &&
-        !document.querySelector('[data-setting-section="path"] [data-setting-section-body] button')
-          .disabled,
-      fixture.root,
-    );
-  }
+  };
+  await pick(choose, null);
+  await page.waitForFunction(() =>
+    document.activeElement?.matches('[data-instance="folderSetup"] button:enabled'),
+  );
+  assert.ok(await setup.isVisible());
+  await page.keyboard.press('Escape');
+  assert.ok(await setup.isVisible());
+  await pick(choose, fixture.root);
+  await setup.waitFor({ state: 'detached' });
+  await verifyLibraryStartup(app, page);
+  await btn('PATH').click();
+  await pick(btn('Browse…'), null);
+  await page.waitForFunction(
+    (folder) =>
+      document.querySelector('input[aria-label="Library folder"]').value === folder &&
+      !document.querySelector('[data-setting-section="path"] [data-setting-section-body] button')
+        .disabled,
+    fixture.root,
+  );
   await btn('GROUP').click();
   await add('Favorites');
   await add('Reading');
@@ -343,8 +400,8 @@ async function verifyEditor() {
   console.log({ verdict: 'PASS', saveAndCancelWidth: 88, sizes: ['normal', 'minimum'], evidence });
 }
 try {
-  await launch();
-  if (process.argv.includes('--editor-only')) await verifyEditor();
+  await launch(!editorOnly);
+  if (editorOnly) await verifyEditor();
   else await verifyCollection();
   assert.deepEqual(await page.evaluate(() => window.shellDev.records()), []);
 } finally {

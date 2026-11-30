@@ -32,6 +32,7 @@ import * as Sidebar from '../screen/library/sidebar/LibrarySidebar.tsx';
 import * as Navigation from '../screen/library/sidebar/LibrarySidebarNavigation.tsx';
 import * as Handle from '../screen/library/sidebar/LibrarySidebarResizeHandle.tsx';
 import * as Body from '../screen/library/body/LibraryBody.tsx';
+import * as FolderSetup from '../screen/library/body/LibraryBodyFolderSetup.tsx';
 import * as Workspace1 from '../screen/library/body/LibraryBodyWorkspace1.tsx';
 import {
   discoverTitleSections,
@@ -253,6 +254,7 @@ const libraryModules = {
   './library/sidebar/LibrarySidebarNavigation.tsx': Navigation,
   './library/sidebar/LibrarySidebarResizeHandle.tsx': Handle,
   './library/body/LibraryBody.tsx': Body,
+  './library/body/LibraryBodyFolderSetup.tsx': FolderSetup,
   './library/body/LibraryBodyWorkspace1.tsx': Workspace1,
   './library/body/LibraryBodyWorkspace2.tsx': Workspace2,
   './library/body/LibraryBodyWorkspace3.tsx': {
@@ -314,7 +316,12 @@ test('real Library declarations discover three unique pairs with valid layout an
       ['libraryWindowsBar', 'librarySidebar', 'libraryBody'],
     );
     const sidebar = library.areas.find((item) => item.id === 'librarySidebar');
-    const workspaces = library.areas.find((item) => item.id === 'libraryBody').children;
+    const children = library.areas.find((item) => item.id === 'libraryBody').children;
+    assert.deepEqual(
+      children.filter((item) => item.duringFolderSetup).map((item) => item.componentId),
+      ['library.folderSetup'],
+    );
+    const workspaces = children.filter((item) => item.workspaceId);
     assert.equal(sidebar.children[0].entries.length, 3);
     assert.deepEqual(
       sidebar.children[0].entries.map((item) => item.workspaceId),

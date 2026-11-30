@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { _electron } from 'playwright-core';
 import { verifyLibraryStartup } from './library-startup.mjs';
+import { configuredLibraryFixture } from './library-catalog-fixture.mjs';
 
 const root = path.resolve(fileURLToPath(new URL('../', import.meta.url))),
   portable = process.argv.includes('--portable');
@@ -13,6 +14,13 @@ const evidence = path.join(root, '.runtime', `${profile}-${portable ? 'portable'
 const scratch = path.join(root, '.agents-temp', profile);
 await mkdir(scratch, { recursive: true });
 await mkdir(evidence, { recursive: true });
+await configuredLibraryFixture(
+  portable
+    ? path.join(product, '.qa', profile, 'library/data')
+    : path.join(root, '.runtime', `qa-profile-${profile}-library`),
+  scratch,
+  100,
+);
 const env = { ...process.env, TEMP: scratch, TMP: scratch };
 delete env.ELECTRON_RUN_AS_NODE;
 const near = (value, expected) =>

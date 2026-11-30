@@ -3,6 +3,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { _electron } from 'playwright-core';
+import { configuredLibraryFixture } from './library-catalog-fixture.mjs';
 const root = path.resolve(fileURLToPath(new URL('../', import.meta.url))),
   product = path.join(root, 'portable/Yuzread'),
   portable = process.argv.includes('--portable');
@@ -14,6 +15,7 @@ const profile = `appearance-${Date.now()}`,
   evidence = path.join(root, '.runtime', profile + (portable ? '-portable' : '-dev'));
 await fs.mkdir(scratch, { recursive: true });
 await fs.mkdir(evidence, { recursive: true });
+await configuredLibraryFixture(portable ? path.join(qa, 'library/data') : qa, scratch, 12);
 const env = { ...process.env, TEMP: scratch, TMP: scratch };
 delete env.ELECTRON_RUN_AS_NODE;
 let app, page;

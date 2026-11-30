@@ -68,9 +68,11 @@ function command(v: unknown): v is LibraryCollectionCommand {
       return false;
   }
 }
+export const createLibraryCollectionPort = (initial: LibraryCollectionResult | null = null) =>
+  createState(contract('library.collection', snapshot), initial);
 export function createLibraryCollectionPorts(initial: LibraryCollectionResult | null = null) {
   return {
-    collection: createState(contract('library.collection', snapshot), initial),
+    collection: createLibraryCollectionPort(initial),
     readTitle: createRequest(
       contract(
         'library.title.request',
@@ -112,7 +114,11 @@ export function createLibraryCollectionPorts(initial: LibraryCollectionResult | 
   };
 }
 export type LibraryCollectionPorts = ReturnType<typeof createLibraryCollectionPorts>;
-export const hasCollectionPorts = (v: unknown): v is LibraryCollectionPorts =>
+export const hasFolderPorts = (
+  v: unknown,
+): v is Pick<LibraryCollectionPorts, 'collection' | 'changeCollection'> =>
   hasStatePort(v, 'collection', 'library.collection') &&
-  hasRequestPort(v, 'changeCollection', 'library.collection.command', 'ui.result') &&
+  hasRequestPort(v, 'changeCollection', 'library.collection.command', 'ui.result');
+export const hasCollectionPorts = (v: unknown): v is LibraryCollectionPorts =>
+  hasFolderPorts(v) &&
   hasRequestPort(v, 'readTitle', 'library.title.request', 'library.title.result');
