@@ -877,3 +877,13 @@ Workspaces contain only their labels; catalog behavior remains unimplemented.
 **Why:** A chapter or page number alone cannot return the reader to the bottom panel of a tall manga page.
 
 **Result:** `npm run check:code` passed; the development Electron and screen builds succeeded. Live shelf interactions and exact viewpoint restoration were not tested. No running app was restarted, no manga files were changed, and the daily portable was not rebuilt.
+
+## 2026-12-01 01:46 +07:00 - Refresh the workspace situation record
+
+**Summary:** Checked the current repository, portable build and runtime state and updated the agent contract with what was verified.
+
+**Done:** Confirmed `main` and `origin/main` at `a946aa2` with implementation `89d65ff3` and a clean tree. Recorded that dev `library-history.json` now holds one real record with a checkpointed page-relative viewpoint written after the History commit, that the daily portable still has no History file and remains the `ad197da` build, and that no Yuzread or Electron process was running.
+
+**Why:** The commit-time notes could not know about dev state written afterwards; a future agent needs the current shape of the workspace, not the state at commit time.
+
+**Result:** Documentation-only change. No source, settings, manga files or running app were touched; portable and ZIP were not rebuilt. Exact History shelf interaction and viewpoint restore still have no captured UI evidence.

@@ -6,7 +6,7 @@ must not have to retell the project history to each agent.
 
 ## Workspace checkpoint
 
-- **Last documentation update:** 2026-12-01 01:26 +07:00
+- **Last documentation update:** 2026-12-01 01:46 +07:00
 - **Documented implementation HEAD:** `89d65ff3aad9f6ae22ee3201b945a163b9ff769d`
 - **Commit time:** 2026-12-01T01:25:39+07:00
 - **Commit subject:** `feat: add Library History with pinned covers and exact Reader resume`
@@ -562,6 +562,14 @@ The later daily portable rebuild kept all ten files under `data`, `logs` and
 color overrides. It did not require a rescan. Both builds include the appearance
 value and swatch-label change (`0eb469e`) and verified Section 3 chapter opening (`61ab00e`).
 
+The dev Library now also owns `library-history.json`. A 2026-12-01 01:46 check read one
+real record for `The Reborn Young Lord Is an Assassin` with a checkpointed page-relative
+viewpoint (zoom 1, `pageY` ≈ 0.711) plus one pending chapter request; the native file was
+written at 01:29, after the History commit, and dev `library-layout.json` at 01:31. No
+captured screen evidence accompanies that state, so it shows the checkpoint path ran but
+does not prove exact restore. The daily portable Library has no `library-history.json` and
+remains the earlier `ad197da` build. No Yuzread or Electron process was running at the check.
+
 ### Current unfinished work
 
 - Operator feel comparison for uncapped Reader pacing remains subjective and unverified.
@@ -576,7 +584,7 @@ value and swatch-label change (`0eb469e`) and verified Section 3 chapter opening
   direction contract, not the physical mouse.
 - The lower cover action, the title-screen Resume button, folder/update commands, search, extended manga
   metadata are unfinished. Section 3 supports explicit chapter opening only.
-  The sidebar provides the return to the workspace. Dev History passed the code checks and builds; its live desktop interactions and exact bottom-panel restore were not exercised. UI automation remains stopped at the operator's request.
+  The sidebar provides the return to the workspace. Dev History passed the code checks and builds, and its userData now holds one real checkpointed record, but live shelf interactions and exact bottom-panel restore still have no captured UI evidence. UI automation remains stopped at the operator's request.
 - Downloader acquisition/business behavior is not implemented.
 - Downloader-to-Library completed-file layout still requires explicit design.
 - GitHub Release publication and automatic update behavior are not implemented.
