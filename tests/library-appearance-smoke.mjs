@@ -44,9 +44,10 @@ const css = async (selector, property, expected) =>
     [selector, property, expected],
   );
 async function color(name, value) {
-  const input = page.getByLabel(`${name} color`, { exact: true });
-  await input.focus();
-  await input.fill(value);
+  await button(`${name} color`).click();
+  const picker = page.getByRole('dialog', { name: `Color picker · ${name}`, exact: true });
+  await picker.getByRole('textbox', { name: 'Hex' }).fill(value);
+  await picker.getByRole('button', { name: 'Done' }).click();
 }
 async function verifySiblingIsolation(role) {
   const sibling = await _electron.launch({
@@ -171,6 +172,27 @@ try {
   }
   const saveColors = colors.getByRole('button', { name: 'Save', exact: true });
   assert.equal(await saveColors.isDisabled(), true);
+  const opener = button('Sidebar surface · Background color');
+  await opener.click();
+  const picker = page.getByRole('dialog', { name: 'Color picker · Sidebar surface · Background' });
+  const before = await picker.boundingBox();
+  const grip = await picker.getByRole('group', { name: 'Move color picker' }).boundingBox();
+  const original = await picker.getByRole('textbox', { name: 'Hex' }).inputValue();
+  const x = grip.x + grip.width / 2,
+    y = grip.y + grip.height / 2;
+  const dx = before.x >= 48 ? -48 : 48,
+    dy = before.y >= 32 ? -32 : 32;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + dx, y + dy, { steps: 4 });
+  await page.mouse.up();
+  const after = await picker.boundingBox();
+  assert.ok(Math.abs(after.x - before.x - dx) < 1 && Math.abs(after.y - before.y - dy) < 1);
+  assert.equal(await picker.getByRole('textbox', { name: 'Hex' }).inputValue(), original);
+  await picker.getByRole('textbox', { name: 'Hex' }).fill('#123456');
+  await picker.press('Escape');
+  assert.equal(await opener.evaluate((el) => el === document.activeElement), true);
+  assert.ok(await saveColors.isDisabled(), 'cancelling preserves the draft from before opening');
   await color('Sidebar surface · Background', '#ecf1f6');
   await css('#librarySidebar', 'background-color', 'rgb(54, 26, 38)');
   await css(

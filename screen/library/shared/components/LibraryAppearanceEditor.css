@@ -46,18 +46,96 @@
   border: 1px solid;
   border-radius: 4px;
   overflow: hidden;
+  padding: 0;
+  cursor: pointer;
   background: repeating-conic-gradient(#bababa 0 25%, #eee 0 50%) 0 0 / 12px 12px;
 }
-.appearance-color-row [data-swatch] span,
-.appearance-color-row input {
+.appearance-color-row [data-swatch] span {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
 }
-.appearance-color-row input {
-  opacity: 0;
+.library-color-picker {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 0;
+  width: min(270px, 100vw);
+  max-width: 100vw;
+  max-height: 100vh;
+  overflow: auto;
+  border: 1px solid;
+  border-radius: 5px;
+}
+.library-color-picker header {
+  padding: var(--yr-layout-gap);
+  border-bottom: 1px solid;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.library-color-picker::backdrop {
+  background: transparent;
+}
+.color-picker-value {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--yr-layout-gap);
+}
+.color-picker-value input[type='color'] {
+  width: 2.5em;
+  height: 100%;
+  padding: 0;
   cursor: pointer;
+}
+.library-color-picker input[type='range']::-webkit-slider-runnable-track {
+  background: linear-gradient(to right, red, yellow, lime, cyan, blue, magenta, red);
+  border-radius: 1em;
+}
+.library-color-picker header:active {
+  cursor: grabbing;
+}
+.library-color-picker form {
+  display: grid;
+  gap: var(--yr-layout-gap);
+  padding: var(--yr-layout-gap);
+}
+.library-color-picker label {
+  display: grid;
+  grid-template-columns: 3em minmax(0, 1fr);
+  align-items: center;
+}
+.library-color-picker input {
+  min-width: 0;
+}
+.library-color-picker footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--yr-layout-gap);
+}
+.library-color-picker footer button {
+  padding: 4px var(--yr-layout-gap);
+  cursor: pointer;
+}
+.color-picker-field {
+  height: min(140px, 32vh);
+  position: relative;
+  overflow: hidden;
+  background-image:
+    linear-gradient(to top, black, transparent), linear-gradient(to right, white, transparent);
+  cursor: crosshair;
+  touch-action: none;
+}
+.color-picker-field span {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  transform: translate(-50%, -50%);
+  border: 2px solid white;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px black;
+  pointer-events: none;
 }
 .sample-scroller {
   display: block;

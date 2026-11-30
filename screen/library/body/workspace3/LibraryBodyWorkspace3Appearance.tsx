@@ -16,6 +16,7 @@ import {
 } from '../../shared/components/LibraryAppearanceValues.ts';
 import type { LibrarySettingsSectionDefinition } from '../LibraryBodyContract.ts';
 import { hasParts } from '@logic/ConfigValidation.ts';
+import LibraryBodyWorkspace3AppearanceColorPicker from './LibraryBodyWorkspace3AppearanceColorPicker.tsx';
 if (import.meta.env) void import('../../shared/components/LibraryAppearanceEditor.css');
 
 interface Props {
@@ -38,19 +39,27 @@ export default function LibraryBodyWorkspace3Appearance({
     [error, setError] = useState(''),
     [draft, setDraft] = useState<Record<string, string | number | null>>({}),
     [busy, setBusy] = useState(false);
+  const [picker, setPicker] = useState<{
+    id: string;
+    anchor: HTMLButtonElement;
+    rgb: string;
+  } | null>(null);
   const rows = data.roles.flatMap((role) =>
     Object.entries(role.defaults)
       .filter(([, initial]) => (kind === 'font') === (typeof initial === 'number'))
       .map(([field, fallback]) => {
         const id = `${role.id}.${field}`,
           initial = resolveAppearanceValue(data, id, fallback);
+        const staged = Object.hasOwn(draft, id) ? (draft[id] ?? fallback) : initial;
         return {
           id,
           role,
           field,
           fallback,
           initial,
-          value: Object.hasOwn(draft, id) ? (draft[id] ?? fallback) : initial,
+          staged,
+          value:
+            picker?.id === id && typeof staged === 'string' ? picker.rgb + staged.slice(7) : staged,
           label: field === 'size' ? role.label : `${role.label} · ${appearanceFields[field]}`,
         };
       }),
@@ -152,22 +161,38 @@ export default function LibraryBodyWorkspace3Appearance({
                   <output aria-label={row.label} tabIndex={0}>
                     {color.toUpperCase()}
                   </output>
-                  <label data-swatch title={`${row.label} color`}>
+                  <button
+                    type="button"
+                    data-swatch
+                    title={`${row.label} color`}
+                    aria-label={`${row.label} color`}
+                    aria-haspopup="dialog"
+                    disabled={blocked || busy}
+                    onClick={(event) =>
+                      setPicker({ id: row.id, anchor: event.currentTarget, rgb: color.slice(0, 7) })
+                    }
+                  >
                     <span style={{ backgroundColor: color }} />
-                    <input
-                      type="color"
-                      aria-label={`${row.label} color`}
-                      value={color.slice(0, 7)}
-                      disabled={blocked || busy}
-                      onChange={(e) => stage(row.id, e.target.value + color.slice(7))}
-                    />
-                  </label>
+                  </button>
                 </div>
               )}
             </Fragment>
           );
         })}
       </div>
+      {picker && selected.id === picker.id && !blocked && !busy && (
+        <LibraryBodyWorkspace3AppearanceColorPicker
+          key={picker.id}
+          anchor={picker.anchor}
+          label={selected.label}
+          color={picker.rgb}
+          preview={(rgb) => setPicker((current) => current && { ...current, rgb })}
+          dismiss={(accept) => {
+            if (accept && selected.staged !== selected.value) stage(selected.id, selected.value);
+            setPicker(null);
+          }}
+        />
+      )}
       <div className="appearance-example">
         <LibraryAppearancePreview
           role={selected.role}
