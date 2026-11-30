@@ -897,3 +897,13 @@ Workspaces contain only their labels; catalog behavior remains unimplemented.
 **Why:** The daily portable was still the older build and its Library had only two saved colors, while dev had the newer layout code and the chosen palette.
 
 **Result:** Portable and ZIP now come from `89d65ff3`; ZIP SHA-256 `580b013294b48a5bb738da69a5f41068fd18994e21310767e496af3252727245`. The portable appearance file is byte-identical to dev. The ZIP is a clean build and does not contain user data, so a fresh extraction still starts with default colors. No app was launched and no UI interaction was tested.
+
+## 2026-12-01 03:30 +07:00 - Recover a closed renderer when replacing a chapter
+
+**Summary:** Opening a second title from Explorer while a chapter was loaded could show `Cannot load CBZ: Reader renderer closed` and a blank window. Reader now rebuilds the renderer and continues.
+
+**Done:** `BodyReaderPixi` exposes whether its renderer is closed. `BodyReader` detects that state before preparing a page, recreates the renderer once through its effect, and retries the page preparation. The portable suite was rebuilt with the fix; the dev color JSON remained byte-identical in portable data.
+
+**Why:** Normal behavior is open → load → render, and a second open must replace the current render. A retired renderer must not abort that replacement.
+
+**Result:** `npm run check:code` passed and the portable build, ZIP and checksum regenerated (ZIP SHA-256 `b9eee97aac79cb12d13f0aaad1db9736223436d89b0b1f2c27c7942d19695775`). UI automation remains stopped, so the exact Explorer-while-reading failure was not replayed after the fix.

@@ -6,13 +6,13 @@ must not have to retell the project history to each agent.
 
 ## Workspace checkpoint
 
-- **Last documentation update:** 2026-12-01 02:33 +07:00
-- **Documented implementation HEAD:** `89d65ff3aad9f6ae22ee3201b945a163b9ff769d`
-- **Commit time:** 2026-12-01T01:25:39+07:00
-- **Commit subject:** `feat: add Library History with pinned covers and exact Reader resume`
+- **Last documentation update:** 2026-12-01 03:30 +07:00
+- **Documented implementation HEAD:** `9cc4210b803b0aa1dae0342331a2f5896a9acec0`
+- **Commit time:** 2026-12-01T03:30:29+07:00
+- **Commit subject:** `fix: rebuild a closed Reader renderer on chapter replacement`
 - **Branch/upstream:** `main` → `origin/main`
-- **Previous baseline:** `1892dd7` (continuous native color picker drag documented)
-- **Relationship:** Dev and daily portable now share the `89d65ff3` implementation: History shelf, Reader viewpoint handoff, window bar, 8 px layout and color picker changes. On 2026-12-01 02:33 the portable was rebuilt from source and the dev Library color file was copied into its `data`; the clean ZIP carries source config but no user data.
+- **Previous baseline:** `89d65ff3` (Library History and Reader viewpoint handoff documented)
+- **Relationship:** Dev and daily portable now share the current implementation: History shelf, Reader viewpoint handoff, window bar, 8 px layout and color picker changes. The portable was rebuilt twice on 2026-12-01; the second rebuild includes the closed-renderer recovery fix, and the dev Library color file remains in its `data`. The clean ZIP carries source config but no user data.
 
 Required preflight:
 
@@ -224,6 +224,8 @@ Do not change these unless the operator requests that exact behavior:
 - Drag/drop accepts one real CBZ and reuses the normal Reader workflow.
 - Explorer cold-start and second-instance CBZ requests reuse the same workflow.
 - Failed/cancelled replacement preserves readable content.
+- If a replacement finds the Pixi renderer already closed, Reader recreates it and continues
+  loading instead of reporting `Reader renderer closed` and leaving a blank window.
 - Diagnostics remain opt-in and disabled by default.
 - No permanent header, right scrollbar gutter, idle draw loop or React scroll-frame loop.
 
@@ -577,6 +579,11 @@ into `portable/Yuzread/data/library/`; the previous two-override portable file i
 at `.runtime/portable-appearance-backup-20261201-023313/`. No portable History file was
 copied, no app was launched, and the clean ZIP does not contain the copied colors.
 
+On 2026-12-01 03:30 the portable was rebuilt again with the closed-renderer recovery fix.
+The new ZIP SHA-256 is `b9eee97aac79cb12d13f0aaad1db9736223436d89b0b1f2c27c7942d19695775`;
+the copied dev colors were still byte-identical afterwards. The fix is code-verified only:
+UI automation remains stopped, so the exact Explorer-while-reading scenario was not replayed.
+
 ### Current unfinished work
 
 - Operator feel comparison for uncapped Reader pacing remains subjective and unverified.
@@ -589,6 +596,8 @@ copied, no app was launched, and the clean ZIP does not contain the copied color
 - A physical outside-window wheel gesture in the portable product is still the
   operator's confirmation step; the automated check covers the helper-to-reader
   direction contract, not the physical mouse.
+- Closed-renderer recovery passed `check:code` and shipped in the rebuilt portable, but the
+  Explorer-while-reading failure that motivated it has not been replayed in the UI.
 - The lower cover action, the title-screen Resume button, folder/update commands, search, extended manga
   metadata are unfinished. Section 3 supports explicit chapter opening only.
   The sidebar provides the return to the workspace. Dev History passed the code checks and builds, and its userData now holds one real checkpointed record; the rebuilt portable carries the History code but no History file. Live shelf interactions and exact bottom-panel restore still have no captured UI evidence. UI automation remains stopped at the operator's request.
