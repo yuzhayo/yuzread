@@ -32,7 +32,17 @@ const appearanceChange = (v: unknown): v is LibraryAppearanceChange => {
   );
 };
 export function createAppearancePorts(initial: LibraryAppearanceData | null = null) {
+  const result = contract(
+    'ui.result',
+    (v: unknown): v is Result =>
+      isObject(v) && (v.ok === true || (v.ok === false && typeof v.error === 'string')),
+  );
   return {
+    frameColorPicker: createRequest(
+      contract('library.picker.frame', (v: unknown): v is null => v === null),
+      result,
+      { ok: false, error: 'Library picker drag support is unavailable' },
+    ),
     appearance: createState(
       contract(
         'library.appearance',
@@ -60,11 +70,7 @@ export function createAppearancePorts(initial: LibraryAppearanceData | null = nu
     ),
     changeAppearance: createRequest(
       contract('library.appearance.change', appearanceChange),
-      contract(
-        'ui.result',
-        (v: unknown): v is Result =>
-          isObject(v) && (v.ok === true || (v.ok === false && typeof v.error === 'string')),
-      ),
+      result,
       { ok: false, error: 'Appearance settings unavailable' },
     ),
   };
@@ -72,4 +78,5 @@ export function createAppearancePorts(initial: LibraryAppearanceData | null = nu
 export type AppearancePorts = ReturnType<typeof createAppearancePorts>;
 export const hasAppearancePorts = (v: unknown): v is AppearancePorts =>
   hasStatePort(v, 'appearance', 'library.appearance') &&
+  hasRequestPort(v, 'frameColorPicker', 'library.picker.frame', 'ui.result') &&
   hasRequestPort(v, 'changeAppearance', 'library.appearance.change', 'ui.result');

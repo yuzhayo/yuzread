@@ -48,6 +48,7 @@ type Input = WorkspaceFrameInput &
     | 'gridCommand'
     | 'changeCollection'
     | 'changeAppearance'
+    | 'frameColorPicker'
   >;
 function validateWorkspace(
   config: ResolvedConfig,
@@ -85,6 +86,7 @@ function LibraryBodyWorkspace3({
     changeCollection: input.changeCollection.request,
     appearance,
     changeAppearance: input.changeAppearance.request,
+    frameColorPicker: () => input.frameColorPicker.request(null),
   };
   return (
     <WorkspaceFrame config={config} input={input}>
@@ -150,6 +152,7 @@ export function createLibrarySettingsChild(modules: Record<string, unknown>): Ch
           changeCollection: ports.changeCollection,
           appearance: ports.appearance,
           changeAppearance: ports.changeAppearance,
+          frameColorPicker: ports.frameColorPicker,
           gridState: ports.gridState,
           gridPreview: ports.gridPreview,
           gridCommand: ports.gridCommand,

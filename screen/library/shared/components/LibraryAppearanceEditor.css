@@ -50,54 +50,15 @@
   cursor: pointer;
   background: repeating-conic-gradient(#bababa 0 25%, #eee 0 50%) 0 0 / 12px 12px;
 }
-.appearance-color-row [data-swatch] span {
+.appearance-color-row [data-swatch] span,
+.appearance-color-row input[type='color'] {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
 }
-.library-color-picker {
-  position: fixed;
-  inset: auto;
-  margin: 0;
-  padding: 0;
-  width: min(270px, 100vw);
-  max-width: 100vw;
-  max-height: 100vh;
-  overflow: auto;
-  border: 1px solid;
-  border-radius: 5px;
-}
-.library-color-picker .color-picker-grip {
-  width: 100%;
-  text-align: left;
-  border: 0;
-  padding: var(--yr-layout-gap);
-  border-bottom: 1px solid;
-  cursor: grab;
-  touch-action: none;
-  user-select: none;
-}
-.library-color-picker::backdrop {
-  background: transparent;
-}
-.library-color-picker .color-picker-grip:active {
-  cursor: grabbing;
-}
-.color-picker-actions {
-  display: flex;
-  align-items: stretch;
-  gap: var(--yr-layout-gap);
-  padding: var(--yr-layout-gap);
-}
-.color-picker-actions input[type='color'] {
-  flex: 1;
-  min-width: 0;
-  min-height: 32px;
-  cursor: pointer;
-}
-.color-picker-actions button {
-  padding: 4px var(--yr-layout-gap);
+.appearance-color-row input[type='color'] {
+  opacity: 0;
   cursor: pointer;
 }
 .sample-scroller {

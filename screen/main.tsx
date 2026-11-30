@@ -467,6 +467,7 @@ async function start() {
       ports.windowState.publish(next);
   };
   const cleanup = [
+    ports.frameColorPicker.register(() => host.library.frameColorPicker()),
     ports.changeAppearance.register(async (change): Promise<Result> => {
       try {
         const reply = await host.library.setAppearance(change);

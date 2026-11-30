@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { execFileSync } from 'node:child_process';
 import { _electron } from 'playwright-core';
 import { configuredLibraryFixture } from './library-catalog-fixture.mjs';
 const root = path.resolve(fileURLToPath(new URL('../', import.meta.url))),
@@ -44,10 +45,9 @@ const css = async (selector, property, expected) =>
     [selector, property, expected],
   );
 async function color(name, value) {
-  await button(`${name} color`).click();
-  const picker = page.getByRole('dialog', { name: `Color picker · ${name}`, exact: true });
-  await picker.getByLabel(`${name} value`, { exact: true }).fill(value);
-  await picker.getByRole('button', { name: 'Done' }).click();
+  const input = page.getByLabel(`${name} color`, { exact: true });
+  await input.focus();
+  await input.fill(value);
 }
 async function verifySiblingIsolation(role) {
   const sibling = await _electron.launch({
@@ -172,30 +172,36 @@ try {
   }
   const saveColors = colors.getByRole('button', { name: 'Save', exact: true });
   assert.equal(await saveColors.isDisabled(), true);
-  const opener = button('Sidebar surface · Background color');
-  await opener.click();
-  const picker = page.getByRole('dialog', { name: 'Color picker · Sidebar surface · Background' });
-  const before = await picker.boundingBox();
-  const grip = await picker.getByRole('button', { name: 'Move color picker' }).boundingBox();
-  const colorInput = picker.getByLabel('Sidebar surface · Background value', { exact: true });
-  const openPalette = picker.locator('input[type="color"]:open');
-  await openPalette.waitFor();
-  const original = await colorInput.inputValue();
-  const x = grip.x + grip.width / 2,
-    y = grip.y + grip.height / 2;
-  const dx = before.x >= 48 ? -48 : 48,
-    dy = before.y >= 32 ? -32 : 32;
-  await page.mouse.move(x, y);
-  await page.mouse.down();
-  await page.mouse.move(x + dx, y + dy, { steps: 4 });
-  await page.mouse.up();
-  const after = await picker.boundingBox();
-  assert.ok(Math.abs(after.x - before.x - dx) < 1 && Math.abs(after.y - before.y - dy) < 1);
-  await openPalette.waitFor();
-  assert.equal(await colorInput.inputValue(), original);
-  await colorInput.fill('#123456');
-  await picker.getByRole('button', { name: 'Cancel', exact: true }).click();
-  assert.equal(await opener.evaluate((el) => el === document.activeElement), true);
+  const input = page.getByLabel('Sidebar surface · Background color', { exact: true });
+  const original = await input.inputValue();
+  await input.click();
+  await colors.locator('input[type="color"]:open').waitFor();
+  const target = await app.evaluate(({ BrowserWindow }) => ({
+    handle: String(BrowserWindow.getAllWindows()[0].getNativeWindowHandle().readBigUInt64LE()),
+    pid: String(process.pid),
+  }));
+  execFileSync(
+    'pwsh',
+    [
+      '-NoProfile',
+      '-NonInteractive',
+      '-File',
+      path.join(root, 'tests/library-picker-drag.ps1'),
+      '-LibraryHandle',
+      target.handle,
+      '-LibraryPid',
+      target.pid,
+    ],
+    { env, windowsHide: true, timeout: 20000 },
+  );
+  assert.notEqual(
+    await input.inputValue(),
+    original,
+    'the original palette accepts a color after the drag',
+  );
+  await input.press('Enter');
+  await colors.getByRole('button', { name: 'Cancel color edit' }).click();
+  assert.equal(await input.inputValue(), original);
   assert.ok(await saveColors.isDisabled(), 'cancelling preserves the draft from before opening');
   await color('Sidebar surface · Background', '#ecf1f6');
   await css('#librarySidebar', 'background-color', 'rgb(54, 26, 38)');
@@ -277,7 +283,8 @@ try {
   assert.equal(await palette.locator('[data-palette-swatch]').count(), 3);
   const paletteLabels = JSON.parse(
     await fs.readFile(path.join(root, 'screen/library/config.json'), 'utf8'),
-  ).areas.flatMap((area) => area.children)
+  )
+    .areas.flatMap((area) => area.children)
     .flatMap((child) => child.sections ?? [])
     .find((section) => section.id === 'autoPalette').options.labels;
   assert.equal(

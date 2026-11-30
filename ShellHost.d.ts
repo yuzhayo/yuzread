@@ -268,6 +268,7 @@ export interface BootstrapData {
 }
 export type BootstrapResult = BootstrapData | Failure;
 export interface InvokeChannels {
+  'library:frame-color-picker': { args: []; result: Result };
   'library:appearance': {
     args: [change: LibraryAppearanceChange];
     result: LibraryAppearanceResult;
@@ -321,6 +322,7 @@ export interface ShellHost {
   onWindowState(callback: (state: WindowState) => void): () => void;
   onSectionHover(callback: (sections: string[]) => void): () => void;
   library: {
+    frameColorPicker(): Promise<Result>;
     setAppearance(change: LibraryAppearanceChange): Promise<LibraryAppearanceResult>;
     setLayout(layout: LibraryLayoutSnapshot): Promise<Result>;
     changeCollection(command: LibraryCollectionCommand): Promise<LibraryCollectionResult>;

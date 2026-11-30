@@ -67,6 +67,7 @@ const channels = [
   'library:title',
   'library:open-chapter',
   'library:appearance',
+  'library:frame-color-picker',
   'reader:open',
   'reader:external-open',
   'reader:open-file',
@@ -290,6 +291,17 @@ else {
           inspectionRequested: development && process.argv.includes('--inspect-layout'),
         }),
         'shell:window-action': (operation: unknown) => native.activate(operation),
+        'library:frame-color-picker': async (...args: unknown[]): Promise<Result> => {
+          if (application.id !== 'library' || args.length)
+            return { ok: false, error: 'Expected an open Library color picker.' };
+          try {
+            const { frameLibraryColorPicker } =
+              await import('./library/LibraryColorPickerFrame.cjs');
+            return frameLibraryColorPicker(currentWindow);
+          } catch {
+            return { ok: false, error: 'The Library color picker drag support is unavailable.' };
+          }
+        },
         'library:appearance': async (change: unknown) => {
           if (!appearance) return { ok: false, error: 'Appearance is available only in Library' };
           const reply = await appearance.change(change);

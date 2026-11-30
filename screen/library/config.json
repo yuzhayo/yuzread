@@ -545,6 +545,10 @@
   ],
   "connections": [
     {
+      "from": { "area": "libraryBody", "port": "frameColorPicker" },
+      "to": { "area": "native", "port": "frameColorPicker" }
+    },
+    {
       "from": { "area": "native", "port": "appearance" },
       "to": { "area": "libraryBody", "port": "appearance" }
     },

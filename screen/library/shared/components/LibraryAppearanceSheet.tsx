@@ -155,7 +155,7 @@ function rules(roles: LibraryAppearanceRole[]) {
           style = `box-shadow:0 8px 28px ${v}`;
           break;
         case 'backdrop':
-          selector = `${base}:not(.library-color-picker)::backdrop,${scope} [data-sample-backdrop]`;
+          selector = `${base}::backdrop,${scope} [data-sample-backdrop]`;
           style = `background-color:${v}`;
           break;
         default:

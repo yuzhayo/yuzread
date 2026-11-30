@@ -16,7 +16,7 @@
     "check:contracts": "node tests/code-contract-check.mjs",
     "check:code": "npm run typecheck && npm run format:check && npm run check:contracts",
     "build:electron": "tsc -p tsconfig.electron.json && npm run build:helper",
-    "build:helper": "node electron-built/reader/ReaderGlobalWheelBuild.cjs",
+    "build:helper": "node electron-built/reader/ReaderGlobalWheelBuild.cjs && pwsh -NoProfile -NonInteractive -File electron/library/LibraryColorPickerBuild.ps1",
     "build:screen": "vite build",
     "build:suite-runtime": "node electron-built/SuiteRuntime.cjs",
     "build:portable": "npm run build && npm run build:suite-runtime && node electron-built/SuitePortable.cjs",

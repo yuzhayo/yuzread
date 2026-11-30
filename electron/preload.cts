@@ -352,6 +352,11 @@ const shellHost = {
   onWindowState: (callback) => preloadSubscribe('shell:window-state', callback, preloadWindowState),
   onSectionHover: (callback) => preloadSubscribe('shell:section-hover', callback, preloadStrings),
   library: {
+    frameColorPicker: async () => {
+      if (!document.activeElement?.matches('[data-editor="color"] input[type="color"]:open'))
+        return { ok: false, error: 'No active Library color input.' };
+      return preloadInvoke('library:frame-color-picker', [], preloadResult);
+    },
     setAppearance: (change) =>
       preloadInvoke(
         'library:appearance',

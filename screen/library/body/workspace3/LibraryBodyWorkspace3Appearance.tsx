@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useRef, useState } from 'react';
+import { Fragment, useState } from 'react';
 import type {
   LibraryAppearanceChange,
   LibraryAppearanceData,
@@ -16,13 +16,13 @@ import {
 } from '../../shared/components/LibraryAppearanceValues.ts';
 import type { LibrarySettingsSectionDefinition } from '../LibraryBodyContract.ts';
 import { hasParts } from '@logic/ConfigValidation.ts';
-import LibraryBodyWorkspace3AppearancePickerScreen from './LibraryBodyWorkspace3AppearancePickerScreen.tsx';
 if (import.meta.env) void import('../../shared/components/LibraryAppearanceEditor.css');
 
 interface Props {
   kind: 'font' | 'color';
   data: LibraryAppearanceData;
   change(edit: LibraryAppearanceChange): Promise<Result>;
+  frameColorPicker(): Promise<Result>;
   parts: Record<'gridButton' | 'gridValue', ResolvedPart>;
   height: number;
   gap: number;
@@ -31,6 +31,7 @@ export default function LibraryBodyWorkspace3Appearance({
   kind,
   data,
   change,
+  frameColorPicker,
   parts,
   height,
   gap,
@@ -39,34 +40,23 @@ export default function LibraryBodyWorkspace3Appearance({
     [error, setError] = useState(''),
     [draft, setDraft] = useState<Record<string, string | number | null>>({}),
     [busy, setBusy] = useState(false);
-  const [picker, setPicker] = useState<{
+  const [beforePicker, setBeforePicker] = useState<{
     id: string;
-    anchor: HTMLButtonElement;
-    rgb: string;
+    value: string | number | null | undefined;
   } | null>(null);
-  const nativePicker = useRef<HTMLInputElement>(null);
-  const openPicker = useCallback(() => {
-    const input = nativePicker.current;
-    if (!input || !navigator.userActivation.isActive) return;
-    input.focus({ preventScroll: true });
-    input.showPicker();
-  }, []);
   const rows = data.roles.flatMap((role) =>
     Object.entries(role.defaults)
       .filter(([, initial]) => (kind === 'font') === (typeof initial === 'number'))
       .map(([field, fallback]) => {
         const id = `${role.id}.${field}`,
           initial = resolveAppearanceValue(data, id, fallback);
-        const staged = Object.hasOwn(draft, id) ? (draft[id] ?? fallback) : initial;
         return {
           id,
           role,
           field,
           fallback,
           initial,
-          staged,
-          value:
-            picker?.id === id && typeof staged === 'string' ? picker.rgb + staged.slice(7) : staged,
+          value: Object.hasOwn(draft, id) ? (draft[id] ?? fallback) : initial,
           label: field === 'size' ? role.label : `${role.label} · ${appearanceFields[field]}`,
         };
       }),
@@ -89,14 +79,43 @@ export default function LibraryBodyWorkspace3Appearance({
       return next;
     });
   };
+  const frameOpenPicker = async (input: HTMLInputElement) => {
+    // The input's default activation opens Chromium's popup asynchronously. Retry
+    // only while this very swatch is still open, never across a dismissal.
+    let failure = '';
+    try {
+      for (let attempt = 0; attempt < 6; attempt++) {
+        await new Promise<void>((done) => requestAnimationFrame(() => done()));
+        if (!input.isConnected || !input.matches(':open')) return;
+        const result = await frameColorPicker();
+        if (result.ok) return;
+        failure = result.error;
+      }
+    } catch {
+      failure = 'Cannot attach the color picker drag handle.';
+    }
+    if (input.matches(':open')) setError(failure);
+  };
+  const cancelColor = () => {
+    if (!beforePicker) return;
+    setDraft((current) => {
+      const next = { ...current };
+      if (beforePicker.value === undefined) delete next[beforePicker.id];
+      else next[beforePicker.id] = beforePicker.value;
+      return next;
+    });
+    setBeforePicker(null);
+  };
   const save = async () => {
     if (busy || blocked || !Object.keys(draft).length) return;
     setBusy(true);
     setError('');
     try {
       const result = await change({ values: draft });
-      if (result.ok) setDraft({});
-      else setError(result.error);
+      if (result.ok) {
+        setDraft({});
+        setBeforePicker(null);
+      } else setError(result.error);
     } finally {
       setBusy(false);
     }
@@ -118,6 +137,7 @@ export default function LibraryBodyWorkspace3Appearance({
       : 255;
   const stageAlpha = (next: number) => {
     if (typeof selected.value !== 'string') return;
+    setBeforePicker(null);
     stage(
       selected.id,
       selected.value.slice(0, 7) + (next === 255 ? '' : next.toString(16).padStart(2, '0')),
@@ -168,48 +188,29 @@ export default function LibraryBodyWorkspace3Appearance({
                   <output aria-label={row.label} tabIndex={0}>
                     {color.toUpperCase()}
                   </output>
-                  <button
-                    type="button"
-                    data-swatch
-                    title={`${row.label} color`}
-                    aria-label={`${row.label} color`}
-                    aria-haspopup="dialog"
-                    disabled={blocked || busy}
-                    onClick={(event) =>
-                      setPicker({ id: row.id, anchor: event.currentTarget, rgb: color.slice(0, 7) })
-                    }
-                  >
+                  <label data-swatch title={`${row.label} color`}>
                     <span style={{ backgroundColor: color }} />
-                  </button>
+                    <input
+                      type="color"
+                      aria-label={`${row.label} color`}
+                      value={color.slice(0, 7)}
+                      disabled={blocked || busy}
+                      onClick={(event) => {
+                        setError('');
+                        setBeforePicker({ id: row.id, value: draft[row.id] });
+                        void frameOpenPicker(event.currentTarget);
+                      }}
+                      onChange={(event) =>
+                        stage(row.id, event.currentTarget.value + color.slice(7))
+                      }
+                    />
+                  </label>
                 </div>
               )}
             </Fragment>
           );
         })}
       </div>
-      {picker && selected.id === picker.id && !blocked && !busy && (
-        <LibraryBodyWorkspace3AppearancePickerScreen
-          key={picker.id}
-          anchor={picker.anchor}
-          label={selected.label}
-          openPicker={openPicker}
-          dismiss={(accept) => {
-            if (accept && selected.staged !== selected.value) stage(selected.id, selected.value);
-            setPicker(null);
-          }}
-        >
-          <input
-            ref={nativePicker}
-            type="color"
-            aria-label={`${selected.label} value`}
-            value={picker.rgb}
-            onChange={(event) => {
-              const rgb = event.currentTarget.value;
-              setPicker((current) => current && { ...current, rgb });
-            }}
-          />
-        </LibraryBodyWorkspace3AppearancePickerScreen>
-      )}
       <div className="appearance-example">
         <LibraryAppearancePreview
           role={selected.role}
@@ -233,6 +234,14 @@ export default function LibraryBodyWorkspace3Appearance({
         {kind === 'color' && (
           <>
             {Object.keys(draft).length > 0 && <span data-appearance-pending>Unsaved changes</span>}
+            {beforePicker?.id === selected.id && draft[selected.id] !== beforePicker.value && (
+              <LibraryButton
+                label="Cancel color edit"
+                part={parts.gridButton}
+                disabled={blocked || busy}
+                onClick={cancelColor}
+              />
+            )}
             <LibraryButton
               label="Save"
               part={parts.gridButton}
@@ -245,11 +254,14 @@ export default function LibraryBodyWorkspace3Appearance({
           label="Use default"
           part={parts.gridButton}
           disabled={blocked || busy || !canDefault}
-          onClick={() =>
-            kind === 'color'
-              ? stage(selected.id, null)
-              : void commit({ id: selected.id, value: null })
-          }
+          onClick={() => {
+            if (kind === 'font') {
+              void commit({ id: selected.id, value: null });
+              return;
+            }
+            setBeforePicker(null);
+            stage(selected.id, null);
+          }}
         />
         {(data.snapshot.error || error) && <div role="alert">{data.snapshot.error || error}</div>}
       </div>
@@ -269,6 +281,7 @@ export const settingSection: LibrarySettingsSectionDefinition = {
           kind={kind}
           data={ctx.appearance}
           change={ctx.changeAppearance}
+          frameColorPicker={ctx.frameColorPicker}
           parts={host.parts}
           height={ctx.row.heightPx}
           gap={ctx.row.gapPx}

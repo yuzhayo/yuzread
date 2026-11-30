@@ -73,6 +73,7 @@ export interface LibrarySettingsContext {
   changeCollection(command: LibraryCollectionCommand): Promise<Result>;
   appearance: LibraryAppearanceData | null;
   changeAppearance(command: LibraryAppearanceChange): Promise<Result>;
+  frameColorPicker(): Promise<Result>;
 }
 export type LibrarySettingsBody = (context: LibrarySettingsContext) => ReactNode;
 export interface LibrarySettingsSectionDefinition {
