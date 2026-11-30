@@ -22,6 +22,15 @@ export async function verifyLibrarySettingCard(page) {
   assert.ok(Math.abs(closed.x - frame.x - gap) < 0.1);
   assert.ok(Math.abs(frame.x + frame.width - closed.x - closed.width - gap) < 0.1);
   assert.ok(Math.abs(closed.y - frame.y - gap) < 0.1);
+  const pathHeader = workspace.getByRole('button', { name: 'PATH', exact: true });
+  const pathLabel = pathHeader.locator('span');
+  const beforeHover = await pathLabel.boundingBox();
+  await pathHeader.hover();
+  assert.deepEqual(
+    await pathLabel.boundingBox(),
+    beforeHover,
+    'hover must not move the PATH label',
+  );
   await header.click();
   await body.waitFor({ state: 'visible' });
   assert.equal(await setting.getAttribute('aria-pressed'), 'true');

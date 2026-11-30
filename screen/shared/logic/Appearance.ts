@@ -1,38 +1,51 @@
 import { mergeVisual } from './VisualConfig.ts';
-import type { Bounds, Visual, VisualState } from './VisualConfig.ts';
+import type { Bounds, Visual, VisualPatch, VisualState } from './VisualConfig.ts';
 import type { SystemStyleObject, Theme } from '@mui/system';
 
-// UI — translate validated JSON, never invent a palette or component sizing.
-export function appearance(visual: Visual): SystemStyleObject<Theme> {
-  const { colors: c, geometry: g, typography: t, content: p } = visual;
+const length = (value: number | undefined, unit: 'px' | 'cqw' | 'cqh') =>
+  value === undefined ? undefined : `${value}${unit}`;
+
+// Interaction rules emit only their declared properties so the component keeps its layout.
+function declarations({
+  colors,
+  geometry,
+  typography,
+  content,
+}: VisualPatch): SystemStyleObject<Theme> {
   return {
-    backgroundColor: c.background,
-    color: c.foreground,
-    borderColor: c.border,
-    borderWidth: `${g.borderWidth}px`,
-    borderStyle: g.borderStyle,
-    borderRadius: `${g.radius}px`,
-    outlineColor: c.outline,
-    outlineWidth: `${g.outlineWidth}px`,
-    outlineStyle: g.outlineStyle,
-    outlineOffset: `${g.outlineOffset}px`,
-    paddingInline: `${g.paddingX}cqw`,
-    paddingBlock: `${g.paddingY}cqh`,
-    fontFamily: t.family,
-    fontWeight: t.weight,
-    fontSize: `${g.fontSize}px`,
-    lineHeight: g.lineHeight,
-    letterSpacing: `${g.letterSpacing}px`,
-    opacity: g.opacity,
-    boxShadow: g.shadow,
-    transition: `background-color ${g.transitionMs}ms, color ${g.transitionMs}ms`,
-    display: 'flex',
-    alignItems: p.verticalAlign,
-    justifyContent: p.horizontalAlign,
-    textAlign: p.textAlign,
-    whiteSpace: p.whiteSpace,
-    overflow: p.overflow,
+    backgroundColor: colors?.background,
+    color: colors?.foreground,
+    borderColor: colors?.border,
+    borderWidth: length(geometry?.borderWidth, 'px'),
+    borderStyle: geometry?.borderStyle,
+    borderRadius: length(geometry?.radius, 'px'),
+    outlineColor: colors?.outline,
+    outlineWidth: length(geometry?.outlineWidth, 'px'),
+    outlineStyle: geometry?.outlineStyle,
+    outlineOffset: length(geometry?.outlineOffset, 'px'),
+    paddingInline: length(geometry?.paddingX, 'cqw'),
+    paddingBlock: length(geometry?.paddingY, 'cqh'),
+    fontFamily: typography?.family,
+    fontWeight: typography?.weight,
+    fontSize: length(geometry?.fontSize, 'px'),
+    lineHeight: geometry?.lineHeight,
+    letterSpacing: length(geometry?.letterSpacing, 'px'),
+    opacity: geometry?.opacity,
+    boxShadow: geometry?.shadow,
+    transition:
+      geometry?.transitionMs === undefined
+        ? undefined
+        : `background-color ${geometry.transitionMs}ms, color ${geometry.transitionMs}ms`,
+    alignItems: content?.verticalAlign,
+    justifyContent: content?.horizontalAlign,
+    textAlign: content?.textAlign,
+    whiteSpace: content?.whiteSpace,
+    overflow: content?.overflow,
   };
+}
+
+export function appearance(visual: Visual): SystemStyleObject<Theme> {
+  return { display: 'flex', ...declarations(visual) };
 }
 
 export function configuredSx(
@@ -50,7 +63,7 @@ export function configuredSx(
   ];
   for (const [name, selector] of selectors) {
     const patch = visual.states?.[name];
-    if (patch) states[selector] = appearance(mergeVisual(visual, patch));
+    if (patch) states[selector] = declarations(patch);
   }
   return { ...appearance(visual), ...states };
 }
