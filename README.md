@@ -717,3 +717,13 @@ Workspaces contain only their labels; catalog behavior remains unimplemented.
 **Why:** The previous date sorts used the order in which folders were discovered. On the existing 177-title catalog, 176 positions differed from newest-by-creation-date.
 
 **Result:** In the normal dev Library, all 177 displayed title IDs matched the expected order in each of the four modes and the selected title stayed selected. `check:code`, both dev builds and all eight focused collection/grid tests passed. Catalog, layout, appearance and migration backup files in both profiles kept their original hashes. The development build contains the fix; portable was not rebuilt.
+
+## 2026-11-30 18:35 +07:00 - Fill browse thumbnails with centered cover art
+
+**Summary:** The Library grid center-crops each image to fill its existing 2:3 tile without stretching. Opening the title shows the complete cover.
+
+**Done:** The shared thumbnail accepts an image-fit option. Only the Library browse grid requests cropping; the native cover files and cache format are unchanged.
+
+**Why:** Showing the whole image in the grid left strips of empty background when its proportions differed from the tile.
+
+**Result:** In the normal dev Library, a 193 × 278 cover filled a 322.5 × 483.75 tile, retained its selection ring, and appeared uncropped on the title screen. `check:code` and the screen build passed. Portable was not rebuilt.

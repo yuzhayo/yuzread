@@ -6,13 +6,13 @@ must not have to retell the project history to each agent.
 
 ## Workspace checkpoint
 
-- **Last documentation update:** 2026-11-30 17:02 +07:00
-- **Documented implementation HEAD:** `5df89d86617873c9f4d0ad9e194ad52fd288a474`
-- **Commit time:** 2026-11-30T17:02:34+07:00
-- **Commit subject:** `fix: sort Library titles by folder creation time`
+- **Last documentation update:** 2026-11-30 18:35 +07:00
+- **Documented implementation HEAD:** `b1ecfc9ba86fc74ec19a5cce22d03a5a37821e65`
+- **Commit time:** 2026-11-30T18:35:46+07:00
+- **Commit subject:** `fix: fill Library grid thumbnails with centered cover art`
 - **Branch/upstream:** `main` → `origin/main`
-- **Previous baseline:** `d3e367d` (development Library restored from portable)
-- **Relationship:** Development Library sorts by title-folder creation time. The daily portable build still uses discovery order for its date sorts.
+- **Previous baseline:** `5df89d8` (Library title-folder creation-time sorting)
+- **Relationship:** Development Library fills grid thumbnails with centered artwork and sorts by folder creation time. Daily portable still contains the full artwork in each tile and uses discovery order for its date sorts.
 
 Required preflight:
 
@@ -286,7 +286,9 @@ Current unfinished work is recorded in the **Current unfinished work** section b
   text-marker declarations are still accepted. The buttons retain their accessible names.
   In Workspace 1 the 9% action band meets the 91% body directly: different fills,
   no horizontal divider. The body is one continuous 2:3 cover list with 12 px perimeter padding
-  and 12 px gaps between covers and rows. Each row starts one gap below the previous row, a
+  and 12 px gaps between covers and rows. Browse artwork fills the tile at its original proportions;
+  any excess is cropped equally from opposite edges. The title screen shows the full cover.
+  Each row starts one gap below the previous row, a
   partly visible next row is drawn immediately, and the content ends 12 px after the last row
   without a reserved blank page. Extra horizontal space stays on the right. Every browse cover
   opens the title screen for its record; the miniature in `Setting` is passive. Only Workspace 2
