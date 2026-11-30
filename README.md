@@ -697,3 +697,13 @@ Workspaces contain only their labels; catalog behavior remains unimplemented.
 **Why:** The audit found the same resolution logic copied in three files, and swatch names hardcoded next to configured labels for the same card. Both were consistency gaps against the configuration and shared-code rules, not behavior bugs.
 
 **Result:** `check:code` PASS (124 production files), all 107 unit tests PASS, and the focused appearance smoke PASS with the new configured-label assertion. That assertion was proven to have teeth: hardcoding the name again while the label said `Swatch` failed with `actual 'Color 1', expected 'Swatch 1'`, and the run passed again after restoring it. Visible behavior is unchanged — the swatch still reads `Color 1` and `Color 1 value`. Evidence: `.runtime/appearance-1795992952428-dev/`. Portable rebuild not repeated; this change touches screen code and configuration only.
+
+## 2026-11-30 07:39 +07:00 - Restore the development Library from the daily portable reference
+
+**Summary:** Returned dev to the committed pre-chapter-opening code and restored its real Library grid.
+
+**Done:** Removed the uncommitted chapter-opening changes. Backed up the prior dev catalog, copied the portable catalog and its two saved colors into the separate dev profile, rebuilt dev, and reopened its Library tab. The layout files already matched.
+
+**Why:** Dev had scanned one title folder instead of the parent library, leaving it with zero active titles. Dev also had no saved appearance overrides. The daily portable still had 177 titles and two overrides. The committed appearance-value and swatch-label change is newer than the portable build and was retained.
+
+**Result:** Dev and portable catalog and appearance files matched byte-for-byte. The reopened dev grid had 12 visible title buttons and no empty-library message. `check:code` and both dev builds passed. No scan, automated UI suite, or portable rebuild was run. Prior dev catalog: `.runtime/library-dev-restore-20261130-0738/library-collection.json`.

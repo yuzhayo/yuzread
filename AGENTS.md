@@ -6,7 +6,7 @@ must not have to retell the project history to each agent.
 
 ## Workspace checkpoint
 
-- **Last documentation update:** 2026-11-30 05:56 +07:00
+- **Last documentation update:** 2026-11-30 07:39 +07:00
 - **Documented implementation HEAD:** `0eb469e2f05bf07ee06c708a98eed36c52b352b2`
 - **Commit time:** 2026-11-30T05:57:15+07:00
 - **Commit subject:** `refactor: share Library appearance value resolution`
@@ -514,6 +514,17 @@ generated files stay in that same directory. The former `%APPDATA%\Yuzread` prof
 was moved into the repository, so no Yuzread application JSON remains outside this
 workspace. QA profiles still use `.runtime/qa-profile-*`; daily-use portable data
 still uses `portable/Yuzread/data/reader/`.
+
+For Library, compare `.runtime/dev-userdata/YuzreadLibrary/` with
+`portable/Yuzread/data/library/`. Each copy owns its own selected folder, catalog
+and saved colors. On 2026-11-30 the dev catalog had scanned a single title folder
+and indexed zero titles; the portable catalog used its parent and had 177. Dev
+also had no saved color overrides; portable had two. Dev's collection and
+appearance files were restored from portable as a one-time copy. The prior dev
+collection is backed up at `.runtime/library-dev-restore-20261130-0738/library-collection.json`.
+Neither the portable profile nor the manga needed a rescan. Dev retains the
+committed appearance-value and swatch-label change (`0eb469e`) made after the
+portable build. Neither copy includes the unfinished chapter-opening experiment.
 
 ### Current unfinished work
 
