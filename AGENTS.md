@@ -6,13 +6,13 @@ must not have to retell the project history to each agent.
 
 ## Workspace checkpoint
 
-- **Last documentation update:** 2026-11-30 07:39 +07:00
-- **Documented implementation HEAD:** `0eb469e2f05bf07ee06c708a98eed36c52b352b2`
-- **Commit time:** 2026-11-30T05:57:15+07:00
-- **Commit subject:** `refactor: share Library appearance value resolution`
+- **Last documentation update:** 2026-11-30 17:02 +07:00
+- **Documented implementation HEAD:** `5df89d86617873c9f4d0ad9e194ad52fd288a474`
+- **Commit time:** 2026-11-30T17:02:34+07:00
+- **Commit subject:** `fix: sort Library titles by folder creation time`
 - **Branch/upstream:** `main` → `origin/main`
-- **Previous baseline:** `eff18d8` (AUTO PALETTE feature)
-- **Relationship:** Library appearance values resolve through one shared rule; swatch names are configured.
+- **Previous baseline:** `d3e367d` (development Library restored from portable)
+- **Relationship:** Development Library sorts by title-folder creation time. The daily portable build still uses discovery order for its date sorts.
 
 Required preflight:
 
@@ -380,7 +380,10 @@ Current unfinished work is recorded in the **Current unfinished work** section b
 - `LibraryBodyWorkspace1Browse.ts` filters and sorts the scanned collection before the grid
   draws its scrollable viewport. The action band stays fixed. Selection survives scrolling,
   sorting and resizing until its ID leaves the filtered results. Filter shows All titles or
-  one group. Sort offers newest/oldest added and A–Z/Z–A. The closed SORT control shows the
+  one group. Newest added (default) and Oldest added use the title folder's creation time,
+  with displayed title A–Z for equal dates in either direction. Undated titles come last
+  in legacy discovery order for the chosen direction. A–Z/Z–A use the displayed title.
+  The closed SORT control shows the
   active mode from the configured labels (for example `SORT: A–Z`); the fixed action band
   scrolls horizontally when the full label and controls do not fit the minimum width.
   REFRESH/SCAN uses the path chosen in Settings. Choosing a new root does not scan or swap
@@ -397,7 +400,10 @@ Current unfinished work is recorded in the **Current unfinished work** section b
 - `electron/library/LibraryCollectionState.cts` owns `library-collection.json` in Library userData.
   The first successful scan writes a verified byte-for-byte `library-collection.v1-<revision>.json`
   backup before migration to v2. Pre-scan IDs and memberships remain unbound and are never
-  assigned by grid slot. Private bindings retain title IDs, groups and addition order across scans.
+  assigned by grid slot. Matched titles retain IDs, groups and their first known folder creation
+  time across scans. Older v2 bindings can supply that time on load without a scan or a disk
+  rewrite. `addedUtcNs` carries exact Unix nanoseconds as an optional signed decimal string;
+  folder identities stay native. Adding a chapter does not change a title's date.
   A unique filesystem directory identity can follow a rename within one root; an ambiguous new
   folder never borrows memberships. Missing titles are retained privately. A failed or canceled
   scan preserves the last catalog; a successful empty scan really is empty. Startup restores

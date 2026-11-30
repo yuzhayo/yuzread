@@ -707,3 +707,13 @@ Workspaces contain only their labels; catalog behavior remains unimplemented.
 **Why:** Dev had scanned one title folder instead of the parent library, leaving it with zero active titles. Dev also had no saved appearance overrides. The daily portable still had 177 titles and two overrides. The committed appearance-value and swatch-label change is newer than the portable build and was retained.
 
 **Result:** Dev and portable catalog and appearance files matched byte-for-byte. The reopened dev grid had 12 visible title buttons and no empty-library message. `check:code` and both dev builds passed. No scan, automated UI suite, or portable rebuild was run. Prior dev catalog: `.runtime/library-dev-restore-20261130-0738/library-collection.json`.
+
+## 2026-11-30 17:02 +07:00 - Sort Library titles by folder creation date
+
+**Summary:** Newest added and Oldest added now use each title folder's creation date, matching Citadel. Equal dates break by title A–Z in both directions.
+
+**Done:** Library reads the date from the same directory stat used during a scan, keeps it for matched titles, and recovers it from older saved folder identities without rescanning. Alphabetical sorting and the four existing menu choices are unchanged.
+
+**Why:** The previous date sorts used the order in which folders were discovered. On the existing 177-title catalog, 176 positions differed from newest-by-creation-date.
+
+**Result:** In the normal dev Library, all 177 displayed title IDs matched the expected order in each of the four modes and the selected title stayed selected. `check:code`, both dev builds and all eight focused collection/grid tests passed. Catalog, layout, appearance and migration backup files in both profiles kept their original hashes. The development build contains the fix; portable was not rebuilt.
