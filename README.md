@@ -867,3 +867,13 @@ Workspaces contain only their labels; catalog behavior remains unimplemented.
 **Why:** The old implementation moved the frame and reopened the palette at the destination, leaving it absent during the gesture.
 
 **Result:** On an isolated Windows desktop, the same 234 × 252 palette and its sampled gradient pixels stayed visible at ten held positions at both window sizes. Color selection after the drag, cancellation, keyboard movement and Save passed. Development build and code checks passed; portable was not rebuilt.
+
+## 2026-12-01 01:26 +07:00 - Library History and Reader viewpoint resume
+
+**Summary:** Dev History shows the real covers of titles opened from Library. One click selects; double-click or Enter reopens the saved chapter at the reading position.
+
+**Done:** Added Clear All, Pin / Unpin and Delete. Pinned titles move to the front with an outline. Delete affects only the selected History record; Clear All preserves pins. Reader saves the actual page, position within it, and zoom. The thumbnail stays the title's cover.
+
+**Why:** A chapter or page number alone cannot return the reader to the bottom panel of a tall manga page.
+
+**Result:** `npm run check:code` passed; the development Electron and screen builds succeeded. Live shelf interactions and exact viewpoint restoration were not tested. No running app was restarted, no manga files were changed, and the daily portable was not rebuilt.

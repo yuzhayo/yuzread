@@ -6,13 +6,13 @@ must not have to retell the project history to each agent.
 
 ## Workspace checkpoint
 
-- **Last documentation update:** 2026-12-01 00:29 +07:00
-- **Documented implementation HEAD:** `bd2f91d7595b9a13035162424b3ef93ee1ece620`
-- **Commit time:** 2026-12-01T00:28:41+07:00
-- **Commit subject:** `fix: move the open Library color palette continuously with its grip`
+- **Last documentation update:** 2026-12-01 01:26 +07:00
+- **Documented implementation HEAD:** `89d65ff3aad9f6ae22ee3201b945a163b9ff769d`
+- **Commit time:** 2026-12-01T01:25:39+07:00
+- **Commit subject:** `feat: add Library History with pinned covers and exact Reader resume`
 - **Branch/upstream:** `main` → `origin/main`
-- **Previous baseline:** `306ad2b` (picker reopened on drop)
-- **Relationship:** Dev Library has the fixed window bar and shared 8 px layout gap. The daily portable and ZIP built from `ad197da` still have the hover-only bar and previous spacing.
+- **Previous baseline:** `1892dd7` (continuous native color picker drag documented)
+- **Relationship:** Dev has the History shelf and Reader viewpoint handoff, in addition to the window bar, 8 px layout and color picker changes. The daily portable and ZIP are still the earlier `ad197da` build.
 
 Required preflight:
 
@@ -293,8 +293,12 @@ Current unfinished work is recorded in the **Current unfinished work** section b
   partly visible next row is drawn immediately, and the content ends one gap after the last row
   without a reserved blank page. Every full row reaches the right inset; a short final row
   stays left-aligned at the same cover size. Every browse cover
-  opens the title screen for its record; the miniature in `Setting` is passive. Only Workspace 2
-  has a visible workspace heading.
+  opens the title screen for its record; the miniature in `Setting` is passive.
+- In dev, `HISTORY` (Workspace 2) uses the same grid sizing, ordinary catalog covers and artwork fit.
+  One click or Space selects; double-click or Enter opens the saved chapter directly in Reader.
+  **Pin / Unpin** acts on the selection: the newest pin moves to the top-left slot and receives an inset double outline, without an icon. Other pins follow, then unpinned titles by last open. **Delete** removes only the selected History record, including a pin. **Clear All** keeps all pins and saved positions. Neither action removes catalog entries or CBZ files.
+- History starts empty and records a title once Reader accepts a chapter opened from Library.
+  The Library profile owns `library-history.json`. Both native processes resolve the same profile-local `history-exchange/` for individual open requests and progress replies. Reader records a manifest page ID, zoom and a point on the page relative to the viewport. History activation restores these before displaying the chapter. Bookmarks are not cover previews; unrelated Explorer opens and speculative chapter loads do not add History entries. Missing or changed archives are reported instead of opening a different chapter.
 - The draggable Library window bar always occupies the top 5% of the window.
   The right-aligned minimize, maximize/restore and close buttons each use a 1.5:1
   width-to-height ratio (`libraryWindowControls.partAspectRatio`); unused space remains draggable.
@@ -334,7 +338,7 @@ Current unfinished work is recorded in the **Current unfinished work** section b
 - Area parents only discover, connect and place. All three workspace registrations
   share `WorkspaceFrame` (identity lifetime plus visible/hidden shell) and the
   `WorkspacePorts` codecs; `WorkspaceSurface` adds a heading and accepts workspace content
-  below it. Workspace 2 uses this surface. Shared code has no Library route list.
+  below it. Dev History uses `WorkspaceFrame` directly for its toolbar and cover grid. Shared code has no Library route list.
 - `Setting` uses `WorkspaceFrame` directly. `Workspace 3` is its accessible region name only.
   Its initially collapsed `GRID THUMBNAIL` card starts one shared gap from the top and sides.
   The left half contains the horizontal count control and the Auto Fill
@@ -570,9 +574,9 @@ value and swatch-label change (`0eb469e`) and verified Section 3 chapter opening
 - A physical outside-window wheel gesture in the portable product is still the
   operator's confirmation step; the automated check covers the helper-to-reader
   direction contract, not the physical mouse.
-- The lower cover action, resume/history, folder/update commands, search, extended manga
+- The lower cover action, the title-screen Resume button, folder/update commands, search, extended manga
   metadata are unfinished. Section 3 supports explicit chapter opening only.
-  The sidebar provides the return to the workspace. Workspace 2 is heading-only.
+  The sidebar provides the return to the workspace. Dev History passed the code checks and builds; its live desktop interactions and exact bottom-panel restore were not exercised. UI automation remains stopped at the operator's request.
 - Downloader acquisition/business behavior is not implemented.
 - Downloader-to-Library completed-file layout still requires explicit design.
 - GitHub Release publication and automatic update behavior are not implemented.
@@ -616,6 +620,8 @@ C:\Apps\yuzread\
 │   ├── PortableRuntime.cts                Portable paths, cleanup and retention policy.
 │   ├── SuiteApplications.cts              Discovers and validates sibling app declarations.
 │   ├── SuiteLauncher.cts                  Resolves and launches a selected dev or portable sibling; also the dev suite entry.
+│   ├── ArchiveFileIdentity.cts            Same disk-file identity for Library listing and Reader handoff.
+│   ├── HistoryExchange.cts                Native History request directory, validated bookmark format and atomic JSON exchange.
 │   ├── SuiteRuntime.cts                   Builds shared development runtime and branded EXEs.
 │   ├── SuiteRuntimeIcons.cts              Produces role-specific icon artwork/resources.
 │   ├── SuiteRuntimeBrandExecutable.ps1    Updates staged Windows EXE metadata/resources.
@@ -640,6 +646,7 @@ C:\Apps\yuzread\
 │   │   ├── application.json               Reader identity/process/config declaration.
 │   │   ├── CbzArchive.cts                 Archive catalog, decode, cache, budget and page protocol.
 │   │   ├── ReaderExternalOpen.cts          Validated cold/second-instance CBZ FIFO.
+│   │   ├── ReaderHistoryExchange.cts       Claim a Library launch and checkpoint its accepted Reader chapter.
 │   │   ├── ReaderGlobalWheel.cts           Scroll Anywhere helper lifetime, readiness and delivery.
 │   │   ├── ReaderGlobalWheelBuild.cts      Build-time compilation of the wheel hook helper.
 │   │   ├── ReaderGlobalWheelHost.cs        Windows low-level wheel hook helper source.
@@ -656,6 +663,7 @@ C:\Apps\yuzread\
 │   │   ├── LibraryColorPickerBuild.ps1     Build the x64 native binding into electron-built/library.
 │   │   ├── LibraryPresentation.cts        Load the app-level catalog and resolve named palette references in Library layouts.
 │   │   ├── LibraryCollectionState.cts     Durable catalog/groups and current title’s in-memory chapter IDs.
+│   │   ├── LibraryHistoryState.cts        Persist recent titles and pins, reconcile Reader progress and revoke deleted records.
 │   │   ├── collection/LibraryCollectionTitleFiles.cts Shallow CBZ discovery, folder identity and listed archive validation.
 │   │   ├── collection/LibraryCollectionCover.cts      Bounded thumbnail decoding, caching and resource lifetime.
 │   │   ├── LibraryFolderPicker.cts        Parented Windows directory chooser.
@@ -701,6 +709,7 @@ C:\Apps\yuzread\
 │   │       ├── ConfigValidation.ts        Validates hierarchy, layout, flow and connections.
 │   │       ├── Diagnostics.ts             Structured issue collection and deduplication.
 │   │       ├── LibraryCollectionPorts.ts  Validated collection snapshot and command ports.
+│   │       ├── HistoryPorts.ts            Validated History shelf, action, reading-position and close-flush ports.
 │   │       ├── LibraryAppearancePorts.ts  Typed, validated Library appearance snapshot and change ports.
 │   │       ├── NumberPreference.ts        Reusable numeric preference validation mechanics.
 │   │       ├── ParentConnections.ts       Parent-scoped typed ports and cleanup.
@@ -731,6 +740,7 @@ C:\Apps\yuzread\
 │   │   │   └── reader\
 │   │   │       ├── BodyReader.tsx         Reader workflow, chapters, zoom, UI and coordination.
 │   │   │       ├── BodyReaderPixi.ts      Canvas, input and worker bridge lifetime.
+│   │   │       ├── BodyReaderHistory.ts   Capture and restore a page-relative viewpoint; coalesce position saves.
 │   │   │       ├── BodyReaderPixiWorker.ts GPU tiles, drawing, camera and momentum.
 │   │   │       ├── BodyReaderPixiWorkerContract.d.ts Local worker message contract.
 │   │   │       └── BodyReaderPixiWorkerPolicy.ts Pure momentum/geometry calculations.
@@ -756,13 +766,14 @@ C:\Apps\yuzread\
 │   │   │   ├── LibraryNumberRow.tsx       Shared numeric row for thumbnail counts and font sizes.
 │   │   │   ├── LibraryGroupPicker.tsx     In-window group filter or multi-membership picker.
 │   │   │   ├── ThumbnailGrid.tsx          Render the continuous browse plane at real or preview scale.
+│   │   │   ├── LibraryCoverImages.ts      Load visible catalog covers for Library browse and History.
 │   │   │   └── ThumbnailGridContract.ts   Continuous row window, grid state, count commands and preview payload.
 │   │   ├── body\
 │   │   │   ├── LibraryBody.tsx            Workspace parent: discovery, subscriptions and relay.
 │   │   │   ├── LibraryBodyContract.ts     Workspace identity/layout ports and local region contract.
 │   │   │   ├── LibraryBodyFolderSetup.tsx Required folder prompt and collection-load error surface.
 │   │   │   ├── LibraryBodyWorkspace1.tsx  Local parent: connect the view and browse bands.
-│   │   │   ├── LibraryBodyWorkspace2.tsx  Independently registered empty Workspace 2.
+│   │   │   ├── LibraryBodyWorkspace2.tsx  History toolbar, selection, pinning, deletion and cover activation.
 │   │   │   ├── LibraryBodyWorkspace3.tsx  Discover, place and connect configured Settings sections.
 │   │   │   ├── workspace1\                [screen/source Workspace 1 local features]
 │   │   │   │   ├── LibraryBodyWorkspace1Regions.ts Local region discovery registry.
