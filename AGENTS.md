@@ -6,13 +6,13 @@ must not have to retell the project history to each agent.
 
 ## Workspace checkpoint
 
-- **Last documentation update:** 2026-12-01 03:33 +07:00
-- **Documented implementation HEAD:** `9cc4210b803b0aa1dae0342331a2f5896a9acec0`
-- **Commit time:** 2026-12-01T03:30:29+07:00
-- **Commit subject:** `fix: rebuild a closed Reader renderer on chapter replacement`
-- **Branch/upstream:** `main` → `origin/main`
-- **Previous baseline:** `89d65ff3` (Library History and Reader viewpoint handoff documented)
-- **Relationship:** Dev and daily portable now share the current implementation: History shelf, Reader viewpoint handoff, window bar, 8 px layout and color picker changes. The portable was rebuilt twice on 2026-12-01; the second rebuild includes the closed-renderer recovery fix, and the dev Library color file remains in its `data`. The clean ZIP carries source config but no user data.
+- **Last documentation update:** 2026-12-01 04:10 +07:00
+- **Documented implementation HEAD:** `f5bbe3135acb479e25a6970e6b95506e2b440409`
+- **Commit time:** 2026-12-01T04:04:05+07:00
+- **Commit subject:** `feat: resume the displayed Library title from its History bookmark`
+- **Branch/upstream:** `docs/calibre-feature-survey` → `origin/docs/calibre-feature-survey`
+- **Previous baseline:** `59a64f5` (closed-renderer recovery and final portable rebuild documented)
+- **Relationship:** Dev, daily portable and clean ZIP include title-screen Resume. The 04:07 portable build from `91a9ca5` preserved all ten persistent files. ZIP SHA-256: `7c3109ff5be8660ba13a492227496cd8b59c0739a82f5259574e8655faa717cb`. The calibre survey is documentation only; it did not change this implementation or portable.
 
 Required preflight:
 
@@ -609,6 +609,10 @@ the operator's dev Reader, not to the replay.
 - Downloader-to-Library completed-file layout still requires explicit design.
 - GitHub Release publication and automatic update behavior are not implemented.
 - No installer is planned unless the operator changes direction.
+- A read-only calibre source survey is recorded in `CALIBRE-FEATURES.md`. It identifies
+  reader, metadata/Library, manga-processing and feed-acquisition candidates, plus
+  runtime and GPL boundaries. No calibre-inspired capability, new ebook format set or
+  bridge has been selected or implemented; EPUB surface discussion is deferred.
 
 ## Complete workspace file map
 
@@ -621,6 +625,7 @@ or installed, not individually maintained.
 C:\Apps\yuzread\
 ├── AGENTS.md                              [documentation/current contract] This file.
 ├── README.md                              [documentation/append-only log] Completed outcomes.
+├── CALIBRE-FEATURES.md                    [documentation/research] Local calibre source survey and Yuzread candidates; no implementation commitment.
 ├── ShellHost.d.ts                         [contract/source] Native ↔ screen wire types.
 ├── package.json                           [tooling/source] Version, dependencies and commands.
 ├── package-lock.json                      [tooling/lock] Exact npm dependency graph.

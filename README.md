@@ -917,3 +917,13 @@ Workspaces contain only their labels; catalog behavior remains unimplemented.
 **Why:** The earlier entry could not claim UI verification. The operator then authorized running the scenario.
 
 **Result:** Focused replay PASS. Final ZIP SHA-256 `b667b4ce8637649273a6854927b4a01021456117948fa7ff6844e903c265ac6b`, checksum verified. The operator's dev Reader processes were left running; the QA profile and scratch fixtures were removed.
+
+## 2026-12-01 04:10 +07:00 - Survey calibre features for Yuzread
+
+**Summary:** Recorded a source-based inventory of useful calibre features, relevant source paths, possible Yuzread fit, rough effort and runtime/licensing boundaries.
+
+**Done:** Added `CALIBRE-FEATURES.md` with Reader capabilities (reflow, TOC, locations, bookmarks, annotations, search, dictionary, read-aloud, page modes), format/conversion map, metadata and cover extraction, Library catalog ideas, RSS/news acquisition, OPDS/content serving and manga image-processing options. It compares native implementation, an optional installed `ebook-convert` bridge, bundling the calibre runtime and independent behavior reimplementation. The EPUB surface/scroll architecture and supported-format set remain explicitly undecided.
+
+**Why:** The local calibre checkout contains more than its viewer; its modular boundaries and features can inform future Reader, Library and Downloader scope. The operator asked to discuss EPUB presentation later.
+
+**Result:** Read-only survey of clone HEAD `f714ec93fcc1ca26be1099eb29009f79ea26b0ad` and the local developer/viewer/conversion manuals. `git diff --check` passed. Documentation only: no calibre/Yuzread code, dependencies, settings, user books, build or tests were changed or run. This work is isolated on `docs/calibre-feature-survey`; the shared checkout's unrelated in-progress edits were left untouched.
