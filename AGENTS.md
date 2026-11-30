@@ -6,13 +6,13 @@ must not have to retell the project history to each agent.
 
 ## Workspace checkpoint
 
-- **Last documentation update:** 2026-11-30 19:24 +07:00
+- **Last documentation update:** 2026-11-30 19:55 +07:00
 - **Documented implementation HEAD:** `ce3dc25a9413c8e54e9743e3fa364ee726695878`
 - **Commit time:** 2026-11-30T19:24:00+07:00
 - **Commit subject:** `feat: require a Library folder on first use instead of seeding demo titles`
 - **Branch/upstream:** `main` → `origin/main`
 - **Previous baseline:** `8ad8c3f` (width-driven browse grid)
-- **Relationship:** Development Library requires a saved folder and starts empty. Daily portable predates first-use setup, width-driven columns, cropped browse artwork and folder-date sorting.
+- **Relationship:** Daily portable was rebuilt from `b4c49e0`, which contains implementation `ce3dc25`. Both dev and portable include first-use folder setup, width-driven columns, cropped browse artwork and folder-date sorting. Their saved profiles remain independent.
 
 Required preflight:
 
@@ -447,7 +447,7 @@ Current unfinished work is recorded in the **Current unfinished work** section b
   draggable scrollbar overlays the rows and fades when idle, without reserving width.
   Portable sorting, header bounds, idle fade and drag: `.runtime/library-one-column-20261129-150033/`.
 - Workspace 1 measures a body-sized element outside its hidden frame so Settings has a preview
-  before visiting Library. Dev starts at four manual columns (maximum 19). Width after gaps and
+  before visiting Library. Library starts at four manual columns (maximum 19). Width after gaps and
   padding determines cover width; the thumbnail part supplies the aspect ratio. Height only
   determines which rows are visible. Auto Fill captures cover width once, disables manual
   stepping, and chooses the nearest column count on width changes. Switching it off restores
@@ -538,9 +538,10 @@ and indexed zero titles; the portable catalog used its parent and had 177. Dev
 also had no saved color overrides; portable had two. Dev's collection and
 appearance files were restored from portable as a one-time copy. The prior dev
 collection is backed up at `.runtime/library-dev-restore-20261130-0738/library-collection.json`.
-Neither the portable profile nor the manga needed a rescan. Dev retains the
-committed appearance-value and swatch-label change (`0eb469e`) made after the
-portable build. Neither copy includes the unfinished chapter-opening experiment.
+The later daily portable rebuild kept all ten files under `data`, `logs` and
+`crash-dumps` byte-for-byte, including the 177-title catalog and the two saved
+color overrides. It did not require a rescan. Both builds include the appearance
+value and swatch-label change (`0eb469e`). Neither includes the unfinished chapter-opening experiment.
 
 ### Current unfinished work
 

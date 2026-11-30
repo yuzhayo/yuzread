@@ -747,3 +747,13 @@ Workspaces contain only their labels; catalog behavior remains unimplemented.
 **Why:** Placeholder titles made an unconfigured Library look populated and left unused records in saved catalogs. Existing untouched seed records are omitted on load and removed by the next normal save; named, grouped and folder-bound records are preserved.
 
 **Result:** Checked the fresh dev UI, native picker cancel and confirm, failed-save retry, restart, an empty scan and a saved offline folder. The configured Library also loaded without the Settings workspace. `check:code`, both dev builds and 24 collection/layout tests passed. Portable was not rebuilt.
+
+## 2026-11-30 19:55 +07:00 - Rebuild the daily Windows portable suite
+
+**Summary:** Rebuilt `portable/Yuzread/` and `releases/Yuzread-0.1.0-win-x64.zip` from `b4c49e0`.
+
+**Done:** The daily Library now includes first-use folder selection, folder-date sorting, edge-to-edge browse covers and the width-driven grid.
+
+**Why:** These changes were available in development while the daily portable copy still ran the earlier Library.
+
+**Result:** All ten persistent files matched their pre-build SHA-256 hashes, including the 177-title catalog and saved colors. All four package checks passed; Reader, Library and Downloader started from a clean extraction, and `Yuzread.exe` opened Library. ZIP SHA-256: `4d4420dfc102389815fea631a2df0b28fa2aa9bf262b0b106526b5897bf7ab82`.
