@@ -68,7 +68,10 @@
   border: 1px solid;
   border-radius: 5px;
 }
-.library-color-picker header {
+.library-color-picker .color-picker-grip {
+  width: 100%;
+  text-align: left;
+  border: 0;
   padding: var(--yr-layout-gap);
   border-bottom: 1px solid;
   cursor: grab;
@@ -78,64 +81,24 @@
 .library-color-picker::backdrop {
   background: transparent;
 }
-.color-picker-value {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: var(--yr-layout-gap);
-}
-.color-picker-value input[type='color'] {
-  width: 2.5em;
-  height: 100%;
-  padding: 0;
-  cursor: pointer;
-}
-.library-color-picker input[type='range']::-webkit-slider-runnable-track {
-  background: linear-gradient(to right, red, yellow, lime, cyan, blue, magenta, red);
-  border-radius: 1em;
-}
-.library-color-picker header:active {
+.library-color-picker .color-picker-grip:active {
   cursor: grabbing;
 }
-.library-color-picker form {
-  display: grid;
+.color-picker-actions {
+  display: flex;
+  align-items: stretch;
   gap: var(--yr-layout-gap);
   padding: var(--yr-layout-gap);
 }
-.library-color-picker label {
-  display: grid;
-  grid-template-columns: 3em minmax(0, 1fr);
-  align-items: center;
-}
-.library-color-picker input {
+.color-picker-actions input[type='color'] {
+  flex: 1;
   min-width: 0;
-}
-.library-color-picker footer {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--yr-layout-gap);
-}
-.library-color-picker footer button {
-  padding: 4px var(--yr-layout-gap);
+  min-height: 32px;
   cursor: pointer;
 }
-.color-picker-field {
-  height: min(140px, 32vh);
-  position: relative;
-  overflow: hidden;
-  background-image:
-    linear-gradient(to top, black, transparent), linear-gradient(to right, white, transparent);
-  cursor: crosshair;
-  touch-action: none;
-}
-.color-picker-field span {
-  position: absolute;
-  width: 12px;
-  height: 12px;
-  transform: translate(-50%, -50%);
-  border: 2px solid white;
-  border-radius: 50%;
-  box-shadow: 0 0 0 1px black;
-  pointer-events: none;
+.color-picker-actions button {
+  padding: 4px var(--yr-layout-gap);
+  cursor: pointer;
 }
 .sample-scroller {
   display: block;

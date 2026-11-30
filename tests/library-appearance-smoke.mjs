@@ -46,7 +46,7 @@ const css = async (selector, property, expected) =>
 async function color(name, value) {
   await button(`${name} color`).click();
   const picker = page.getByRole('dialog', { name: `Color picker · ${name}`, exact: true });
-  await picker.getByRole('textbox', { name: 'Hex' }).fill(value);
+  await picker.getByLabel(`${name} value`, { exact: true }).fill(value);
   await picker.getByRole('button', { name: 'Done' }).click();
 }
 async function verifySiblingIsolation(role) {
@@ -176,8 +176,11 @@ try {
   await opener.click();
   const picker = page.getByRole('dialog', { name: 'Color picker · Sidebar surface · Background' });
   const before = await picker.boundingBox();
-  const grip = await picker.getByRole('group', { name: 'Move color picker' }).boundingBox();
-  const original = await picker.getByRole('textbox', { name: 'Hex' }).inputValue();
+  const grip = await picker.getByRole('button', { name: 'Move color picker' }).boundingBox();
+  const colorInput = picker.getByLabel('Sidebar surface · Background value', { exact: true });
+  const openPalette = picker.locator('input[type="color"]:open');
+  await openPalette.waitFor();
+  const original = await colorInput.inputValue();
   const x = grip.x + grip.width / 2,
     y = grip.y + grip.height / 2;
   const dx = before.x >= 48 ? -48 : 48,
@@ -188,9 +191,10 @@ try {
   await page.mouse.up();
   const after = await picker.boundingBox();
   assert.ok(Math.abs(after.x - before.x - dx) < 1 && Math.abs(after.y - before.y - dy) < 1);
-  assert.equal(await picker.getByRole('textbox', { name: 'Hex' }).inputValue(), original);
-  await picker.getByRole('textbox', { name: 'Hex' }).fill('#123456');
-  await picker.press('Escape');
+  await openPalette.waitFor();
+  assert.equal(await colorInput.inputValue(), original);
+  await colorInput.fill('#123456');
+  await picker.getByRole('button', { name: 'Cancel', exact: true }).click();
   assert.equal(await opener.evaluate((el) => el === document.activeElement), true);
   assert.ok(await saveColors.isDisabled(), 'cancelling preserves the draft from before opening');
   await color('Sidebar surface · Background', '#ecf1f6');

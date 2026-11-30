@@ -1,4 +1,4 @@
-import { Fragment, useState } from 'react';
+import { Fragment, useCallback, useRef, useState } from 'react';
 import type {
   LibraryAppearanceChange,
   LibraryAppearanceData,
@@ -16,7 +16,7 @@ import {
 } from '../../shared/components/LibraryAppearanceValues.ts';
 import type { LibrarySettingsSectionDefinition } from '../LibraryBodyContract.ts';
 import { hasParts } from '@logic/ConfigValidation.ts';
-import LibraryBodyWorkspace3AppearanceColorPicker from './LibraryBodyWorkspace3AppearanceColorPicker.tsx';
+import LibraryBodyWorkspace3AppearancePickerScreen from './LibraryBodyWorkspace3AppearancePickerScreen.tsx';
 if (import.meta.env) void import('../../shared/components/LibraryAppearanceEditor.css');
 
 interface Props {
@@ -44,6 +44,13 @@ export default function LibraryBodyWorkspace3Appearance({
     anchor: HTMLButtonElement;
     rgb: string;
   } | null>(null);
+  const nativePicker = useRef<HTMLInputElement>(null);
+  const openPicker = useCallback(() => {
+    const input = nativePicker.current;
+    if (!input || !navigator.userActivation.isActive) return;
+    input.focus({ preventScroll: true });
+    input.showPicker();
+  }, []);
   const rows = data.roles.flatMap((role) =>
     Object.entries(role.defaults)
       .filter(([, initial]) => (kind === 'font') === (typeof initial === 'number'))
@@ -181,17 +188,27 @@ export default function LibraryBodyWorkspace3Appearance({
         })}
       </div>
       {picker && selected.id === picker.id && !blocked && !busy && (
-        <LibraryBodyWorkspace3AppearanceColorPicker
+        <LibraryBodyWorkspace3AppearancePickerScreen
           key={picker.id}
           anchor={picker.anchor}
           label={selected.label}
-          color={picker.rgb}
-          preview={(rgb) => setPicker((current) => current && { ...current, rgb })}
+          openPicker={openPicker}
           dismiss={(accept) => {
             if (accept && selected.staged !== selected.value) stage(selected.id, selected.value);
             setPicker(null);
           }}
-        />
+        >
+          <input
+            ref={nativePicker}
+            type="color"
+            aria-label={`${selected.label} value`}
+            value={picker.rgb}
+            onChange={(event) => {
+              const rgb = event.currentTarget.value;
+              setPicker((current) => current && { ...current, rgb });
+            }}
+          />
+        </LibraryBodyWorkspace3AppearancePickerScreen>
       )}
       <div className="appearance-example">
         <LibraryAppearancePreview
