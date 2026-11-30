@@ -777,3 +777,13 @@ Workspaces contain only their labels; catalog behavior remains unimplemented.
 **Why:** Refresh the daily copy and archive from the current branch with Section 3 chapter opening included.
 
 **Result:** All four package checks passed. All three apps launched from a clean extraction, and the suite launcher opened Library. All ten daily persistent files, including the 177-title catalog and settings, matched their pre-build hashes. ZIP SHA-256: `493d897e693cbeb1290b986baa58733ef16bfe72c2430ce0b44bfcc30893eb92`.
+
+## 2026-11-30 21:15 +07:00 - Keep the Library window bar visible
+
+**Summary:** The dev Library now always shows its window controls and sidebar toggle.
+
+**Done:** The draggable bar keeps its 5% height. The sidebar and workspace start directly below it.
+
+**Why:** The controls should be available without hovering at the top edge or covering the first row.
+
+**Result:** Relaunched the normal dev Library and verified the close button, sidebar toggle and first navigation row were visible. `check:code` and three focused layout checks passed.

@@ -6,13 +6,13 @@ must not have to retell the project history to each agent.
 
 ## Workspace checkpoint
 
-- **Last documentation update:** 2026-11-30 20:55 +07:00
-- **Documented implementation HEAD:** `61ab00ed91a3a46ce26d49352ea66cbf0b272f0d`
-- **Commit time:** 2026-11-30T20:34:15+07:00
-- **Commit subject:** `feat: open the selected Library chapter in Yuzread Reader`
+- **Last documentation update:** 2026-11-30 21:15 +07:00
+- **Documented implementation HEAD:** `160005d34a0af71d96568677dc5d732a669f7cff`
+- **Commit time:** 2026-11-30T21:15:21+07:00
+- **Commit subject:** `fix: keep Library window controls visible above the dashboard`
 - **Branch/upstream:** `main` → `origin/main`
-- **Previous baseline:** `c46e052` (daily portable with first-use setup, folder-date sorting and width-driven grid)
-- **Relationship:** The daily portable and local ZIP were rebuilt from `ad197da`, which contains implementation `61ab00e`. Development and portable both open Section 3 chapters in their own Reader. Their saved profiles remain independent.
+- **Previous baseline:** `c40fad3` (daily portable with Section 3 chapter opening)
+- **Relationship:** Dev Library has a permanently visible window bar. The daily portable and ZIP built from `ad197da` still have the hover-only Library bar.
 
 Required preflight:
 
@@ -294,9 +294,9 @@ Current unfinished work is recorded in the **Current unfinished work** section b
   stays left-aligned at the same cover size. Every browse cover
   opens the title screen for its record; the miniature in `Setting` is passive. Only Workspace 2
   has a visible workspace heading.
-- Both panes always use the full window height. Entering the top 1% reveals the
-  5%-tall draggable caption over them; leaving the full caption hides it. Its
-  hidden frame takes no clicks. The hamburger toggles the sidebar; the middle
+- The draggable Library window bar always occupies the top 5% of the window.
+  The sidebar and workspace share the remaining 95% in both expanded and collapsed modes.
+  The hamburger toggles the sidebar; the middle
   window button maximizes or restores the previous size and position. Its icon,
   tooltip and accessible name follow native window state.
 - `screen/library/config.json` owns entries, labels, pair IDs, visuals, connections,
