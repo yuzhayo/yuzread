@@ -6,7 +6,7 @@ must not have to retell the project history to each agent.
 
 ## Workspace checkpoint
 
-- **Last documentation update:** 2026-12-01 03:30 +07:00
+- **Last documentation update:** 2026-12-01 03:33 +07:00
 - **Documented implementation HEAD:** `9cc4210b803b0aa1dae0342331a2f5896a9acec0`
 - **Commit time:** 2026-12-01T03:30:29+07:00
 - **Commit subject:** `fix: rebuild a closed Reader renderer on chapter replacement`
@@ -579,10 +579,14 @@ into `portable/Yuzread/data/library/`; the previous two-override portable file i
 at `.runtime/portable-appearance-backup-20261201-023313/`. No portable History file was
 copied, no app was launched, and the clean ZIP does not contain the copied colors.
 
-On 2026-12-01 03:30 the portable was rebuilt again with the closed-renderer recovery fix.
-The new ZIP SHA-256 is `b9eee97aac79cb12d13f0aaad1db9736223436d89b0b1f2c27c7942d19695775`;
-the copied dev colors were still byte-identical afterwards. The fix is code-verified only:
-UI automation remains stopped, so the exact Explorer-while-reading scenario was not replayed.
+On 2026-12-01 03:30 the portable was rebuilt with the closed-renderer recovery fix, and a
+focused packaged replay of the exact failure passed. The first CBZ rendered, an Explorer-style
+second launch replaced it with `second-from-explorer.cbz · 2/2 · Ready`, no renderer-closed
+error appeared, and one GPU canvas remained. Screenshots and `result.json` are in
+`.runtime/cbz-recovery-1796070741093/`. A final rebuild at 03:33 used the same source; its ZIP
+SHA-256 is `b667b4ce8637649273a6854927b4a01021456117948fa7ff6844e903c265ac6b`, and the
+copied dev colors stayed byte-identical. The four running `electron.exe` processes belong to
+the operator's dev Reader, not to the replay.
 
 ### Current unfinished work
 
@@ -596,8 +600,8 @@ UI automation remains stopped, so the exact Explorer-while-reading scenario was 
 - A physical outside-window wheel gesture in the portable product is still the
   operator's confirmation step; the automated check covers the helper-to-reader
   direction contract, not the physical mouse.
-- Closed-renderer recovery passed `check:code` and shipped in the rebuilt portable, but the
-  Explorer-while-reading failure that motivated it has not been replayed in the UI.
+- Closed-renderer recovery passed `check:code` and a packaged Explorer-style replay, then
+  shipped in the rebuilt portable; no UI verification gap remains for that scenario.
 - The lower cover action, the title-screen Resume button, folder/update commands, search, extended manga
   metadata are unfinished. Section 3 supports explicit chapter opening only.
   The sidebar provides the return to the workspace. Dev History passed the code checks and builds, and its userData now holds one real checkpointed record; the rebuilt portable carries the History code but no History file. Live shelf interactions and exact bottom-panel restore still have no captured UI evidence. UI automation remains stopped at the operator's request.

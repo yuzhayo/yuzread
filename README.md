@@ -907,3 +907,13 @@ Workspaces contain only their labels; catalog behavior remains unimplemented.
 **Why:** Normal behavior is open → load → render, and a second open must replace the current render. A retired renderer must not abort that replacement.
 
 **Result:** `npm run check:code` passed and the portable build, ZIP and checksum regenerated (ZIP SHA-256 `b9eee97aac79cb12d13f0aaad1db9736223436d89b0b1f2c27c7942d19695775`). UI automation remains stopped, so the exact Explorer-while-reading failure was not replayed after the fix.
+
+## 2026-12-01 03:33 +07:00 - Replay the Explorer replacement and rebuild portable
+
+**Summary:** Replayed the exact failure that produced `Cannot load CBZ: Reader renderer closed` and confirmed the fix works; then rebuilt portable one final time.
+
+**Done:** Launched the portable Reader with one CBZ, then spawned an Explorer-style second Reader with another CBZ. The second instance handed off and exited, the first status became `second-from-explorer.cbz · 2/2 · Ready`, no error text appeared and one GPU canvas remained. Screenshots and `result.json` are in `.runtime/cbz-recovery-1796070741093/`. Rebuilt portable again; the copied Library colors stayed byte-identical.
+
+**Why:** The earlier entry could not claim UI verification. The operator then authorized running the scenario.
+
+**Result:** Focused replay PASS. Final ZIP SHA-256 `b667b4ce8637649273a6854927b4a01021456117948fa7ff6844e903c265ac6b`, checksum verified. The operator's dev Reader processes were left running; the QA profile and scratch fixtures were removed.
