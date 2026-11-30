@@ -757,3 +757,13 @@ Workspaces contain only their labels; catalog behavior remains unimplemented.
 **Why:** These changes were available in development while the daily portable copy still ran the earlier Library.
 
 **Result:** All ten persistent files matched their pre-build SHA-256 hashes, including the 177-title catalog and saved colors. All four package checks passed; Reader, Library and Downloader started from a clean extraction, and `Yuzread.exe` opened Library. ZIP SHA-256: `4d4420dfc102389815fea631a2df0b28fa2aa9bf262b0b106526b5897bf7ab82`.
+
+## 2026-11-30 20:37 +07:00 - Open a Library chapter in Yuzread Reader
+
+**Summary:** In title screen Section 3, one click selects a chapter. Double-click or Enter opens it directly in the Reader belonging to that copy of Yuzread.
+
+**Done:** Connected each real chapter row to its validated CBZ. Sorting keeps the selection; a running Reader restores and loads the new chapter. Resume stays disabled.
+
+**Why:** Opening a chapter from the list used to require finding the same archive again outside Library.
+
+**Result:** Verified two real chapters in dev and daily portable: the first opened a new Reader and the second loaded pages in the same minimized-then-restored window. A clean extraction showed the missing-Reader message and retried successfully after restoring the executable. All ten daily persistent files matched their prior hashes. `check:code` and 36 focused checks passed. Rebuilt ZIP SHA-256: `a6157e9a2c777bdc0111d43fb2a1f54cc773afda7813181617ffde3b1635dd30`.

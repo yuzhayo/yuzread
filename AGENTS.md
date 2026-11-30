@@ -6,13 +6,13 @@ must not have to retell the project history to each agent.
 
 ## Workspace checkpoint
 
-- **Last documentation update:** 2026-11-30 19:55 +07:00
-- **Documented implementation HEAD:** `ce3dc25a9413c8e54e9743e3fa364ee726695878`
-- **Commit time:** 2026-11-30T19:24:00+07:00
-- **Commit subject:** `feat: require a Library folder on first use instead of seeding demo titles`
+- **Last documentation update:** 2026-11-30 20:37 +07:00
+- **Documented implementation HEAD:** `61ab00ed91a3a46ce26d49352ea66cbf0b272f0d`
+- **Commit time:** 2026-11-30T20:34:15+07:00
+- **Commit subject:** `feat: open the selected Library chapter in Yuzread Reader`
 - **Branch/upstream:** `main` → `origin/main`
-- **Previous baseline:** `8ad8c3f` (width-driven browse grid)
-- **Relationship:** Daily portable was rebuilt from `b4c49e0`, which contains implementation `ce3dc25`. Both dev and portable include first-use folder setup, width-driven columns, cropped browse artwork and folder-date sorting. Their saved profiles remain independent.
+- **Previous baseline:** `c46e052` (daily portable with first-use setup, folder-date sorting and width-driven grid)
+- **Relationship:** Development and daily portable both open Section 3 chapters in their own Reader. Their saved profiles remain independent.
 
 Required preflight:
 
@@ -51,24 +51,24 @@ Yuzread is one portable Windows suite containing three independent sibling apps:
 | Application | Executable               | App ID                   | Job                                                   |
 | ----------- | ------------------------ | ------------------------ | ----------------------------------------------------- |
 | Reader      | `yuzread-reader.exe`     | `com.yuzread.desktop`    | Open and read CBZ archives.                           |
-| Library     | `yuzread-library.exe`    | `com.yuzread.library`    | Browse local manga, show covers and list CBZ chapters. |
+| Library     | `yuzread-library.exe`    | `com.yuzread.library`    | Browse local manga and open a selected CBZ chapter in Reader. |
 | Downloader  | `yuzread-downloader.exe` | `com.yuzread.downloader` | Future acquisition and completed-file delivery owner. |
 
 The suite launcher `Yuzread.exe` opens Library by default and exits. The three
 apps remain separate processes, screens, identities, locks, state and user data.
 Sharing one Electron runtime must never turn one app into another app's feature.
 
-Intended future direction:
+Application connections:
 
 ```text
-Downloader --completed filesystem delivery--> Library
-Library ----explicit CBZ open request---------> Reader
-Library ----configured fallback---------------> Windows CBZ opener
+Library ----selected Section 3 chapter-------> Reader (implemented)
+Downloader --completed filesystem delivery--> Library (future)
+Library ----configured fallback---------------> Windows CBZ opener (future)
 ```
 
 Reader opens CBZs independently. Library has three workspaces and scans its chosen
-root on request. Workspace 1 opens a folder-backed title screen. Reader handoff
-and Downloader acquisition are unfinished; Downloader has its own base window.
+root on request. Workspace 1 opens a folder-backed title screen and can send a
+chapter to Reader. Downloader has its own base window; acquisition is unfinished.
 
 The actual-use product is the isolated portable suite at:
 
@@ -443,7 +443,13 @@ Current unfinished work is recorded in the **Current unfinished work** section b
 - Section 3 lists the opened title's direct supported `.cbz` chapters without filename extensions.
   The initial order is natural (`Chapter 2` before `Chapter 10`). Legacy placeholders may
   still show the configured sample rows; scanned titles never do. The pinned `Chapter name`
-  header toggles sort order. Leaving a title releases its chapter read. A thin
+  header toggles sort order. One click selects a real chapter; double-click or Enter
+  opens that exact archive in the same installation’s Reader. An existing minimized Reader
+  restores and loads it. Library stays on the title with the row selected, including after
+  sorting. Sample rows are passive. The screen sends a title ID, catalog revision and
+  opaque chapter ID through `libraryBody.openChapter → native.openChapter`. Native Library
+  verifies the listed file before launching. Leaving the title releases its chapter IDs.
+  Missing files or a missing Reader show a message in Section 3. A thin
   draggable scrollbar overlays the rows and fades when idle, without reserving width.
   Portable sorting, header bounds, idle fade and drag: `.runtime/library-one-column-20261129-150033/`.
 - Workspace 1 measures a body-sized element outside its hidden frame so Settings has a preview
@@ -541,23 +547,25 @@ collection is backed up at `.runtime/library-dev-restore-20261130-0738/library-c
 The later daily portable rebuild kept all ten files under `data`, `logs` and
 `crash-dumps` byte-for-byte, including the 177-title catalog and the two saved
 color overrides. It did not require a rescan. Both builds include the appearance
-value and swatch-label change (`0eb469e`). Neither includes the unfinished chapter-opening experiment.
+value and swatch-label change (`0eb469e`) and verified Section 3 chapter opening (`61ab00e`).
 
 ### Current unfinished work
 
 - Operator feel comparison for uncapped Reader pacing remains subjective and unverified.
 - Presented FPS, universal real-book performance and GPU-loss recovery are not certified.
+- In a deeply nested extracted QA profile, Reader’s image library could not write
+  `vips-properties.xml` in its generated tile cache, including on direct Reader launch.
+  The normal dev and daily portable paths and a shorter extracted QA profile rendered the same chapter.
 - Scroll Anywhere is single-window per Windows session: the helper mutex lets only one
   Reader window capture wheel input at a time; a second window reports unavailable.
 - A physical outside-window wheel gesture in the portable product is still the
   operator's confirmation step; the automated check covers the helper-to-reader
   direction contract, not the physical mouse.
 - The lower cover action, resume/history, folder/update commands, search, extended manga
-  metadata and chapter launching are unfinished. Section 3 currently lists and sorts chapters.
+  metadata are unfinished. Section 3 supports explicit chapter opening only.
   The sidebar provides the return to the workspace. Workspace 2 is heading-only.
 - Downloader acquisition/business behavior is not implemented.
-- Downloader-to-Library completed-file layout and Library-to-Reader handoff require
-  explicit design before implementation.
+- Downloader-to-Library completed-file layout still requires explicit design.
 - GitHub Release publication and automatic update behavior are not implemented.
 - No installer is planned unless the operator changes direction.
 
@@ -598,7 +606,7 @@ C:\Apps\yuzread\
 │   ├── DiagnosticLog.cts                  Bounded native diagnostic file writing.
 │   ├── PortableRuntime.cts                Portable paths, cleanup and retention policy.
 │   ├── SuiteApplications.cts              Discovers and validates sibling app declarations.
-│   ├── SuiteLauncher.cts                  Starts one selected branded app and exits.
+│   ├── SuiteLauncher.cts                  Resolves and launches a selected dev or portable sibling; also the dev suite entry.
 │   ├── SuiteRuntime.cts                   Builds shared development runtime and branded EXEs.
 │   ├── SuiteRuntimeIcons.cts              Produces role-specific icon artwork/resources.
 │   ├── SuiteRuntimeBrandExecutable.ps1    Updates staged Windows EXE metadata/resources.
@@ -634,8 +642,8 @@ C:\Apps\yuzread\
 │   │   ├── LibraryAppearanceCatalog.cts   Resolve the Library appearance inventory against configured defaults.
 │   │   ├── LibraryAppearanceState.cts     Validate changes and atomically save per-part overrides.
 │   │   ├── LibraryPresentation.cts        Load the app-level catalog and resolve named palette references in Library layouts.
-│   │   ├── LibraryCollectionState.cts     Durable folder, title identities, groups and memberships.
-│   │   ├── collection/LibraryCollectionTitleFiles.cts Shallow CBZ discovery, folder identity and per-title file reads.
+│   │   ├── LibraryCollectionState.cts     Durable catalog/groups and current title’s in-memory chapter IDs.
+│   │   ├── collection/LibraryCollectionTitleFiles.cts Shallow CBZ discovery, folder identity and listed archive validation.
 │   │   ├── collection/LibraryCollectionCover.cts      Bounded thumbnail decoding, caching and resource lifetime.
 │   │   ├── LibraryFolderPicker.cts        Parented Windows directory chooser.
 │   │   └── LibraryLayoutState.cts         Validated atomic Library layout persistence.
@@ -661,14 +669,14 @@ C:\Apps\yuzread\
 │   │   │   ├── ConfiguredValueSlider.tsx  Shared accessible controlled slider.
 │   │   │   ├── LayoutInspector.tsx        Development-only layout inspection UI.
 │   │   │   ├── SettingScreenSectionCard.tsx Reader/Library collapsible card, accessible linkage and retained eager/lazy body lifetime.
-│   │   │   ├── SortableTable.tsx          Sticky sortable headers and striped rows for supplied display data.
+│   │   │   ├── SortableTable.tsx          Sticky sortable headers with optional keyed row selection and activation.
 │   │   │   ├── SortableTableScrollbar.tsx Auto-hiding vertical overlay below the table header.
 │   │   │   ├── screen\
 │   │   │   │   ├── TitleScreen.tsx        Discover, validate and place the configured sections.
 │   │   │   │   └── title-screen\
 │   │   │   │       ├── TitleScreenSection1.tsx Center the cover and place its invisible upper-half return control.
 │   │   │   │       ├── TitleScreenSection2.tsx Place the full-width title above two rows of buttons.
-│   │   │   │       └── TitleScreenSection3.tsx Host the table inside the right section's insets.
+│   │   │   │       └── TitleScreenSection3.tsx Show the table, row actions and status inside the right section's insets.
 │   │   │   ├── Thumbnail.tsx              Fixed-shape cover, optionally an accessible button.
 │   │   │   ├── WindowControlButtons.tsx   Render caption buttons using the owner's state/actions.
 │   │   │   ├── WorkspaceFrame.tsx         Workspace identity, visibility and nested-screen navigation.
@@ -749,7 +757,7 @@ C:\Apps\yuzread\
 │   │   │   │   ├── LibraryBodyWorkspace1Body.tsx  Render the browse grid and forward activation.
 │   │   │   │   ├── LibraryBodyWorkspace1Grid.ts  Measure the body, fit covers and own session density.
 │   │   │   │   ├── LibraryBodyWorkspace1Browse.ts Filter/sort records and supply preview count, selection and scroll offset.
-│   │   │   │   └── LibraryBodyWorkspace1View.tsx Resolve the selected title ID and switch between browse and title.
+│   │   │   │   └── LibraryBodyWorkspace1View.tsx Resolve the title, manage its chapter selection and request Reader opening.
 │   │   │   └── workspace3\
 │   │   │       ├── LibraryBodyWorkspace3Sections.ts Validate and bind parent-local registrations in declaration order.
 │   │   │       ├── LibraryBodyWorkspace3Appearance.tsx FONT SIZE and COLORS controls, current row, staged color Save and reset.
