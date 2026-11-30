@@ -6,12 +6,12 @@ must not have to retell the project history to each agent.
 
 ## Workspace checkpoint
 
-- **Last documentation update:** 2026-11-30 23:12 +07:00
-- **Documented implementation HEAD:** `306ad2bcc2b49ba1dc0a5d21e7be4bea560d5041`
-- **Commit time:** 2026-11-30T23:11:59+07:00
-- **Commit subject:** `fix: host the original color picker in a draggable Library screen`
+- **Last documentation update:** 2026-12-01 00:29 +07:00
+- **Documented implementation HEAD:** `bd2f91d7595b9a13035162424b3ef93ee1ece620`
+- **Commit time:** 2026-12-01T00:28:41+07:00
+- **Commit subject:** `fix: move the open Library color palette continuously with its grip`
 - **Branch/upstream:** `main` → `origin/main`
-- **Previous baseline:** `70ce47d` (first draggable picker implementation)
+- **Previous baseline:** `306ad2b` (picker reopened on drop)
 - **Relationship:** Dev Library has the fixed window bar and shared 8 px layout gap. The daily portable and ZIP built from `ad197da` still have the hover-only bar and previous spacing.
 
 Required preflight:
@@ -357,10 +357,10 @@ Current unfinished work is recorded in the **Current unfinished work** section b
   declares 24 text sizes and 132 color settings, including interaction states. A focused row previews
   that part at actual size, beside the list or below it at narrow widths. FONT SIZE steps apply
   immediately. In COLORS, a swatch directly opens the original browser color input’s palette.
-  The surrounding screen owns positioning only. Drag its header and release to reopen the
-  palette at the new position; keyboard users can move the header with arrows and press Enter.
-  The appearance section owns the color input and preview. **Done** stages the RGB
-  value with its existing opacity; **Cancel** or Escape restores the previous draft. **Save**
+  On Windows, a nonactivating grip owned by the original popup moves the live palette
+  throughout the drag. Release ends capture; Alt+arrows nudge the open palette.
+  The appearance section owns the color input and preview. Color changes keep their
+  existing opacity; **Cancel color edit** restores the previous draft for that swatch. **Save**
   applies every staged color in one validated batch. **Use default** stages clearing
   only the selected color override until that Save. Collapsing a card hides its body without
   discarding staged edits. RGB and opacity edits preserve one another. The opaque native window
@@ -650,6 +650,10 @@ C:\Apps\yuzread\
 │   │   ├── config.json                    Library native window configuration.
 │   │   ├── LibraryAppearanceCatalog.cts   Resolve the Library appearance inventory against configured defaults.
 │   │   ├── LibraryAppearanceState.cts     Validate changes and atomically save per-part overrides.
+│   │   ├── LibraryColorPickerFrame.cts     Library-only adapter for the open color popup.
+│   │   ├── LibraryColorPickerFrame.cpp     Windows grip, mouse capture, keyboard nudging and lifetime.
+│   │   ├── LibraryColorPickerFrame.node.d.ts Type contract for the compiled Node-API export.
+│   │   ├── LibraryColorPickerBuild.ps1     Build the x64 native binding into electron-built/library.
 │   │   ├── LibraryPresentation.cts        Load the app-level catalog and resolve named palette references in Library layouts.
 │   │   ├── LibraryCollectionState.cts     Durable catalog/groups and current title’s in-memory chapter IDs.
 │   │   ├── collection/LibraryCollectionTitleFiles.cts Shallow CBZ discovery, folder identity and listed archive validation.
@@ -770,7 +774,6 @@ C:\Apps\yuzread\
 │   │   │   └── workspace3\
 │   │   │       ├── LibraryBodyWorkspace3Sections.ts Validate and bind parent-local registrations in declaration order.
 │   │   │       ├── LibraryBodyWorkspace3Appearance.tsx FONT SIZE and COLORS controls, current row, staged color Save and reset.
-│   │   │       ├── LibraryBodyWorkspace3AppearancePickerScreen.tsx Draggable screen for the appearance section’s existing color input.
 │   │   │       ├── LibraryBodyWorkspace3GridThumbnail.tsx Grid controls and live preview.
 │   │   │       ├── LibraryBodyWorkspace3Palette.tsx AUTO PALETTE swatches, Generate and Save theme.
 │   │   │       ├── LibraryBodyWorkspace3PaletteGenerate.ts Chosen colors to all 132 tones with contrast gates.
@@ -810,6 +813,7 @@ C:\Apps\yuzread\
 │   ├── library-appearance-state.test.mjs   Appearance defaults, concurrent edits, atomic batches, reset and storage failure preservation.
 │   ├── library-ownership-smoke.mjs        Isolated startup without Settings and packaged Library/Reader card behavior.
 │   ├── library-appearance-smoke.mjs        Sidebar icons, staged color Save, Auto Palette, preview/live styles, restart, narrow layout and sibling isolation.
+│   ├── library-picker-drag.ps1            Verify capture, popup identity, pixels and placement during a held drag on the QA window only.
 │   ├── library-collection-smoke.mjs       Folder picker, scan, scroll, cover, Section 3, group and restart workflow; --editor-only checks Save/Cancel.
 │   ├── library-folder-picker.ps1         Drive the native directory dialog of the identified QA Library process.
 │   ├── library-layout-smoke.mjs           Real development/portable Library layout, drag and restart proof.
@@ -881,13 +885,18 @@ npm run check:code        Strict types, format check and ownership/contracts
 node tests/library-layout-smoke.mjs            Focused development Library layout proof
 node tests/library-layout-smoke.mjs --portable Focused portable Library layout proof
 node --test tests/library-layout-state.test.mjs  Native Library layout persistence proof
-npm run build:electron    Compile native TypeScript and the wheel-hook helper
-npm run build:helper      Recompile only the Scroll Anywhere wheel-hook helper
+npm run build:electron    Compile native TypeScript and build the native helpers
+npm run build:helper      Build the Reader wheel helper and Library picker binding
 npm run build:screen      Build browser/UI output
 npm run build             Validate and build both boundaries
 npm run build:portable    Rebuild portable product and release artifacts
 npm run check             Historical broad test/UI suite; do not run routinely
 ```
+
+Building the picker binding requires Visual C++ x64 build tools, the Windows SDK and Node-API
+headers. Set `YUZREAD_NODE_INCLUDE` to the SDK’s `include/node` directory if headers are
+not already installed with Node or in the node-gyp cache. The compiled binding travels
+with `electron-built/library/`; end users do not need the build tools.
 
 Use the narrowest focused test that can detect the requested behavior. Do not repeat
 historical proofs or broad benchmarks by habit. UI/visual claims require current UI

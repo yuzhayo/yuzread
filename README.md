@@ -857,3 +857,13 @@ Workspaces contain only their labels; catalog behavior remains unimplemented.
 **Why:** The requested change was to move the existing picker, not to replace color selection.
 
 **Result:** A real mouse drag moved the screen 56 px left and 32 px up. The original 234 × 252 px palette reopened at exactly that offset. Verified that Cancel preserves the prior draft, opacity survives color changes and only Save writes the change. `check:code` and the dev screen build passed.
+
+## 2026-12-01 00:29 +07:00 - Move the open color palette throughout a drag
+
+**Summary:** Dragging the header now carries the original Colors palette continuously. Releasing the header ends the drag.
+
+**Done:** Replaced the HTML move-and-reopen screen with a Windows grip owned by the open Chromium picker. RGB edits retain opacity and remain staged until Save.
+
+**Why:** The old implementation moved the frame and reopened the palette at the destination, leaving it absent during the gesture.
+
+**Result:** On an isolated Windows desktop, the same 234 × 252 palette and its sampled gradient pixels stayed visible at ten held positions at both window sizes. Color selection after the drag, cancellation, keyboard movement and Save passed. Development build and code checks passed; portable was not rebuilt.
