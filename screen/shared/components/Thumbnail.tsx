@@ -9,12 +9,14 @@ export default function Thumbnail({
   onSelect,
   selected,
   image,
+  imageFit = 'contain',
   fit = 'configured',
 }: {
   part: ResolvedPart;
   action?: { label: string; activate(): void };
   selected?: boolean;
   image?: string | undefined;
+  imageFit?: 'contain' | 'cover';
   onSelect?(): void;
   fit?: 'configured' | 'contain';
 }) {
@@ -55,7 +57,7 @@ export default function Thumbnail({
         inset: 0,
         width: '100%',
         height: '100%',
-        objectFit: 'contain',
+        objectFit: imageFit,
         pointerEvents: 'none',
       }}
     />

@@ -101,6 +101,7 @@ export default function ThumbnailGrid({
                 fit="contain"
                 selected={browse.selectedId === title.id}
                 image={browse.images.get(title.id)}
+                imageFit="cover"
                 onSelect={() => browse.select(title.id)}
                 action={{
                   label: `${browse.label}: ${title.name ?? index + 1}`,
