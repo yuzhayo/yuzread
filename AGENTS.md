@@ -6,13 +6,13 @@ must not have to retell the project history to each agent.
 
 ## Workspace checkpoint
 
-- **Last documentation update:** 2026-12-01 04:28 +07:00
-- **Documented implementation HEAD:** `392aa0ec321a3693bbd6d07917a330cc0420bbf3`
-- **Commit time:** 2026-12-01T04:27:34+07:00
-- **Commit subject:** `feat: open the displayed manga folder in Windows File Explorer`
+- **Last documentation update:** 2026-12-01 06:51 +07:00
+- **Documented implementation HEAD:** `0513364e716a718f25654bb2ecaa6807c92eb237`
+- **Commit time:** 2026-12-01T06:50:42+07:00
+- **Commit subject:** `fix: share the Library color picker and add palette swatches explicitly`
 - **Branch/upstream:** `main` → `origin/main`
-- **Previous baseline:** `c042441` (portable with title-screen Resume documented)
-- **Relationship:** Dev, the daily portable and the clean ZIP include title-screen Open folder and Resume. The 04:28 rebuild preserved all eleven portable persistent files. ZIP SHA-256: `f841339b7a5567c64a1dd5d8d0808adcd46708f390155fca897cca85426333a7`.
+- **Previous baseline:** `e922c84` (title-screen Open folder and portable documented)
+- **Relationship:** The dev build, daily portable and clean ZIP include the shared picker and explicit Add color button. All eleven persistent portable files retained their hashes. ZIP SHA-256: `2b98bf92a26cea58f9ba99404eaf07f3fa2022b38e4f0ef28ae0287eab200353`.
 
 Required preflight:
 
@@ -366,15 +366,14 @@ Current unfinished work is recorded in the **Current unfinished work** section b
   immediately. In COLORS, a swatch directly opens the original browser color input’s palette.
   On Windows, a nonactivating grip owned by the original popup moves the live palette
   throughout the drag. Release ends capture; Alt+arrows nudge the open palette.
-  The appearance section owns the color input and preview. Color changes keep their
+  `screen/library/shared/components/LibraryColorPicker.tsx` owns the color input and requests the same native grip for COLORS and AUTO PALETTE. The appearance section owns the preview and staged edits. Color changes keep their
   existing opacity; **Cancel color edit** restores the previous draft for that swatch. **Save**
   applies every staged color in one validated batch. **Use default** stages clearing
   only the selected color override until that Save. Collapsing a card hides its body without
   discarding staged edits. RGB and opacity edits preserve one another. The opaque native window
   background does not have an opacity slider. Raster artwork and OS dialogs keep their colors.
-- AUTO PALETTE is the sixth card. Add color appends an editable swatch; there is no swatch limit
-  and each swatch can be recolored or removed. The first swatch is the accent and is kept exactly
-  as chosen; later swatches become the secondary and tertiary accents. Generate derives the
+- AUTO PALETTE is the sixth card. Moving its top picker changes only the pending color, leaving the swatch list and generated preview intact. The adjacent **Add color** button appends that color once. Existing swatches use the same picker and are edited in place or removed individually. The list has no swatch limit.
+  The first swatch is the accent and is kept exactly as chosen; the second and third supply secondary and tertiary accents. Further swatches do not influence generation. Generate derives the
   remaining surface, border, text, focus and interaction tones and shows them in a passive
   miniature Library whose `--yr-*` variables are scoped to that subtree, so nothing changes in the
   live screen. Save theme sends all 132 colors as one validated batch; FONT SIZE is never part of
@@ -790,6 +789,7 @@ C:\Apps\yuzread\
 │   │   │   ├── LibraryAppearanceSheet.tsx Bind Library-only visual properties to actual elements and previews.
 │   │   │   ├── LibraryAppearancePreview.tsx Passive sample of the selected part and interaction state.
 │   │   │   ├── LibraryAppearanceValues.ts  One saved-override-or-default rule and variable mapping for appearance values.
+│   │   │   ├── LibraryColorPicker.tsx     Shared COLORS and AUTO PALETTE swatch input, opacity preservation and native drag-grip request.
 │   │   │   ├── LibraryPalettePreview.tsx  Miniature Library drawn from scoped generated theme variables.
 │   │   │   ├── LibraryAppearanceEditor.css Appearance editor and palette layout, narrow-window presentation.
 │   │   │   ├── LibraryNumberRow.tsx       Shared numeric row for thumbnail counts and font sizes.

@@ -947,3 +947,13 @@ Workspaces contain only their labels; catalog behavior remains unimplemented.
 **Why:** The title ID identifies the correct folder even if a different Library root has been chosen in Settings but not yet scanned.
 
 **Result:** `npm run check:code`, five focused connection/catalog checks and four package checks passed. All eleven persistent portable files retained their names and SHA-256 hashes; 130 application/config files matched the build in both outputs. ZIP SHA-256: `f841339b7a5567c64a1dd5d8d0808adcd46708f390155fca897cca85426333a7`. Tests checked the directory handed to the opener; a live Explorer window was not tested.
+
+## 2026-12-01 06:51 +07:00 - Share the color picker and add only the chosen swatch
+
+**Summary:** COLORS and AUTO PALETTE now use the same draggable color picker. Choose a color, then press **Add color** once. Opening an existing swatch edits just that swatch.
+
+**Done:** Moved the COLORS input and drag-grip request into `LibraryColorPicker.tsx`. The palette keeps its pending color separate from its list and generated preview. Rebuilt the daily portable and ZIP from `0513364`.
+
+**Why:** The previous Add control appended a swatch on every picker change, including intermediate shades sent while dragging.
+
+**Result:** An in-memory component replay reproduced the original defect, then verified that five picker changes added zero swatches and one Add click appended the final color. It also checked in-place edits, opacity and COLORS cancellation. Code checks, six palette/appearance tests and four package checks passed. All 84 built screen files matched both packaged outputs, and all eleven persistent files retained their hashes. No desktop UI automation was run.
