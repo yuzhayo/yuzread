@@ -50,7 +50,6 @@ export const partKeys = [
   'momentumReset',
   'momentumSlider',
   'momentumValue',
-  'cacheRow',
   'cacheName',
   'cacheInfo',
   'cacheClear',
@@ -333,7 +332,6 @@ export default function WindowsAreaBtnSettingScreen({
     value: config.parts.momentumValue,
   };
   const cacheParts = {
-    row: config.parts.cacheRow,
     name: config.parts.cacheName,
     info: config.parts.cacheInfo,
     clear: config.parts.cacheClear,

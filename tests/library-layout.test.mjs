@@ -464,10 +464,6 @@ test('real Library declarations discover three unique pairs with valid layout an
     assert.equal(settings.label, 'Workspace 3');
     assert.deepEqual(Object.keys(settings.parts).sort(), [
       'body',
-      'cacheClear',
-      'cacheInfo',
-      'cacheName',
-      'cacheRow',
       'card',
       'gridButton',
       'gridCover',

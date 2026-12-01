@@ -1,6 +1,5 @@
 import { useId, useSyncExternalStore } from 'react';
-import type { CSSProperties } from 'react';
-import LibraryNumberRow from '../../shared/components/LibraryNumberRow.tsx';
+import LibraryNumberRow, { libraryLabelStyle } from '../../shared/components/LibraryNumberRow.tsx';
 import { hasParts, isNamedRecord } from '@logic/ConfigValidation.ts';
 import type {
   LibrarySettingsSectionDefinition,
@@ -56,16 +55,7 @@ export default function LibraryBodyWorkspace3GridThumbnail({
   const autoLabelId = useId();
   const { labels, labelOutline } = config;
   const { heightPx: buttonSizePx, gapPx } = row;
-  const labelStyle: CSSProperties = {
-    display: 'grid',
-    placeItems: 'center',
-    textAlign: 'center',
-    minWidth: 0,
-    whiteSpace: 'normal',
-    overflowWrap: 'anywhere',
-    border: labelOutline && `${labelOutline.widthPx}px solid ${labelOutline.color}`,
-    borderRadius: parts.gridButton.visual.geometry.radius,
-  };
+  const labelStyle = libraryLabelStyle(labelOutline, parts.gridButton.visual.geometry.radius);
   return (
     <div
       data-grid-settings

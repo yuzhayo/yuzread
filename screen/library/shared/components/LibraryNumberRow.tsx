@@ -4,6 +4,20 @@ import { configuredSx } from '@logic/Appearance.ts';
 import type { CSSProperties } from 'react';
 import type { ResolvedPart } from '@logic/ConfigValidation.ts';
 
+// UI — the Settings workspace label cell: bordered, centered and wrapping like its neighbours.
+export const libraryLabelStyle = (
+  outline: { color: string; widthPx: number } | undefined,
+  radius: number,
+): CSSProperties => ({
+  display: 'grid',
+  placeItems: 'center',
+  textAlign: 'center',
+  minWidth: 0,
+  whiteSpace: 'normal',
+  overflowWrap: 'anywhere',
+  border: outline && `${outline.widthPx}px solid ${outline.color}`,
+  borderRadius: radius,
+});
 interface Props {
   label: string;
   value: number | string;

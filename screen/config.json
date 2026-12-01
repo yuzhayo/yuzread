@@ -441,9 +441,9 @@
               "componentId": "reader.cache",
               "label": "CACHE",
               "expanded": false,
-              "gapPx": 4,
-              "rowHeightPx": 30,
-              "infoPx": 24,
+              "order": ["name", "info", "clear"],
+              "gap": 3,
+              "rowHeight": 38,
               "rows": [
                 {
                   "id": "pages",
@@ -579,22 +579,17 @@
                 "height": 100
               }
             },
-            "cacheRow": {
-              "preset": "base",
-              "content": { "verticalAlign": "center" },
-              "size": {
-                "width": 100,
-                "height": 100
-              }
-            },
             "cacheName": {
-              "preset": "base",
-              "geometry": {
-                "paddingX": 2
-              },
+              "preset": "speedValue",
               "size": {
-                "width": 70,
+                "width": 64,
                 "height": 100
+              },
+              "geometry": {
+                "paddingX": 3
+              },
+              "content": {
+                "horizontalAlign": "flex-start"
               }
             },
             "cacheInfo": {
@@ -1265,14 +1260,26 @@
         "area": "body",
         "port": "saveHistoryPosition"
       },
-      "to": { "area": "native", "port": "saveHistoryPosition" }
+      "to": {
+        "area": "native",
+        "port": "saveHistoryPosition"
+      }
     },
     {
-      "from": { "area": "native", "port": "flushHistoryPosition" },
-      "to": { "area": "body", "port": "flushHistoryPosition" }
+      "from": {
+        "area": "native",
+        "port": "flushHistoryPosition"
+      },
+      "to": {
+        "area": "body",
+        "port": "flushHistoryPosition"
+      }
     },
     {
-      "from": { "area": "body", "port": "externalOpen" },
+      "from": {
+        "area": "body",
+        "port": "externalOpen"
+      },
       "to": {
         "area": "native",
         "port": "externalOpen"

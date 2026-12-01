@@ -17,7 +17,7 @@ export interface WindowsAreaSettingSection {
 export interface WindowsAreaSettingSectionContext {
   owner: ResolvedConfig;
   cardParts: SettingScreenSectionCardParts;
-  cacheParts: Record<'row' | 'name' | 'info' | 'clear', ResolvedPart>;
+  cacheParts: Record<'name' | 'info' | 'clear', ResolvedPart>;
   controlParts: Record<'reset' | 'slider' | 'value', ResolvedPart>;
   smoothDurationMs: number | null;
   requestSmoothDuration(change: ReaderNumberSettingChange): Promise<Result>;
