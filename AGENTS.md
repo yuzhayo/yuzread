@@ -6,13 +6,13 @@ must not have to retell the project history to each agent.
 
 ## Workspace checkpoint
 
-- **Last documentation update:** 2026-12-01 22:25 +07:00
-- **Documented implementation HEAD:** `ace464b212128354e8b21ef3d1cbd0c8c90d1355`
-- **Commit time:** `2026-12-01T22:25:12+07:00`
-- **Commit subject:** `feat: add actionable CACHE settings with real native cleanup`
+- **Last documentation update:** 2026-12-01 23:45 +07:00
+- **Documented implementation HEAD:** `c0ca8bcde35e8c9c04f11c4f12841aa2eef1c34f`
+- **Commit time:** `2026-12-01T23:36:22+07:00`
+- **Commit subject:** `fix: render cache rows with each app's existing settings components`
 - **Branch/upstream:** `main` → `origin/main`
-- **Previous baseline:** `b23970a` (palette variation behavior and portable rebuild documented)
-- **Relationship:** Reader's gear popup and Library's `SETTING` workspace both list the caches each app may safely delete, with an info toggle and a real Delete action. The dev build, `npm test` (118/118) and the daily portable include it. All eleven persistent portable files retained their hashes and the clean ZIP stays free of user data. ZIP SHA-256: `d7baff8c0c82045fe4a2bc7a475d46046feef9d91f3a7b19bfd3b3e9f7a483c4`.
+- **Previous baseline:** `ace464b` (first CACHE card layout, replaced by this commit)
+- **Relationship:** Reader's gear popup and Library's `SETTING` workspace both list the caches each app may safely delete, with an info toggle and a real Delete action. Each app now draws its rows with the components already beside it, so Library matches GRID THUMBNAIL and Reader matches Smooth Scroll. The dev build, `npm test` (118/118) and the daily portable include it. All eleven persistent portable files retained their hashes and the clean ZIP stays free of user data. ZIP SHA-256: `6a7bcfd519f3858c54c51f9c0313a51f6ec07979efab2faca26611cc4834a5bd`.
 
 Required preflight:
 
@@ -233,8 +233,11 @@ Do not change these unless the operator requests that exact behavior:
 ### Current CACHE settings (Reader and Library)
 
 - Reader's gear popup and Library's `SETTING` workspace each end with a collapsed `CACHE`
-  card. Both use the shared `screen/shared/components/CacheList.tsx` body, so a row is
-  always: cache name, an `i` toggle that reveals what the cache is, and a `Delete` button.
+  card. Each application renders its own rows with the primitives already beside it:
+  Reader uses one `ConfiguredRow` per cache with the Smooth Scroll `speedControl`/`speedValue`
+  presets, Library uses its 4-column Settings row whose bordered label cell spans two
+  columns, then the `gridButton` info cell and `gridButton` Delete cell. A row is always:
+  cache name, an `i` toggle that reveals what the cache is, and a `Delete` button.
 - Each app lists only its own caches. Reader: Decoded pages, Chromium cache, Temp scratch.
   Library: Cover thumbnails, Chromium cache, Temp scratch. Native rejects a kind that does
   not start with the running app's role, so one app can never delete the other's cache.
@@ -249,10 +252,12 @@ Do not change these unless the operator requests that exact behavior:
   temp at each launch and keeps Library's `library-covers` thumbnails, while Reader's page
   cache is cleared at each launch. The CACHE card therefore still works, and its rows
   describe what each folder holds.
-- Verification: dev suite `.runtime/cache-card-1796138276972/` and portable
-  `.runtime/cache-portable-1796138477813/` proved both cards, the info toggle, the
-  `Cache deleted` status, role-scoped deletion, preserved settings/catalog and the
-  deferred Chromium marker.
+- Verification: dev suite `.runtime/cache-cards-1796142641017/` and portable
+  `.runtime/cache-portable-1796142844410/` proved both cards, the shared row geometry,
+  the info toggle, the `Cache deleted` status, role-scoped deletion and preserved
+  settings/catalog. The earlier `.runtime/cache-card-1796138276972/` and
+  `.runtime/cache-portable-1796138477813/` runs proved the deferred Chromium marker and
+  the preserved folders of the first layout.
 
 ### Temporary planning documents
 
@@ -743,7 +748,6 @@ C:\Apps\yuzread\
 │   │   ├── components\
 │   │   │   ├── ActionButton.tsx           Reusable configured icon button.
 │   │   │   ├── AreaLayout.tsx             Area/slot placement and failure isolation.
-│   │   │   ├── CacheList.tsx              Actionable cache rows, info toggle, busy and status reporting.
 │   │   │   ├── ConfiguredRow.tsx          Config-driven row order and sizing.
 │   │   │   ├── ConfiguredValueSlider.tsx  Shared accessible controlled slider.
 │   │   │   ├── LayoutInspector.tsx        Development-only layout inspection UI.
@@ -764,7 +768,7 @@ C:\Apps\yuzread\
 │   │       ├── Appearance.ts              Converts validated appearance into styles.
 │   │       ├── AreaDiscovery.ts           Discovers area roots and parent-local children.
 │   │       ├── AreaLayoutState.ts         Named layout modes and horizontal flow bindings.
-│   │       ├── CacheKinds.ts              Validated cache-kind vocabulary shared by both apps.
+│   │       ├── CacheKinds.ts              Validated cache kinds, rows and action labels shared by both apps.
 │   │       ├── ConfigValidation.ts        Validates hierarchy, layout, flow and connections.
 │   │       ├── Diagnostics.ts             Structured issue collection and deduplication.
 │   │       ├── LibraryCollectionPorts.ts  Validated collection snapshot and command ports.
@@ -824,7 +828,7 @@ C:\Apps\yuzread\
 │   │   │   ├── LibraryColorPicker.tsx     Shared COLORS and AUTO PALETTE swatch input, opacity preservation and native drag-grip request.
 │   │   │   ├── LibraryPalettePreview.tsx  Miniature Library drawn from scoped generated theme variables.
 │   │   │   ├── LibraryAppearanceEditor.css Appearance editor and palette layout, narrow-window presentation.
-│   │   │   ├── LibraryNumberRow.tsx       Shared numeric row for thumbnail counts and font sizes.
+│   │   │   ├── LibraryNumberRow.tsx       Shared numeric row and Settings label-cell style for thumbnail counts and font sizes.
 │   │   │   ├── LibraryGroupPicker.tsx     In-window group filter or multi-membership picker.
 │   │   │   ├── ThumbnailGrid.tsx          Render the continuous browse plane at real or preview scale.
 │   │   │   ├── LibraryCoverImages.ts      Load visible catalog covers for Library browse and History.
