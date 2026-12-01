@@ -6,9 +6,9 @@ must not have to retell the project history to each agent.
 
 ## Workspace checkpoint
 
-- **Last documentation update:** 2026-12-01 22:22 +07:00
-- **Documented implementation HEAD:** `PENDING_CACHE_COMMIT`
-- **Commit time:** `PENDING_CACHE_COMMIT_TIME`
+- **Last documentation update:** 2026-12-01 22:25 +07:00
+- **Documented implementation HEAD:** `ace464b212128354e8b21ef3d1cbd0c8c90d1355`
+- **Commit time:** `2026-12-01T22:25:12+07:00`
 - **Commit subject:** `feat: add actionable CACHE settings with real native cleanup`
 - **Branch/upstream:** `main` → `origin/main`
 - **Previous baseline:** `b23970a` (palette variation behavior and portable rebuild documented)
