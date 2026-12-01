@@ -1,4 +1,5 @@
 import { contract, createRequest, createState } from '@logic/ParentConnections.ts';
+import { isCacheKind } from '@logic/CacheKinds.ts';
 import { isObject, oneOf } from '@logic/VisualConfig.ts';
 import type { ActionSource } from '@logic/Diagnostics.ts';
 import type {
@@ -92,6 +93,15 @@ export const createWindowsAreaPorts = () => ({
         v === null || (typeof v === 'number' && Number.isInteger(v) && v >= 100 && v <= 2000),
     ),
     null,
+  ),
+  clearCache: createRequest(
+    contract('native.cache.clear.input', isCacheKind),
+    contract(
+      'ui.result',
+      (v: unknown): v is Result =>
+        isObject(v) && (v.ok === true || (v.ok === false && typeof v.error === 'string')),
+    ),
+    { ok: false, error: 'Cache cleanup is unavailable' },
   ),
   setScrollAnywhere: createRequest(
     contract(

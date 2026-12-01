@@ -28,6 +28,7 @@ import {
   createOpenTitleFolderPort,
 } from '../screen/shared/logic/LibraryCollectionPorts.ts';
 import { createAppearancePorts } from '../screen/shared/logic/LibraryAppearancePorts.ts';
+import { createLibraryBodyPorts } from '../screen/library/body/LibraryBodyContract.ts';
 import { createHistoryPorts } from '../screen/shared/logic/HistoryPorts.ts';
 import { titleResumeAction } from '../screen/library/body/workspace1/LibraryBodyWorkspace1View.tsx';
 import {
@@ -302,6 +303,7 @@ async function inspectApplication(config, modules) {
     saveLibraryLayout: createSaveLibraryLayoutPort(),
     ...createLibraryCollectionPorts(),
     ...createAppearancePorts(),
+    clearCache: createLibraryBodyPorts().clearCache,
   });
   const plan = validateScreenConfig(
     { ...config, presets: { ...presets, ...config.presets } },
@@ -351,7 +353,10 @@ test('Open folder routes only a scanned title reference from Workspace 1 to nati
   parents.set('native', fixture.native);
   const disconnect = connectParents(fixture.plan.connections, parents);
   const received = [];
-  fixture.openTitleFolder.register((request) => { received.push(request); return { ok: true }; });
+  fixture.openTitleFolder.register((request) => {
+    received.push(request);
+    return { ok: true };
+  });
   try {
     const body = parents.get('libraryBody').render().props;
     const workspace = body.config.nodes.find((node) => node.config.workspaceId === 'workspace1');
@@ -446,7 +451,12 @@ test('real Library declarations discover three unique pairs with valid layout an
       2 / 3,
       'the thumbnail declaration must keep the fixed 2:3 shape',
     );
-    assert.deepEqual(Object.keys(workspaces[1].parts).sort(), ['action', 'body', 'button', 'thumbnail']);
+    assert.deepEqual(Object.keys(workspaces[1].parts).sort(), [
+      'action',
+      'body',
+      'button',
+      'thumbnail',
+    ]);
     const settingEntry = sidebar.children[0].entries[2];
     assert.equal(settingEntry.workspaceId, 'workspace3');
     assert.equal(sidebar.children[0].startupWorkspaceId, settingEntry.workspaceId);
@@ -454,6 +464,10 @@ test('real Library declarations discover three unique pairs with valid layout an
     assert.equal(settings.label, 'Workspace 3');
     assert.deepEqual(Object.keys(settings.parts).sort(), [
       'body',
+      'cacheClear',
+      'cacheInfo',
+      'cacheName',
+      'cacheRow',
       'card',
       'gridButton',
       'gridCover',
@@ -465,7 +479,7 @@ test('real Library declarations discover three unique pairs with valid layout an
     assert.equal(settings.controlRow.gapPx, layout.layoutGapPx);
     assert.deepEqual(
       settings.sections.map((s) => s.label),
-      ['GRID THUMBNAIL', 'PATH', 'GROUP', 'FONT SIZE', 'COLORS', 'AUTO PALETTE'],
+      ['GRID THUMBNAIL', 'PATH', 'GROUP', 'FONT SIZE', 'COLORS', 'AUTO PALETTE', 'CACHE'],
     );
     assert.ok(settings.sections.every((s) => s.expanded === false));
   } finally {

@@ -31,7 +31,6 @@ function fixture() {
 }
 function cleanup(directory) {
   fs.rmSync(directory, { recursive: true, force: true });
-  if (fs.existsSync(tempRoot) && fs.readdirSync(tempRoot).length === 0) fs.rmdirSync(tempRoot);
 }
 
 test('portable marker and role paths keep persistent/data and disposable/cache owners separate', () => {
@@ -57,45 +56,58 @@ test('portable marker and role paths keep persistent/data and disposable/cache o
   }
 });
 
-test('portable startup preserves data, clears role cache and bounds local logs/crashes', () => {
+test('portable startup preserves data and Library covers while clearing disposable caches', () => {
   const directory = fixture();
   try {
     const runtime = detectPortableRuntime(path.join(directory, 'yuzread-reader.exe'), '0.1.0');
-    const paths = portablePaths(runtime, 'reader');
-    fs.mkdirSync(paths.userData, { recursive: true });
-    fs.writeFileSync(path.join(paths.userData, 'keep.json'), '{"keep":true}');
-    fs.mkdirSync(path.dirname(paths.sessionData), { recursive: true });
-    fs.writeFileSync(path.join(path.dirname(paths.sessionData), 'stale.cache'), 'stale');
-    for (const [owner, count] of [
-      [paths.logs, 12],
-      [paths.crashDumps, 8],
-    ]) {
-      fs.mkdirSync(owner, { recursive: true });
-      for (let index = 0; index < count; index++) {
-        const file = path.join(owner, `${index}.bin`);
-        fs.writeFileSync(file, Buffer.alloc(1024));
-        fs.utimesSync(
-          file,
-          new Date(Date.now() - index * 1000),
-          new Date(Date.now() - index * 1000),
-        );
+    for (const role of ['reader', 'library']) {
+      const paths = portablePaths(runtime, role);
+      fs.mkdirSync(paths.userData, { recursive: true });
+      fs.writeFileSync(path.join(paths.userData, 'keep.json'), '{"keep":true}');
+      for (const owner of [paths.sessionData, paths.temp, paths.readerCache]) {
+        fs.mkdirSync(owner, { recursive: true });
+        fs.writeFileSync(path.join(owner, 'stale.cache'), 'stale');
       }
+      const covers = path.join(paths.readerCache, 'library-covers');
+      fs.mkdirSync(covers, { recursive: true });
+      fs.writeFileSync(path.join(covers, 'cover.jpg'), 'cover');
+      for (const [owner, count] of [
+        [paths.logs, 12],
+        [paths.crashDumps, 8],
+      ]) {
+        fs.mkdirSync(owner, { recursive: true });
+        for (let index = 0; index < count; index++) {
+          const file = path.join(owner, `${index}.bin`);
+          fs.writeFileSync(file, Buffer.alloc(1024));
+          fs.utimesSync(
+            file,
+            new Date(Date.now() - index * 1000),
+            new Date(Date.now() - index * 1000),
+          );
+        }
+      }
+      preparePortablePrimaryRuntime(paths);
+      assert.equal(
+        fs.readFileSync(path.join(paths.userData, 'keep.json'), 'utf8'),
+        '{"keep":true}',
+      );
+      for (const owner of [paths.sessionData, paths.temp])
+        assert.equal(fs.existsSync(path.join(owner, 'stale.cache')), false);
+      assert.equal(fs.existsSync(path.join(paths.readerCache, 'stale.cache')), false);
+      assert.equal(fs.existsSync(path.join(covers, 'cover.jpg')), role === 'library');
+      for (const directoryPath of [paths.sessionData, paths.readerCache, paths.temp])
+        assert.equal(fs.statSync(directoryPath).isDirectory(), true);
+      assert.ok(
+        fs
+          .globSync('**/*', { cwd: paths.logs })
+          .filter((file) => fs.statSync(path.join(paths.logs, file)).isFile()).length <= 8,
+      );
+      assert.ok(
+        fs
+          .globSync('**/*', { cwd: paths.crashDumps })
+          .filter((file) => fs.statSync(path.join(paths.crashDumps, file)).isFile()).length <= 5,
+      );
     }
-    preparePortablePrimaryRuntime(paths);
-    assert.equal(fs.readFileSync(path.join(paths.userData, 'keep.json'), 'utf8'), '{"keep":true}');
-    assert.equal(fs.existsSync(path.join(path.dirname(paths.sessionData), 'stale.cache')), false);
-    for (const directoryPath of [paths.sessionData, paths.readerCache, paths.temp])
-      assert.equal(fs.statSync(directoryPath).isDirectory(), true);
-    assert.ok(
-      fs
-        .globSync('**/*', { cwd: paths.logs })
-        .filter((file) => fs.statSync(path.join(paths.logs, file)).isFile()).length <= 8,
-    );
-    assert.ok(
-      fs
-        .globSync('**/*', { cwd: paths.crashDumps })
-        .filter((file) => fs.statSync(path.join(paths.crashDumps, file)).isFile()).length <= 5,
-    );
   } finally {
     cleanup(directory);
   }

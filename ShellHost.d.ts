@@ -21,6 +21,9 @@ export interface ReaderMetricEvent {
   values: Record<string, ReaderMetricValue>;
 }
 export type Result = { ok: true } | Failure;
+export type ReaderCacheKind = 'reader-pages' | 'reader-chromium' | 'reader-temp';
+export type LibraryCacheKind = 'library-covers' | 'library-chromium' | 'library-temp';
+export type CacheKind = ReaderCacheKind | LibraryCacheKind;
 export interface ReadingPosition {
   sourceRevision: string;
   pageId: string;
@@ -309,6 +312,7 @@ export interface InvokeChannels {
   'shell:window-action': { args: [operation: WindowOperation]; result: WindowActionResult };
   'shell:diagnostics': { args: [records: DiagnosticRecord[]]; result: Result };
   'shell:startup-error': { args: [message: string]; result: Result };
+  'cache:clear': { args: [kind: CacheKind]; result: Result };
   'library:layout': { args: [layout: LibraryLayoutSnapshot]; result: Result };
   'library:title': { args: [request: LibraryTitleRequest]; result: LibraryTitleResult };
   'library:open-chapter': { args: [request: LibraryChapterOpen]; result: Result };
@@ -354,6 +358,7 @@ export interface ShellHost {
   windowAction(operation: WindowOperation): Promise<WindowActionResult>;
   diagnostics(records: DiagnosticRecord[]): Promise<Result>;
   startupError(message: string): Promise<Result>;
+  clearCache(kind: CacheKind): Promise<Result>;
   onWindowState(callback: (state: WindowState) => void): () => void;
   onSectionHover(callback: (sections: string[]) => void): () => void;
   library: {

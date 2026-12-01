@@ -13,7 +13,7 @@ import type { ChildProps, ConfigReport } from '@logic/AreaDiscovery.ts';
 import type { DiagnosticIssue } from '@logic/Diagnostics.ts';
 import { hasRequestPort, hasStatePort } from '@logic/ParentConnections.ts';
 import type { RequestPort, StatePort } from '@logic/ParentConnections.ts';
-import type { ReaderNumberSettingChange, Result } from '../../../ShellHost.js';
+import type { CacheKind, ReaderNumberSettingChange, Result } from '../../../ShellHost.js';
 import {
   discoverSettingSections,
   type WindowsAreaSettingSection,
@@ -50,6 +50,10 @@ export const partKeys = [
   'momentumReset',
   'momentumSlider',
   'momentumValue',
+  'cacheRow',
+  'cacheName',
+  'cacheInfo',
+  'cacheClear',
 ] as const;
 const headerParts = ['title', 'close'] as const;
 type HeaderPart = (typeof headerParts)[number];
@@ -77,6 +81,7 @@ export interface WindowsAreaSettingScreenInput {
   requestSmoothDuration(change: ReaderNumberSettingChange): Promise<Result>;
   momentumDurationMs: number | null;
   requestMomentumDuration(change: ReaderNumberSettingChange): Promise<Result>;
+  clearCache(kind: CacheKind): Promise<Result>;
   report(issue: DiagnosticIssue): void;
 }
 export function validateConfig(
@@ -146,6 +151,7 @@ export function validateConfig(
 
 // CHILD REGISTRATION — the popup receives only the matching duration requests/state.
 interface WindowsAreaSettingScreenPorts {
+  clearCache: RequestPort<CacheKind, Result>;
   setSmoothScrollDuration: RequestPort<ReaderNumberSettingChange, Result>;
   smoothScrollDuration: StatePort<number | null>;
   setMomentumDuration: RequestPort<ReaderNumberSettingChange, Result>;
@@ -165,7 +171,8 @@ const acceptsParentPorts = (value: unknown): value is WindowsAreaSettingScreenPo
     'ui.reader.momentum-duration.input',
     'ui.reader.momentum-duration.output',
   ) &&
-  hasStatePort(value, 'momentumDuration', 'ui.reader.momentum-duration.state');
+  hasStatePort(value, 'momentumDuration', 'ui.reader.momentum-duration.state') &&
+  hasRequestPort(value, 'clearCache', 'native.cache.clear.input', 'ui.result');
 export const child = defineChild(
   'WindowsArea',
   WindowsAreaBtnSettingScreen,
@@ -177,6 +184,7 @@ export const child = defineChild(
     requestSmoothDuration: ports.setSmoothScrollDuration.request,
     momentumDurationMs: ports.momentumDuration.getSnapshot(),
     requestMomentumDuration: ports.setMomentumDuration.request,
+    clearCache: ports.clearCache.request,
     report,
   }),
 );
@@ -324,14 +332,22 @@ export default function WindowsAreaBtnSettingScreen({
     slider: config.parts.momentumSlider,
     value: config.parts.momentumValue,
   };
+  const cacheParts = {
+    row: config.parts.cacheRow,
+    name: config.parts.cacheName,
+    info: config.parts.cacheInfo,
+    clear: config.parts.cacheClear,
+  };
   const sectionContext = {
     owner: config,
     cardParts,
+    cacheParts,
     controlParts,
     smoothDurationMs: input.smoothDurationMs,
     requestSmoothDuration: input.requestSmoothDuration,
     momentumDurationMs: input.momentumDurationMs,
     requestMomentumDuration: input.requestMomentumDuration,
+    clearCache: input.clearCache,
     report: input.report,
   };
 

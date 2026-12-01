@@ -12,6 +12,7 @@ import type {
   Result,
   HistoryCommand,
   HistoryResult,
+  CacheKind,
 } from '../../../ShellHost.js';
 import type { TitleScreenConfig } from '@ui/screen/TitleScreen.tsx';
 import type { WorkspaceScreenNavigation } from '@ui/WorkspaceFrame.tsx';
@@ -23,7 +24,9 @@ import {
 } from '@logic/LibraryCollectionPorts.ts';
 import { createAppearancePorts } from '@logic/LibraryAppearancePorts.ts';
 import { createHistoryPorts } from '@logic/HistoryPorts.ts';
-import { createRequest, createState } from '@logic/ParentConnections.ts';
+import { contract, createRequest, createState } from '@logic/ParentConnections.ts';
+import { isCacheKind } from '@logic/CacheKinds.ts';
+import { isObject } from '@logic/VisualConfig.ts';
 import {
   gridCommandContract,
   gridResultContract,
@@ -60,6 +63,15 @@ export const createLibraryBodyPorts = () => ({
     scrollTop: 0,
   }),
   gridCommand: createRequest(gridCommandContract, gridResultContract, false),
+  clearCache: createRequest(
+    contract('native.cache.clear.input', isCacheKind),
+    contract(
+      'ui.result',
+      (v: unknown): v is Result =>
+        isObject(v) && (v.ok === true || (v.ok === false && typeof v.error === 'string')),
+    ),
+    { ok: false, error: 'Cache cleanup is unavailable' },
+  ),
 });
 export type LibraryBodyPorts = ReturnType<typeof createLibraryBodyPorts>;
 export interface LibraryCollectionSettingsProps<Labels> {
@@ -81,6 +93,7 @@ export interface LibrarySettingsContext {
   appearance: LibraryAppearanceData | null;
   changeAppearance(command: LibraryAppearanceChange): Promise<Result>;
   frameColorPicker(): Promise<Result>;
+  clearCache(kind: CacheKind): Promise<Result>;
 }
 export type LibrarySettingsBody = (context: LibrarySettingsContext) => ReactNode;
 export interface LibrarySettingsSectionDefinition {

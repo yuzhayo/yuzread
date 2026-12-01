@@ -510,6 +510,43 @@
                   "swatchValue": "value"
                 }
               }
+            },
+            {
+              "id": "cache",
+              "componentId": "cache",
+              "label": "CACHE",
+              "expanded": false,
+              "options": {
+                "gapPx": 4,
+                "rowHeightPx": 30,
+                "infoPx": 24,
+                "rows": [
+                  {
+                    "id": "covers",
+                    "label": "Cover thumbnails",
+                    "description": "Small cover pictures from your scanned titles. Deleted now; Library regenerates them from cover images or chapter pages. Your catalog and colors stay saved.",
+                    "kind": "library-covers"
+                  },
+                  {
+                    "id": "chromium",
+                    "label": "Chromium cache",
+                    "description": "Browser graphics and code caches. Cleared on the next launch because Windows keeps these files in use while Library runs.",
+                    "kind": "library-chromium"
+                  },
+                  {
+                    "id": "temp",
+                    "label": "Temp scratch",
+                    "description": "Short-lived working files. Deleted now; no saved settings are affected.",
+                    "kind": "library-temp"
+                  }
+                ],
+                "labels": {
+                  "info": "About this cache",
+                  "clear": "Delete",
+                  "cleared": "Cache deleted",
+                  "error": "Could not delete cache"
+                }
+              }
             }
           ],
           "enabled": true,
@@ -530,7 +567,27 @@
             },
             "gridValue": { "preset": "libraryValue", "size": { "width": 100, "height": 100 } },
             "gridCover": { "preset": "thumbnail", "size": { "width": 2, "height": 3 } },
-            "gridSurface": { "preset": "workspaceBody", "size": { "width": 100, "height": 100 } }
+            "gridSurface": { "preset": "workspaceBody", "size": { "width": 100, "height": 100 } },
+            "cacheRow": {
+              "preset": "base",
+              "content": { "verticalAlign": "center" },
+              "size": { "width": 100, "height": 100 }
+            },
+            "cacheName": {
+              "preset": "base",
+              "colors": { "foreground": "#d7dfea" },
+              "geometry": { "paddingX": 2 },
+              "size": { "width": 70, "height": 100 }
+            },
+            "cacheInfo": {
+              "preset": "librarySettingButton",
+              "size": { "width": 12, "height": 100 },
+              "geometry": { "iconWidth": 60, "iconHeight": 60 }
+            },
+            "cacheClear": {
+              "preset": "librarySettingButton",
+              "size": { "width": 18, "height": 100 }
+            }
           }
         },
         {
@@ -554,6 +611,10 @@
     }
   ],
   "connections": [
+    {
+      "from": { "area": "libraryBody", "port": "clearCache" },
+      "to": { "area": "native", "port": "clearCache" }
+    },
     {
       "from": { "area": "native", "port": "history" },
       "to": { "area": "libraryBody", "port": "history" }

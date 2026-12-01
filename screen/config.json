@@ -435,6 +435,41 @@
                 "value": "Momentum duration value",
                 "unit": "ms"
               }
+            },
+            {
+              "id": "cache",
+              "componentId": "reader.cache",
+              "label": "CACHE",
+              "expanded": false,
+              "gapPx": 4,
+              "rowHeightPx": 30,
+              "infoPx": 24,
+              "rows": [
+                {
+                  "id": "pages",
+                  "label": "Decoded pages",
+                  "description": "Full-size pages decoded from the current CBZ. Deleted now; Reader decodes them again on the next open.",
+                  "kind": "reader-pages"
+                },
+                {
+                  "id": "chromium",
+                  "label": "Chromium cache",
+                  "description": "Browser graphics and code caches. Cleared on the next launch because Windows keeps these files in use while Reader runs.",
+                  "kind": "reader-chromium"
+                },
+                {
+                  "id": "temp",
+                  "label": "Temp scratch",
+                  "description": "Short-lived working files. Deleted now; no saved settings are affected.",
+                  "kind": "reader-temp"
+                }
+              ],
+              "labels": {
+                "info": "About this cache",
+                "clear": "Delete",
+                "cleared": "Cache deleted",
+                "error": "Could not delete cache"
+              }
             }
           ],
           "parts": {
@@ -539,6 +574,42 @@
             },
             "momentumValue": {
               "preset": "speedValue",
+              "size": {
+                "width": 18,
+                "height": 100
+              }
+            },
+            "cacheRow": {
+              "preset": "base",
+              "content": { "verticalAlign": "center" },
+              "size": {
+                "width": 100,
+                "height": 100
+              }
+            },
+            "cacheName": {
+              "preset": "base",
+              "geometry": {
+                "paddingX": 2
+              },
+              "size": {
+                "width": 70,
+                "height": 100
+              }
+            },
+            "cacheInfo": {
+              "preset": "speedControl",
+              "size": {
+                "width": 12,
+                "height": 100
+              },
+              "geometry": {
+                "iconWidth": 60,
+                "iconHeight": 60
+              }
+            },
+            "cacheClear": {
+              "preset": "speedControl",
               "size": {
                 "width": 18,
                 "height": 100
@@ -969,6 +1040,16 @@
     }
   ],
   "connections": [
+    {
+      "from": {
+        "area": "windowsBar",
+        "port": "clearCache"
+      },
+      "to": {
+        "area": "native",
+        "port": "clearCache"
+      }
+    },
     {
       "from": {
         "area": "body",

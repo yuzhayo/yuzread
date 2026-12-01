@@ -32,6 +32,8 @@ import {
   portablePaths,
   preparePortablePrimaryRuntime,
 } from './PortableRuntime.cjs';
+import { applyPendingCacheCleanup, createCacheCleanup } from './CacheCleanup.cjs';
+import type { CacheCleanupPaths } from './CacheCleanup.cjs';
 import type { DiagnosticRecord, InvokeChannels, NativeHandlers, Result } from '../ShellHost.js';
 
 // CONFIG AND CONTRACT — incoming IPC is unknown; handlers satisfy the wire map.
@@ -74,6 +76,7 @@ const channels = [
   'reader:history-flushed',
   'library:appearance',
   'library:frame-color-picker',
+  'cache:clear',
   'reader:open',
   'reader:external-open',
   'reader:open-file',
@@ -143,6 +146,25 @@ if (portableStorage) {
   process.env.TEMP = portableStorage.temp;
   process.env.TMP = portableStorage.temp;
 }
+const role: 'reader' | 'library' | 'downloader' =
+  application.id === 'reader' || application.id === 'library' ? application.id : 'downloader';
+const cachePaths: CacheCleanupPaths = {
+  role,
+  userData,
+  pages:
+    role === 'reader'
+      ? (portableStorage?.readerCache ?? path.join(userData, 'reader-cache'))
+      : undefined,
+  covers:
+    role === 'library'
+      ? portableStorage
+        ? path.join(portableStorage.readerCache, 'library-covers')
+        : path.join(userData, 'cover-cache')
+      : undefined,
+  session: portableStorage?.sessionData,
+  temp: portableStorage?.temp ?? path.join(userData, `${role}-temp`),
+};
+const cacheCleanup = createCacheCleanup(cachePaths);
 const ownsLock = (qa && !process.argv.includes('--qa-lock')) || app.requestSingleInstanceLock();
 function launchChapterInReader(file: string, token?: string) {
   const args = ['--app=reader', file];
@@ -154,6 +176,7 @@ function launchChapterInReader(file: string, token?: string) {
   return launchSuiteApplication(planSuiteLaunch(root, args, portable?.root));
 }
 if (ownsLock && portableStorage) preparePortablePrimaryRuntime(portableStorage);
+if (ownsLock) applyPendingCacheCleanup(cachePaths);
 let window: BrowserWindow | undefined;
 let log: ReturnType<typeof createDiagnosticLog> | undefined;
 let reader: ReturnType<typeof createCbzReader> | undefined;
@@ -333,6 +356,7 @@ else {
           inspectionRequested: development && process.argv.includes('--inspect-layout'),
         }),
         'shell:window-action': (operation: unknown) => native.activate(operation),
+        'cache:clear': (kind: unknown) => cacheCleanup.clear(kind),
         'library:frame-color-picker': async (...args: unknown[]): Promise<Result> => {
           if (application.id !== 'library' || args.length)
             return { ok: false, error: 'Expected an open Library color picker.' };

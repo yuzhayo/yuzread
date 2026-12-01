@@ -28,6 +28,7 @@ import * as ScrollAnywhere from '../screen/reader/windows-area/WindowsAreaBtnScr
 import * as SettingScreen from '../screen/reader/windows-area/WindowsAreaBtnSettingScreen.tsx';
 import * as SmoothSection from '../screen/reader/windows-area/setting-screen/WindowsAreaBtnSettingScreenSectionSmoothScroll.tsx';
 import * as MomentumSection from '../screen/reader/windows-area/setting-screen/WindowsAreaBtnSettingScreenSectionMomentumDuration.tsx';
+import * as CacheSection from '../screen/reader/windows-area/setting-screen/WindowsAreaBtnSettingScreenSectionCache.tsx';
 import { discoverSettingSections } from '../screen/reader/windows-area/setting-screen/WindowsAreaBtnSettingScreenSections.ts';
 import * as Close from '../screen/reader/windows-area/WindowsAreaBtnClose.tsx';
 import * as DefaultSize from '../screen/reader/windows-area/WindowsAreaBtnDefaultSize.tsx';
@@ -116,6 +117,9 @@ const native = {
     saveReaderPreference: body.endpoints.saveReaderPreference,
     issues: bottom.endpoints.issues,
     labels: bottom.endpoints.labels,
+    saveHistoryPosition: body.endpoints.saveHistoryPosition,
+    flushHistoryPosition: body.endpoints.flushHistoryPosition,
+    clearCache: windows.endpoints.clearCache,
   },
 };
 function inspect(config = structuredClone(source), entries = catalog) {
@@ -153,7 +157,7 @@ test('schema and real area roots preserve enabled area ownership', () => {
     plan.areas.map((a) => a.config.id),
     ['windowsBar', 'body', 'bottomBar'],
   );
-  assert.equal(plan.connections.length, 30);
+  assert.equal(plan.connections.length, 33);
   assert.equal(plan.areas[0].config.parentName, 'WindowsArea');
 });
 test('setting screen config validates icons, header parts and dimensions without moving existing controls', () => {
@@ -209,8 +213,11 @@ test('setting screen config validates icons, header parts and dimensions without
   assert.equal(group(source).bounds.x, 89.75);
 });
 test('setting screen sections self-declare shared-card bodies without duplicate identities', () => {
-  const sections = discoverSettingSections({ SmoothSection, MomentumSection });
-  assert.deepEqual([...sections.keys()], ['reader.smoothScroll', 'reader.momentumDuration']);
+  const sections = discoverSettingSections({ SmoothSection, MomentumSection, CacheSection });
+  assert.deepEqual(
+    [...sections.keys()],
+    ['reader.smoothScroll', 'reader.momentumDuration', 'reader.cache'],
+  );
   const config = nodes(source, 'windowsBar').find(
     (node) => node.config?.id === 'settingScreen',
   ).config;

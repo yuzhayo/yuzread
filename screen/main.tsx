@@ -6,6 +6,7 @@ import { contract, createRequest, createState, parentBinding } from '@logic/Pare
 import Screen from './Screen.tsx';
 import type { ScreenInput } from './Screen.tsx';
 import { errorText, isObject, oneOf } from '@logic/VisualConfig.ts';
+import { isCacheKind } from '@logic/CacheKinds.ts';
 import type {
   WindowState,
   WindowOperation,
@@ -472,6 +473,11 @@ async function start() {
       contract('ui.result', result),
       { ok: false, error: 'Library layout storage is unavailable' },
     ),
+    clearCache: createRequest(
+      contract('native.cache.clear.input', isCacheKind),
+      contract('ui.result', result),
+      { ok: false, error: 'Cache cleanup is unavailable' },
+    ),
   };
   const host = window.shellHost;
   const publishHistory = (reply: HistoryResult) => {
@@ -547,6 +553,7 @@ async function start() {
       if (response.ok) ports.libraryLayout.publish(layout);
       return response.ok ? { ok: true } : { ok: false, error: response.error };
     }),
+    ports.clearCache.register((kind) => host.clearCache(kind)),
     ports.setScrollAnywhere.register(host.reader.setScrollAnywhere),
     ports.scrollAnywhereReady.register(host.reader.setScrollAnywhereReady),
     host.onWindowState(forwardWindowState),

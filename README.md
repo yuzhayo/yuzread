@@ -967,3 +967,13 @@ Workspaces contain only their labels; catalog behavior remains unimplemented.
 **Why:** The previous handler gave the generator identical inputs on every click, so it always returned the same theme.
 
 **Result:** An in-memory check with one purple swatch produced six distinct backgrounds without writes; Save persisted the sixth preview and all 132 colors matched after reopening the isolated profile. A sweep of 3,872 variations passed the configured contrast checks. Code checks, seven palette/appearance tests and four package checks passed. All 84 screen files matched both packaged outputs and all eleven persistent portable files kept their hashes. No desktop UI automation was run.
+
+## 2026-12-01 22:22 +07:00 - Delete caches from Reader and Library
+
+**Summary:** Reader's gear popup and Library's `SETTING` workspace now end with a collapsed `CACHE` card. Each row shows one cache, an **i** button explaining it, and a **Delete** button that really removes it.
+
+**Done:** Added `electron/CacheCleanup.cts` as the one native owner of disposable cache removal, plus the `cache:clear` wire capability, the preload bridge and a role check that rejects the other app's caches. Reader lists Decoded pages, Chromium cache and Temp scratch; Library lists Cover thumbnails, Chromium cache and Temp scratch. Both cards share `screen/shared/components/CacheList.tsx` and `screen/shared/logic/CacheKinds.ts`. Portable pruning now keeps Library's cover thumbnails and clears only session data, temp and Reader page tiles. Rebuilt the dev screen, suite runtime, daily portable and ZIP.
+
+**Why:** Reading a manga once leaves a large amount of disposable data behind. Only cover thumbnails are worth keeping, so every other cache needed a plain, visible way to be deleted without touching settings, catalog, colors, History or the original `.cbz` files.
+
+**Result:** `npm run check:code` passed (142 production files, 23 type proofs, 25 boundary proofs) and `npm test` passed 118/118, including the new `tests/cache-cleanup.test.mjs`. Dev evidence in `.runtime/cache-card-1796138276972/` and portable evidence in `.runtime/cache-portable-1796138477813/` confirmed both cards, the info toggle, the `Cache deleted` status, removed pages/covers/temp and untouched preferences and catalog. The Chromium row wrote `cache-cleanup-pending.json` and the next launch removed the stale files. All eleven persistent portable files kept their SHA-256 hashes and the ZIP contains only the four README placeholders. ZIP SHA-256: `d7baff8c0c82045fe4a2bc7a475d46046feef9d91f3a7b19bfd3b3e9f7a483c4`.

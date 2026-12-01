@@ -24,7 +24,8 @@ import { hasCollectionPorts } from '@logic/LibraryCollectionPorts.ts';
 import type { LibraryCollectionPorts } from '@logic/LibraryCollectionPorts.ts';
 import { hasGridPorts } from '../shared/components/ThumbnailGridContract.ts';
 import type { GridPorts } from '../shared/components/ThumbnailGridContract.ts';
-import type { LibrarySettingsContext } from './LibraryBodyContract.ts';
+import type { LibraryBodyPorts, LibrarySettingsContext } from './LibraryBodyContract.ts';
+import { hasRequestPort } from '@logic/ParentConnections.ts';
 import {
   discoverLibrarySettingsSections,
   bindLibrarySettingsSections,
@@ -37,7 +38,11 @@ interface Workspace3Config extends WorkspaceFrameConfig {
   parts: WorkspaceFrameConfig['parts'] & SettingScreenSectionCardParts;
 }
 const chromeParts = ['card', 'header', 'body'] as const;
-type Ports = WorkspaceFramePorts & GridPorts & LibraryCollectionPorts & AppearancePorts;
+type Ports = WorkspaceFramePorts &
+  GridPorts &
+  LibraryCollectionPorts &
+  AppearancePorts &
+  Pick<LibraryBodyPorts, 'clearCache'>;
 type Input = WorkspaceFrameInput &
   Pick<
     Ports,
@@ -49,6 +54,7 @@ type Input = WorkspaceFrameInput &
     | 'changeCollection'
     | 'changeAppearance'
     | 'frameColorPicker'
+    | 'clearCache'
   >;
 function validateWorkspace(
   config: ResolvedConfig,
@@ -87,6 +93,7 @@ function LibraryBodyWorkspace3({
     appearance,
     changeAppearance: input.changeAppearance.request,
     frameColorPicker: () => input.frameColorPicker.request(null),
+    clearCache: input.clearCache.request,
   };
   return (
     <WorkspaceFrame config={config} input={input}>
@@ -145,7 +152,8 @@ export function createLibrarySettingsChild(modules: Record<string, unknown>): Ch
           acceptsWorkspaceFrame(v) &&
           hasGridPorts(v) &&
           hasCollectionPorts(v) &&
-          hasAppearancePorts(v),
+          hasAppearancePorts(v) &&
+          hasRequestPort(v, 'clearCache', 'native.cache.clear.input', 'ui.result'),
         (ports, issue) => ({
           ...workspaceFrameInput(ports, issue),
           collection: ports.collection,
@@ -153,6 +161,7 @@ export function createLibrarySettingsChild(modules: Record<string, unknown>): Ch
           appearance: ports.appearance,
           changeAppearance: ports.changeAppearance,
           frameColorPicker: ports.frameColorPicker,
+          clearCache: ports.clearCache,
           gridState: ports.gridState,
           gridPreview: ports.gridPreview,
           gridCommand: ports.gridCommand,

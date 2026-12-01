@@ -6,13 +6,13 @@ must not have to retell the project history to each agent.
 
 ## Workspace checkpoint
 
-- **Last documentation update:** 2026-12-01 06:58 +07:00
-- **Documented implementation HEAD:** `11100cb169d8b6167472ec32dd16465c94cac0a8`
-- **Commit time:** 2026-12-01T06:57:24+07:00
-- **Commit subject:** `fix: generate a new Library palette variation on each click`
+- **Last documentation update:** 2026-12-01 22:22 +07:00
+- **Documented implementation HEAD:** `PENDING_CACHE_COMMIT`
+- **Commit time:** `PENDING_CACHE_COMMIT_TIME`
+- **Commit subject:** `feat: add actionable CACHE settings with real native cleanup`
 - **Branch/upstream:** `main` → `origin/main`
-- **Previous baseline:** `c642b02` (shared color picker and explicit Add color documented)
-- **Relationship:** The dev build, daily portable and clean ZIP include repeatable Generate clicks for different theme previews. All eleven persistent portable files retained their hashes. ZIP SHA-256: `16994fc1b9359bbb751aca24a41b2315a3e4f4834dcd0bec1097b28f42773ca6`.
+- **Previous baseline:** `b23970a` (palette variation behavior and portable rebuild documented)
+- **Relationship:** Reader's gear popup and Library's `SETTING` workspace both list the caches each app may safely delete, with an info toggle and a real Delete action. The dev build, `npm test` (118/118) and the daily portable include it. All eleven persistent portable files retained their hashes and the clean ZIP stays free of user data. ZIP SHA-256: `d7baff8c0c82045fe4a2bc7a475d46046feef9d91f3a7b19bfd3b3e9f7a483c4`.
 
 Required preflight:
 
@@ -230,6 +230,30 @@ Do not change these unless the operator requests that exact behavior:
 - Diagnostics remain opt-in and disabled by default.
 - No permanent header, right scrollbar gutter, idle draw loop or React scroll-frame loop.
 
+### Current CACHE settings (Reader and Library)
+
+- Reader's gear popup and Library's `SETTING` workspace each end with a collapsed `CACHE`
+  card. Both use the shared `screen/shared/components/CacheList.tsx` body, so a row is
+  always: cache name, an `i` toggle that reveals what the cache is, and a `Delete` button.
+- Each app lists only its own caches. Reader: Decoded pages, Chromium cache, Temp scratch.
+  Library: Cover thumbnails, Chromium cache, Temp scratch. Native rejects a kind that does
+  not start with the running app's role, so one app can never delete the other's cache.
+- `Delete` removes the application-owned directory immediately where Windows allows it.
+  Chromium rows always queue `cache-cleanup-pending.json` in userData and are cleared by
+  `applyPendingCacheCleanup` before the next window opens, because Chromium keeps those
+  files locked. The temp directory belongs to the running process, so it is emptied rather
+  than removed; any file still open is queued the same way and reported as deleted.
+- Only disposable caches are eligible. `data\` (preferences, catalog, colors, History),
+  logs, crash dumps and `.cbz` sources are never removed by this action.
+- In portable production `preparePortablePrimaryRuntime` clears Chromium session data and
+  temp at each launch and keeps Library's `library-covers` thumbnails, while Reader's page
+  cache is cleared at each launch. The CACHE card therefore still works, and its rows
+  describe what each folder holds.
+- Verification: dev suite `.runtime/cache-card-1796138276972/` and portable
+  `.runtime/cache-portable-1796138477813/` proved both cards, the info toggle, the
+  `Cache deleted` status, role-scoped deletion, preserved settings/catalog and the
+  deferred Chromium marker.
+
 ### Temporary planning documents
 
 A `*-plan.md` file is optional temporary working material, not project truth.
@@ -269,6 +293,8 @@ Current unfinished work is recorded in the **Current unfinished work** section b
 - Library expand/collapse sidebar, three navigation entries and three distinct
   workspaces, with configuration-owned relative placement.
 - Library folder catalog, covers, chapter list, font sizing and staged color editing.
+- Actionable CACHE settings in Reader's gear popup and Library's Settings workspace, with
+  role-scoped native deletion and deferred Chromium cleanup.
 - Library AUTO PALETTE previews a different readable theme on each Generate click and saves the selected preview as one validated batch.
 - Distinct process names, icons, app IDs, userData and single-instance locks.
 - Thin Library-default suite launcher and direct role launchers.
@@ -608,6 +634,9 @@ the operator's dev Reader, not to the replay.
 - Downloader-to-Library completed-file layout still requires explicit design.
 - GitHub Release publication and automatic update behavior are not implemented.
 - No installer is planned unless the operator changes direction.
+- The CACHE cards delete only their own folders. A cache size or progress indicator is not
+  shown, and deleting a Chromium row during a session leaves the current session's own
+  Chromium files in place until the next launch by design.
 
 ## Complete workspace file map
 
@@ -644,6 +673,7 @@ C:\Apps\yuzread\
 │   ├── WindowConfig.cts                   Native window configuration validation.
 │   ├── SectionHover.cts                   Native hover/drag-region observation.
 │   ├── DiagnosticLog.cts                  Bounded native diagnostic file writing.
+│   ├── CacheCleanup.cts                   Role-scoped disposable cache removal and deferred Chromium/temp cleanup.
 │   ├── PortableRuntime.cts                Portable paths, cleanup and retention policy.
 │   ├── SuiteApplications.cts              Discovers and validates sibling app declarations.
 │   ├── SuiteLauncher.cts                  Resolves and launches a selected dev or portable sibling; also the dev suite entry.
@@ -713,6 +743,7 @@ C:\Apps\yuzread\
 │   │   ├── components\
 │   │   │   ├── ActionButton.tsx           Reusable configured icon button.
 │   │   │   ├── AreaLayout.tsx             Area/slot placement and failure isolation.
+│   │   │   ├── CacheList.tsx              Actionable cache rows, info toggle, busy and status reporting.
 │   │   │   ├── ConfiguredRow.tsx          Config-driven row order and sizing.
 │   │   │   ├── ConfiguredValueSlider.tsx  Shared accessible controlled slider.
 │   │   │   ├── LayoutInspector.tsx        Development-only layout inspection UI.
@@ -733,6 +764,7 @@ C:\Apps\yuzread\
 │   │       ├── Appearance.ts              Converts validated appearance into styles.
 │   │       ├── AreaDiscovery.ts           Discovers area roots and parent-local children.
 │   │       ├── AreaLayoutState.ts         Named layout modes and horizontal flow bindings.
+│   │       ├── CacheKinds.ts              Validated cache-kind vocabulary shared by both apps.
 │   │       ├── ConfigValidation.ts        Validates hierarchy, layout, flow and connections.
 │   │       ├── Diagnostics.ts             Structured issue collection and deduplication.
 │   │       ├── LibraryCollectionPorts.ts  Validated collection snapshot and command ports.
@@ -759,6 +791,7 @@ C:\Apps\yuzread\
 │   │   │   ├── WindowsAreaTitle.tsx       Retained disabled title child.
 │   │   │   └── setting-screen\
 │   │   │       ├── WindowsAreaBtnSettingScreenSections.ts Discovers local settings sections.
+│   │   │       ├── WindowsAreaBtnSettingScreenSectionCache.tsx Reader cache list, info toggle and Delete.
 │   │   │       ├── WindowsAreaBtnSettingScreenSectionSmoothScroll.tsx Smooth-scroll setting.
 │   │   │       └── WindowsAreaBtnSettingScreenSectionMomentumDuration.tsx Momentum duration setting.
 │   │   ├── body\
@@ -813,6 +846,7 @@ C:\Apps\yuzread\
 │   │   │   └── workspace3\
 │   │   │       ├── LibraryBodyWorkspace3Sections.ts Validate and bind parent-local registrations in declaration order.
 │   │   │       ├── LibraryBodyWorkspace3Appearance.tsx FONT SIZE and COLORS controls, current row, staged color Save and reset.
+│   │   │       ├── LibraryBodyWorkspace3Cache.tsx Library cache list, info toggle and Delete.
 │   │   │       ├── LibraryBodyWorkspace3GridThumbnail.tsx Grid controls and live preview.
 │   │   │       ├── LibraryBodyWorkspace3Palette.tsx AUTO PALETTE swatches, Generate and Save theme.
 │   │   │       ├── LibraryBodyWorkspace3PaletteGenerate.ts Derive each light/dark variation from the chosen swatches; check contrast across color roles.
@@ -859,6 +893,7 @@ C:\Apps\yuzread\
 │   ├── library-setting-card.mjs           Focused Setting selection, placement and card toggle assertions.
 │   ├── library-startup.mjs                Checks the native launch bounds and initial Library view.
 │   ├── library-palette.test.mjs           Palette coverage, visible variation, accent retention and contrast checks.
+│   ├── cache-cleanup.test.mjs             Role-scoped cache removal, deferred Chromium/temp cleanup and preset preservation.
 │   ├── library-thumbnail-grid.test.mjs    Cover geometry, limits, seeding and Auto Fill transitions.
 │   ├── library-thumbnail-grid-smoke.mjs   Preview parity, controls, resizing and per-cover title navigation.
 │   ├── library-title-children.mjs         Fixed child-edge spacing, header sort and scroll assertions.

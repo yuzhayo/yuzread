@@ -102,7 +102,7 @@ test('Library and Downloader load only their own screen layout with shared appea
       assert.ok(config.areas.every(({ folder }) => folder.startsWith(`${application.id}/`)));
       assert.deepEqual(
         config.areas.find(({ folder }) => folder.endsWith('/body')).children.length,
-        application.id === 'library' ? 3 : 0,
+        application.id === 'library' ? 4 : 0,
       );
       assert.equal(JSON.stringify(config.connections).includes('reader'), false);
     }

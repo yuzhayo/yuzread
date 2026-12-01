@@ -131,9 +131,25 @@ function prune(
 }
 export function preparePortablePrimaryRuntime(paths: PortablePaths): void {
   fs.mkdirSync(paths.userData, { recursive: true });
-  fs.rmSync(path.dirname(paths.sessionData), { recursive: true, force: true });
+  // Cover thumbnails are deliberately retained across launches; every other disposable
+  // cache entry is cleared. The role is read from the validated portable layout.
+  const role =
+    path.basename(paths.userData) === 'data'
+      ? path.basename(path.dirname(paths.userData))
+      : path.basename(paths.userData);
+  fs.rmSync(paths.sessionData, { recursive: true, force: true });
+  fs.rmSync(paths.temp, { recursive: true, force: true });
+  if (role === 'library') {
+    fs.mkdirSync(paths.readerCache, { recursive: true });
+    for (const entry of fs.readdirSync(paths.readerCache)) {
+      if (entry !== 'library-covers')
+        fs.rmSync(path.join(paths.readerCache, entry), { recursive: true, force: true });
+    }
+  } else {
+    fs.rmSync(paths.readerCache, { recursive: true, force: true });
+    fs.mkdirSync(paths.readerCache, { recursive: true });
+  }
   fs.mkdirSync(paths.sessionData, { recursive: true });
-  fs.mkdirSync(paths.readerCache, { recursive: true });
   fs.mkdirSync(paths.temp, { recursive: true });
   prune(paths.logs, 8, 8 * 1024 * 1024, 30 * 24 * 60 * 60 * 1000);
   prune(paths.crashDumps, 5, 64 * 1024 * 1024, 30 * 24 * 60 * 60 * 1000);

@@ -387,6 +387,7 @@ const shellHost = {
     preloadInvoke('shell:window-action', [operation], preloadWindowResult),
   diagnostics: (records) => preloadInvoke('shell:diagnostics', [records], preloadResult),
   startupError: (message) => preloadInvoke('shell:startup-error', [message], preloadResult),
+  clearCache: (kind) => preloadInvoke('cache:clear', [kind], preloadResult),
   onWindowState: (callback) => preloadSubscribe('shell:window-state', callback, preloadWindowState),
   onSectionHover: (callback) => preloadSubscribe('shell:section-hover', callback, preloadStrings),
   library: {

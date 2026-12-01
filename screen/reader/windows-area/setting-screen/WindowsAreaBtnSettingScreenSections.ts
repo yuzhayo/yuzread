@@ -3,7 +3,7 @@ import { isObject } from '@logic/VisualConfig.ts';
 import type { ConfigReport } from '@logic/AreaDiscovery.ts';
 import type { DiagnosticIssue } from '@logic/Diagnostics.ts';
 import type { ResolvedConfig, ResolvedPart } from '@logic/ConfigValidation.ts';
-import type { ReaderNumberSettingChange, Result } from '../../../../ShellHost.js';
+import type { CacheKind, ReaderNumberSettingChange, Result } from '../../../../ShellHost.js';
 import type { SettingScreenSectionCardParts } from '@ui/SettingScreenSectionCard.tsx';
 
 // CONFIG AND CONTRACT — Setting Screen discovers declarations only inside its local folder.
@@ -17,11 +17,13 @@ export interface WindowsAreaSettingSection {
 export interface WindowsAreaSettingSectionContext {
   owner: ResolvedConfig;
   cardParts: SettingScreenSectionCardParts;
+  cacheParts: Record<'row' | 'name' | 'info' | 'clear', ResolvedPart>;
   controlParts: Record<'reset' | 'slider' | 'value', ResolvedPart>;
   smoothDurationMs: number | null;
   requestSmoothDuration(change: ReaderNumberSettingChange): Promise<Result>;
   momentumDurationMs: number | null;
   requestMomentumDuration(change: ReaderNumberSettingChange): Promise<Result>;
+  clearCache(kind: CacheKind): Promise<Result>;
   report(issue: DiagnosticIssue): void;
 }
 export interface WindowsAreaSettingSectionDefinition {
