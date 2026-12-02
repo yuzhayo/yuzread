@@ -107,7 +107,7 @@ const preloadLibraryLayout = (
   value: unknown,
 ): value is import('../ShellHost.js').LibraryLayoutSnapshot =>
   preloadRecord(value) &&
-  Object.keys(value).length === 4 &&
+  Object.keys(value).length === (value.thumbnailGrid === undefined ? 4 : 5) &&
   value.version === 1 &&
   (value.workspaceId === null ||
     (typeof value.workspaceId === 'string' && /^[A-Za-z][\w.-]{0,63}$/.test(value.workspaceId))) &&
@@ -116,7 +116,19 @@ const preloadLibraryLayout = (
     (typeof value.sidebarWidth === 'number' &&
       Number.isFinite(value.sidebarWidth) &&
       value.sidebarWidth >= 96 &&
-      value.sidebarWidth <= 2000));
+      value.sidebarWidth <= 2000)) &&
+  (value.thumbnailGrid === undefined ||
+    (preloadRecord(value.thumbnailGrid) &&
+      Object.keys(value.thumbnailGrid).length === 3 &&
+      typeof value.thumbnailGrid.columns === 'number' &&
+      Number.isInteger(value.thumbnailGrid.columns) &&
+      value.thumbnailGrid.columns >= 1 &&
+      value.thumbnailGrid.columns <= 128 &&
+      typeof value.thumbnailGrid.autoFill === 'boolean' &&
+      typeof value.thumbnailGrid.referenceWidth === 'number' &&
+      Number.isFinite(value.thumbnailGrid.referenceWidth) &&
+      value.thumbnailGrid.referenceWidth >= 0 &&
+      value.thumbnailGrid.referenceWidth <= Number.MAX_SAFE_INTEGER));
 const preloadDownloaderLayout = (
   value: unknown,
 ): value is import('../ShellHost.js').DownloaderLayoutSnapshot =>

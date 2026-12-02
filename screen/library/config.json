@@ -461,7 +461,7 @@
           "rowHeightPercent": 4,
           "preset": "base",
           "markerWidth": 27.272727,
-          "startupWorkspaceId": "workspace3",
+          "startupWorkspaceId": "workspace1",
           "entries": [
             {
               "id": "item1",
@@ -1253,6 +1253,26 @@
     {
       "from": {
         "area": "librarySidebar",
+        "port": "saveLayout"
+      },
+      "to": {
+        "area": "native",
+        "port": "saveLibraryLayout"
+      }
+    },
+    {
+      "from": {
+        "area": "native",
+        "port": "libraryLayout"
+      },
+      "to": {
+        "area": "libraryBody",
+        "port": "libraryLayout"
+      }
+    },
+    {
+      "from": {
+        "area": "libraryBody",
         "port": "saveLayout"
       },
       "to": {

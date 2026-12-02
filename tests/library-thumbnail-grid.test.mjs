@@ -11,11 +11,12 @@ import { resolveLibraryScreenLayout } from '../electron-built/library/LibraryPre
 const load = async (p) => JSON.parse(await readFile(new URL(p, import.meta.url), 'utf8'));
 const config = resolveLibraryScreenLayout(await load('../screen/library/config.json'));
 const ws = config.areas.find((a) => a.id === 'libraryBody').children[0];
-const grid = () =>
+const grid = (preferences) =>
   createThumbnailGrid(
     ws.gridSizing,
     ws.parts.thumbnail.size,
     config.presets.thumbnail.geometry.borderWidth,
+    preferences,
   );
 test('sorting and filtering reach records beyond the preview bound', () => {
   const model = grid();
@@ -172,4 +173,34 @@ test('Auto Fill uses the captured width and restores the manual column count', (
   pending.command('toggleAuto');
   pending.resize(1200, 900);
   assert.equal(pending.getSnapshot().autoFill, true);
+});
+
+test('six manual columns and Auto Fill density survive a new grid lifetime', () => {
+  const first = grid();
+  first.resize(1000, 700);
+  first.command('addColumn');
+  first.command('addColumn');
+  assert.equal(first.getSnapshot().columns, 6);
+  const reopened = grid(first.preferences());
+  reopened.resize(1000, 700);
+  assert.equal(reopened.getSnapshot().columns, 6);
+  reopened.command('toggleAuto');
+  reopened.resize(1500, 700);
+  const resized = reopened.getSnapshot();
+  assert.notEqual(resized.columns, 6);
+  const automatic = grid(reopened.preferences());
+  automatic.resize(1500, 700);
+  assert.equal(automatic.getSnapshot().autoFill, true);
+  assert.equal(automatic.getSnapshot().columns, resized.columns);
+  automatic.command('toggleAuto');
+  assert.equal(automatic.getSnapshot().columns, 6, 'Auto Fill retains the saved manual choice');
+});
+
+test('a saved grid can arrive after initial measurement without writing a default', () => {
+  const model = grid();
+  model.resize(1000, 700);
+  model.restore({ columns: 6, autoFill: false, referenceWidth: 0 });
+  assert.equal(model.getSnapshot().columns, 6);
+  model.restore({ columns: 128, autoFill: false, referenceWidth: 0 });
+  assert.equal(model.getSnapshot().columns, ws.gridSizing.maxColumns);
 });

@@ -31,10 +31,14 @@ import type {
   ReaderPreferenceUpdate,
   ReaderScrollAnywhereState,
   ReaderExternalWheel,
-  LibraryLayoutSnapshot,
   DownloaderLayoutSnapshot,
 } from '../ShellHost.js';
-import { emptyLibraryLayout, emptyDownloaderLayout } from '@logic/SidebarSizePorts.ts';
+import {
+  emptyLibraryLayout,
+  emptyDownloaderLayout,
+  isLibraryLayoutSnapshot,
+  isLibraryLayoutChange,
+} from '@logic/SidebarSizePorts.ts';
 import {
   createLibraryCollectionPorts,
   createOpenChapterPort,
@@ -226,18 +230,7 @@ async function start() {
         /^[a-z][A-Za-z0-9]{0,63}$/.test(id) && typeof item === 'number' && Number.isFinite(item),
     );
   // CONFIG AND CONTRACT — Library layout memory is its own validated shape.
-  const libraryLayout = (v: unknown): v is LibraryLayoutSnapshot =>
-    isObject(v) &&
-    Object.keys(v).length === 4 &&
-    v.version === 1 &&
-    (v.workspaceId === null ||
-      (typeof v.workspaceId === 'string' && /^[A-Za-z][\w.-]{0,63}$/.test(v.workspaceId))) &&
-    typeof v.collapsed === 'boolean' &&
-    (v.sidebarWidth === null ||
-      (typeof v.sidebarWidth === 'number' &&
-        Number.isFinite(v.sidebarWidth) &&
-        v.sidebarWidth >= 96 &&
-        v.sidebarWidth <= 2000));
+  const libraryLayout = isLibraryLayoutSnapshot;
   // CONFIG AND CONTRACT — Scroll Anywhere is session-only native state, never a preference.
   const scrollAnywhereState = (v: unknown): v is ReaderScrollAnywhereState =>
     isObject(v) &&
@@ -490,7 +483,7 @@ async function start() {
     openTitleFolder: createOpenTitleFolderPort(),
     ...createAppearancePorts(bootstrap.libraryAppearance),
     saveLibraryLayout: createRequest(
-      contract('native.library.layout.save.input', libraryLayout),
+      contract('native.library.layout.save.input', isLibraryLayoutChange),
       contract('ui.result', result),
       { ok: false, error: 'Library layout storage is unavailable' },
     ),
@@ -590,7 +583,8 @@ async function start() {
     // STATE AND COORDINATION — Library memory leaves through the neutral capability only.
     ports.saveLibraryLayout.register(async (layout): Promise<Result> => {
       const response = await host.library.setLayout(layout);
-      if (response.ok) ports.libraryLayout.publish(layout);
+      if (response.ok)
+        ports.libraryLayout.publish({ ...ports.libraryLayout.getSnapshot(), ...layout });
       return response.ok ? { ok: true } : { ok: false, error: response.error };
     }),
     ports.saveDownloaderLayout.register(async (layout): Promise<Result> => {

@@ -81,14 +81,22 @@ export interface ReaderNumberSettingChange {
   value: number;
   reset?: boolean;
 }
-/** Library-only dashboard memory: chosen workspace, collapse and divider width. */
+export interface LibraryThumbnailGridSettings {
+  columns: number;
+  autoFill: boolean;
+  referenceWidth: number;
+}
+/** Library-only dashboard memory, including optional thumbnail preferences. */
 export interface LibraryLayoutSnapshot {
   version: 1;
   workspaceId: string | null;
   collapsed: boolean;
   /** Expanded sidebar width in CSS pixels; null means "use the configured initial". */
   sidebarWidth: number | null;
+  thumbnailGrid?: LibraryThumbnailGridSettings;
 }
+export type LibraryLayoutChange =
+  LibraryLayoutSnapshot | { thumbnailGrid: LibraryThumbnailGridSettings };
 /** Downloader-only dashboard memory: chosen workspace, collapse and divider width. */
 export interface DownloaderLayoutSnapshot {
   version: 1;
@@ -322,7 +330,7 @@ export interface InvokeChannels {
   'shell:diagnostics': { args: [records: DiagnosticRecord[]]; result: Result };
   'shell:startup-error': { args: [message: string]; result: Result };
   'cache:clear': { args: [kind: CacheKind]; result: Result };
-  'library:layout': { args: [layout: LibraryLayoutSnapshot]; result: Result };
+  'library:layout': { args: [layout: LibraryLayoutChange]; result: Result };
   'downloader:layout': { args: [layout: DownloaderLayoutSnapshot]; result: Result };
   'library:title': { args: [request: LibraryTitleRequest]; result: LibraryTitleResult };
   'library:open-chapter': { args: [request: LibraryChapterOpen]; result: Result };
@@ -376,7 +384,7 @@ export interface ShellHost {
     onHistory(callback: (snapshot: HistoryResult) => void): () => void;
     frameColorPicker(): Promise<Result>;
     setAppearance(change: LibraryAppearanceChange): Promise<LibraryAppearanceResult>;
-    setLayout(layout: LibraryLayoutSnapshot): Promise<Result>;
+    setLayout(layout: LibraryLayoutChange): Promise<Result>;
     changeCollection(command: LibraryCollectionCommand): Promise<LibraryCollectionResult>;
     readTitle(request: LibraryTitleRequest): Promise<LibraryTitleResult>;
     openChapter(request: LibraryChapterOpen): Promise<Result>;

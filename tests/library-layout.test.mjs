@@ -287,6 +287,13 @@ async function inspectApplication(config, modules) {
   const openChapter = createOpenChapterPort();
   const openTitleFolder = createOpenTitleFolderPort();
   const history = createHistoryPorts();
+  const libraryLayout = createLibraryLayoutPort({
+    version: 1,
+    workspaceId: null,
+    collapsed: false,
+    sidebarWidth: null,
+  });
+  const saveLibraryLayout = createSaveLibraryLayoutPort();
   const native = parentBinding({
     openChapter,
     openTitleFolder,
@@ -294,13 +301,8 @@ async function inspectApplication(config, modules) {
     windowAction: windows.action,
     windowState: windows.windowState,
     title: windows.title,
-    libraryLayout: createLibraryLayoutPort({
-      version: 1,
-      workspaceId: null,
-      collapsed: false,
-      sidebarWidth: null,
-    }),
-    saveLibraryLayout: createSaveLibraryLayoutPort(),
+    libraryLayout,
+    saveLibraryLayout,
     ...createLibraryCollectionPorts(),
     ...createAppearancePorts(),
     clearCache: createLibraryBodyPorts().clearCache,
@@ -318,6 +320,8 @@ async function inspectApplication(config, modules) {
     openChapter,
     openTitleFolder,
     history,
+    libraryLayout,
+    saveLibraryLayout,
     close() {
       plan.areas.forEach((item) => item.dispose());
       native.dispose();
@@ -344,6 +348,36 @@ test('Section 3 can send its chapter identity through the actual Library body-to
   } finally {
     disconnect();
     f.close();
+  }
+});
+
+test('thumbnail settings reach Workspace 1 and save through its actual native connection', async () => {
+  const fixture = await inspectApplication(library, libraryModules);
+  const parents = new Map(fixture.plan.areas.map((area) => [area.config.id, area]));
+  parents.set('native', fixture.native);
+  const disconnect = connectParents(fixture.plan.connections, parents);
+  const received = [];
+  fixture.saveLibraryLayout.register((request) => {
+    received.push(request);
+    return { ok: true };
+  });
+  try {
+    const body = parents.get('libraryBody').render().props;
+    const workspace = body.config.nodes.find((node) => node.config.workspaceId === 'workspace1');
+    const input = workspace.render(body.ports).props.input;
+    const thumbnailGrid = { columns: 6, autoFill: false, referenceWidth: 0 };
+    fixture.libraryLayout.publish({ ...fixture.libraryLayout.getSnapshot(), thumbnailGrid });
+    assert.deepEqual(input.libraryLayout.getSnapshot().thumbnailGrid, thumbnailGrid);
+    assert.deepEqual(received, [], 'restoring preferences must not save default settings');
+    assert.deepEqual(await input.saveLayout.request({ thumbnailGrid }), { ok: true });
+    assert.deepEqual(received, [{ thumbnailGrid }]);
+    await assert.rejects(
+      input.saveLayout.request({ thumbnailGrid: { ...thumbnailGrid, columns: 0 } }),
+      /Invalid parent input/,
+    );
+  } finally {
+    disconnect();
+    fixture.close();
   }
 });
 
@@ -459,7 +493,7 @@ test('real Library declarations discover three unique pairs with valid layout an
     ]);
     const settingEntry = sidebar.children[0].entries[2];
     assert.equal(settingEntry.workspaceId, 'workspace3');
-    assert.equal(sidebar.children[0].startupWorkspaceId, settingEntry.workspaceId);
+    assert.equal(sidebar.children[0].startupWorkspaceId, 'workspace1');
     const settings = workspaces.find((item) => item.workspaceId === settingEntry.workspaceId);
     assert.equal(settings.label, 'Workspace 3');
     assert.deepEqual(Object.keys(settings.parts).sort(), [

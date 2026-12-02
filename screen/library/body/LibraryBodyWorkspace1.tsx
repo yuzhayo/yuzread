@@ -10,6 +10,7 @@ import type { LibraryCollectionPorts } from '@logic/LibraryCollectionPorts.ts';
 import { hasHistoryPorts } from '@logic/HistoryPorts.ts';
 import type { HistoryPorts } from '@logic/HistoryPorts.ts';
 import type { ComponentType } from 'react';
+import { hasRequestPort, hasStatePort } from '@logic/ParentConnections.ts';
 import { isTitleScreenConfig, titlePlaceholder } from '@ui/screen/TitleScreen.tsx';
 import type { ResolvedConfig } from '@logic/ConfigValidation.ts';
 import { defineChild } from '@logic/AreaDiscovery.ts';
@@ -202,17 +203,21 @@ export const child = defineChild(
     GridPorts &
     LibraryCollectionPorts &
     HistoryPorts &
-    Pick<LibraryBodyPorts, 'openChapter' | 'openTitleFolder'> =>
+    Pick<LibraryBodyPorts, 'openChapter' | 'openTitleFolder' | 'libraryLayout' | 'saveLayout'> =>
     acceptsWorkspaceFrame(value) &&
     hasGridPorts(value) &&
     hasCollectionPorts(value) &&
     hasHistoryPorts(value) &&
     hasOpenChapterPort(value) &&
-    hasOpenTitleFolderPort(value),
+    hasOpenTitleFolderPort(value) &&
+    hasStatePort(value, 'libraryLayout', 'native.library.layout') &&
+    hasRequestPort(value, 'saveLayout', 'native.library.layout.save.input', 'ui.result'),
   (ports, report) => ({
     ...workspaceFrameInput(ports, report),
     gridState: ports.gridState,
     registerGridCommand: ports.gridCommand.register,
+    libraryLayout: ports.libraryLayout,
+    saveLayout: ports.saveLayout,
     collection: ports.collection,
     history: ports.history,
     changeHistory: ports.changeHistory,

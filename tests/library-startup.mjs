@@ -2,14 +2,9 @@ import assert from 'node:assert/strict';
 
 // Check the launch surface before any click, move or resize; both clean and existing profiles use it.
 export async function verifyLibraryStartup(application, page) {
-  const setting = page.getByRole('button', { name: 'SETTING', pressed: true, exact: true });
-  await setting.waitFor();
-  const workspace = page.getByRole('region', { name: 'Workspace 3', exact: true });
-  await workspace
-    .getByRole('button', { name: 'GRID THUMBNAIL', expanded: false, exact: true })
-    .waitFor();
-  assert.equal(await workspace.locator('[data-setting-section-body]:visible').count(), 0);
-  assert.equal(await workspace.locator('[data-setting-section]').count(), 6);
+  await page.getByRole('button', { name: 'LIBRARY', pressed: true, exact: true }).waitFor();
+  await page.locator('[data-workspace="workspace1"] [data-thumbnail-grid]').waitFor();
+  assert.equal(await page.locator('[data-workspace="workspace3"]').isVisible(), false);
   await page.locator('[data-sidebar-mode="expanded"]').waitFor();
   assert.equal((await page.locator('#librarySidebar').boundingBox()).width, 200);
 

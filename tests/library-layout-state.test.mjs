@@ -70,3 +70,43 @@ test('Library layout persists only validated snapshots and survives reopening', 
     fs.rmSync(directory, { recursive: true, force: true });
   }
 });
+
+test('thumbnail preferences survive reopening and independent sidebar writes', async () => {
+  const scratch = path.join(root, '.agents-temp');
+  fs.mkdirSync(scratch, { recursive: true });
+  const directory = fs.mkdtempSync(path.join(scratch, 'library-grid-state-'));
+  try {
+    const store = createLibraryLayoutState(directory, config);
+    const sidebar = { version: 1, workspaceId: 'workspace3', collapsed: true, sidebarWidth: 320 };
+    assert.deepEqual(await store.update(sidebar), { ok: true });
+    const thumbnailGrid = { columns: 6, autoFill: false, referenceWidth: 0 };
+    assert.deepEqual(await store.update({ thumbnailGrid }), { ok: true });
+    assert.deepEqual(store.snapshot(), { ...sidebar, thumbnailGrid });
+    assert.deepEqual(await store.update({ ...sidebar, workspaceId: 'workspace1' }), { ok: true });
+    await store.flush();
+    const reopened = createLibraryLayoutState(directory, config);
+    assert.deepEqual(reopened.snapshot(), { ...sidebar, workspaceId: 'workspace1', thumbnailGrid });
+    for (const invalid of [
+      { ...thumbnailGrid, columns: 0 },
+      { ...thumbnailGrid, columns: 6.5 },
+      { ...thumbnailGrid, columns: 129 },
+      { ...thumbnailGrid, autoFill: 'yes' },
+      { ...thumbnailGrid, referenceWidth: -1 },
+      { ...thumbnailGrid, extra: true },
+    ]) {
+      assert.equal((await reopened.update({ thumbnailGrid: invalid })).ok, false);
+      assert.deepEqual(reopened.snapshot().thumbnailGrid, thumbnailGrid);
+    }
+    const automatic = { columns: 6, autoFill: true, referenceWidth: 150 };
+    await Promise.all([
+      reopened.update({ thumbnailGrid: automatic }),
+      reopened.update({ ...sidebar, collapsed: false }),
+    ]);
+    await reopened.flush();
+    const final = createLibraryLayoutState(directory, config).snapshot();
+    assert.deepEqual(final.thumbnailGrid, automatic);
+    assert.equal(final.collapsed, false);
+  } finally {
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
+});

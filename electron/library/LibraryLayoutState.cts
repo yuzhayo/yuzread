@@ -1,6 +1,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import type { LibraryLayoutSnapshot, Result } from '../../ShellHost.js';
+import type {
+  LibraryLayoutSnapshot,
+  LibraryThumbnailGridSettings,
+  Result,
+} from '../../ShellHost.js';
 
 // CONFIG AND CONTRACT — one Library-only file. Width limits are declared by the
 // Library screen plan, so this store never invents its own pixels.
@@ -57,8 +61,34 @@ export function libraryLayoutLimits(config: unknown): LibraryLayoutLimits {
 function width(value: unknown, limit: LibraryLayoutLimits): number | null {
   return finite(value) ? Math.round(Math.max(limit.min, Math.min(limit.max, value))) : null;
 }
-function normalize(value: unknown, limit: LibraryLayoutLimits): LibraryLayoutSnapshot | null {
-  if (!record(value) || value.version !== 1 || Object.keys(value).length !== 4) return null;
+function thumbnailGrid(value: unknown): value is LibraryThumbnailGridSettings {
+  return (
+    record(value) &&
+    Object.keys(value).length === 3 &&
+    Number.isInteger(value.columns) &&
+    finite(value.columns) &&
+    value.columns >= 1 &&
+    value.columns <= 128 &&
+    typeof value.autoFill === 'boolean' &&
+    finite(value.referenceWidth) &&
+    value.referenceWidth >= 0 &&
+    value.referenceWidth <= Number.MAX_SAFE_INTEGER
+  );
+}
+function normalize(
+  value: unknown,
+  limit: LibraryLayoutLimits,
+  previous: LibraryLayoutSnapshot = defaultLibraryLayout,
+): LibraryLayoutSnapshot | null {
+  if (!record(value)) return null;
+  if (Object.keys(value).length === 1 && thumbnailGrid(value.thumbnailGrid))
+    return { ...previous, thumbnailGrid: value.thumbnailGrid };
+  if (
+    value.version !== 1 ||
+    Object.keys(value).length !== (value.thumbnailGrid === undefined ? 4 : 5) ||
+    (value.thumbnailGrid !== undefined && !thumbnailGrid(value.thumbnailGrid))
+  )
+    return null;
   if (value.workspaceId !== null && !identifier(value.workspaceId)) return null;
   if (typeof value.collapsed !== 'boolean') return null;
   if (value.sidebarWidth !== null && !finite(value.sidebarWidth)) return null;
@@ -67,6 +97,11 @@ function normalize(value: unknown, limit: LibraryLayoutLimits): LibraryLayoutSna
     workspaceId: value.workspaceId,
     collapsed: value.collapsed,
     sidebarWidth: width(value.sidebarWidth, limit),
+    ...(value.thumbnailGrid !== undefined
+      ? { thumbnailGrid: value.thumbnailGrid }
+      : previous.thumbnailGrid
+        ? { thumbnailGrid: previous.thumbnailGrid }
+        : {}),
   };
 }
 
@@ -106,12 +141,15 @@ export function createLibraryLayoutState(directory: string, config: unknown) {
     await writing;
   };
   const update = async (request: unknown): Promise<Result> => {
-    const next = normalize(request, limit);
+    const next = normalize(request, limit, state);
     if (!next) return { ok: false, error: 'Invalid Library layout' };
     if (
       next.workspaceId === state.workspaceId &&
       next.collapsed === state.collapsed &&
-      next.sidebarWidth === state.sidebarWidth
+      next.sidebarWidth === state.sidebarWidth &&
+      next.thumbnailGrid?.columns === state.thumbnailGrid?.columns &&
+      next.thumbnailGrid?.autoFill === state.thumbnailGrid?.autoFill &&
+      next.thumbnailGrid?.referenceWidth === state.thumbnailGrid?.referenceWidth
     )
       return { ok: true };
     state = next;

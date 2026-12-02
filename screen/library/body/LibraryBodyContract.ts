@@ -28,6 +28,11 @@ import { contract, createRequest, createState } from '@logic/ParentConnections.t
 import { isCacheKind } from '@logic/CacheKinds.ts';
 import { isObject } from '@logic/VisualConfig.ts';
 import {
+  createLibraryLayoutPort,
+  createSaveLibraryLayoutPort,
+  emptyLibraryLayout,
+} from '@logic/SidebarSizePorts.ts';
+import {
   gridCommandContract,
   gridResultContract,
   gridStateContract,
@@ -53,6 +58,8 @@ export const createLibraryBodyPorts = () => ({
   ...createAppearancePorts(),
   ...createHistoryPorts(),
   layoutMode: createLayoutModePort(),
+  libraryLayout: createLibraryLayoutPort(emptyLibraryLayout),
+  saveLayout: createSaveLibraryLayoutPort(),
   activeWorkspace: createActiveWorkspacePort(),
   openWorkspaceHome: createWorkspaceHomePort(),
   registerWorkspace: createWorkspaceRegistrationPort(),
