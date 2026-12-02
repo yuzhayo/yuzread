@@ -359,9 +359,11 @@ Current unfinished work is recorded in the **Current unfinished work** section b
   4% of navigation content height by default; rows can grow to fit a larger sidebar font.
   Navigation lays out its entries in order with the shared gap around and between them.
   Its first entry starts level with the browse controls, title cover and first Settings card.
-- Each Library launch selects `SETTING` (`startupWorkspaceId: workspace3`) with the sidebar
+- Each Library launch selects `LIBRARY` (`startupWorkspaceId: workspace1`) with the sidebar
   expanded at 200 px. Interactive changes are still written to Library's `library-layout.json`,
-  but the shipped screen does not connect that saved snapshot to the startup layout.
+  but saved workspace/sidebar geometry does not replace this startup layout. The body receives
+  the saved snapshot only to restore its thumbnail preferences. Downloader retains its own
+  independent startup choice.
 - On first use, **Choose library folder** is the only available Library action. The sidebar,
   its caption toggle and workspace sections remain visible, grayed and inert to pointer and
   keyboard input. Native window controls remain usable. Cancel keeps setup open; a save
@@ -510,11 +512,18 @@ Current unfinished work is recorded in the **Current unfinished work** section b
   draggable scrollbar overlays the rows and fades when idle, without reserving width.
   Portable sorting, header bounds, idle fade and drag: `.runtime/library-one-column-20261129-150033/`.
 - Workspace 1 measures a body-sized element outside its hidden frame so Settings has a preview
-  before visiting Library. Library starts at four manual columns (maximum 19). Width after gaps and
+  before visiting Library. A fresh Library profile starts at four manual columns (maximum 19). Width after gaps and
   padding determines cover width; the thumbnail part supplies the aspect ratio. Height only
   determines which rows are visible. Auto Fill captures cover width once, disables manual
   stepping, and chooses the nearest column count on width changes. Switching it off restores
-  the manual count. These choices last for the current Library session.
+  the manual count. The manual count, Auto Fill toggle and captured reference width persist under
+  optional `thumbnailGrid` in the profile's `library-layout.json`. Grid-only validated updates
+  merge with sidebar writes, so startup/navigation cannot erase the saved density and grid changes
+  cannot overwrite sidebar state. Old four-field layout files remain valid. Restoration does not
+  write defaults and can receive its snapshot after the first measurement. Dev and portable profiles
+  remain independent. The previous six-column choice was never stored by the old build; choose it
+  once in the updated build. Isolated native-store, grid-lifetime and actual port-connection checks
+  passed; no desktop UI automation was run for this change.
 - Earlier portable evidence for the previous two-axis layout:
   `.runtime/grid-preview-1795942688345-portable/`. Seven persistent files matched before and
   after rebuilding and QA: `.runtime/library-thumbnail-grid-20261129-155024/`.
@@ -632,6 +641,13 @@ the operator's dev Reader, not to the replay.
 
 ### Current unfinished work
 
+- Thumbnail overlay design is recorded but not implemented: a transparent bottom title label
+  that wraps long names onto two lines, and a transparent top-right area for contained-chapter
+  information, approximately positioned as in the operator's screenshot. Blur/tint belongs behind
+  the sharp text; preserve cover geometry, selection/open actions and pin outlines.
+- The broader `library-layout.test.mjs` run has an existing Downloader static-shell test failure
+  against the newly rebuilt Downloader shell. The Library cases passed, including the new native
+  thumbnail-settings connection. The obsolete Downloader test was not changed by the Library fix.
 - Operator feel comparison for uncapped Reader pacing remains subjective and unverified.
 - Presented FPS, universal real-book performance and GPU-loss recovery are not certified.
 - In a deeply nested extracted QA profile, Reader’s image library could not write
@@ -744,7 +760,7 @@ C:\Apps\yuzread\
 │   │   ├── collection/LibraryCollectionTitleFiles.cts Shallow CBZ discovery, folder identity and listed archive validation.
 │   │   ├── collection/LibraryCollectionCover.cts      Bounded thumbnail decoding, caching and resource lifetime.
 │   │   ├── LibraryFolderPicker.cts        Parented Windows directory chooser.
-│   │   └── LibraryLayoutState.cts         Validated atomic Library layout persistence.
+│   │   └── LibraryLayoutState.cts         Atomic Library layout persistence; merge validated thumbnail patches with sidebar writes.
 │   └── downloader\                        [native/source Downloader owner]
 │       ├── .gitkeep                       Repository marker; no runtime behavior.
 │       ├── application.json               Downloader identity/process/config declaration.
@@ -861,7 +877,7 @@ C:\Apps\yuzread\
 │   │   │   │   ├── LibraryBodyWorkspace1Regions.ts Local region discovery registry.
 │   │   │   │   ├── LibraryBodyWorkspace1Action.tsx Configured top action band and visible SORT mode.
 │   │   │   │   ├── LibraryBodyWorkspace1Body.tsx  Render the browse grid and forward activation.
-│   │   │   │   ├── LibraryBodyWorkspace1Grid.ts  Measure the body, fit covers and own session density.
+│   │   │   │   ├── LibraryBodyWorkspace1Grid.ts  Measure covers; restore and persist manual density and Auto Fill.
 │   │   │   │   ├── LibraryBodyWorkspace1Browse.ts Filter/sort records and supply preview count, selection and scroll offset.
 │   │   │   │   └── LibraryBodyWorkspace1View.tsx Open the title folder, open a chapter or resume the displayed title.
 │   │   │   └── workspace3\
@@ -929,7 +945,7 @@ C:\Apps\yuzread\
 │   ├── cache-cleanup.test.mjs             Role-scoped cache removal, deferred Chromium/temp cleanup and preset preservation.
 │   ├── reader-history-save.test.mjs       Windows bookmark lock recovery, native Resume handoff and checkpoint cadence/status.
 │   ├── reader-image-seams.test.mjs        Pixel-exact scanline repair and intentional-border preservation.
-│   ├── library-thumbnail-grid.test.mjs    Cover geometry, limits, seeding and Auto Fill transitions.
+│   ├── library-thumbnail-grid.test.mjs    Cover geometry, limits, saved density and Auto Fill restoration.
 │   ├── library-thumbnail-grid-smoke.mjs   Preview parity, controls, resizing and per-cover title navigation.
 │   ├── library-title-children.mjs         Fixed child-edge spacing, header sort and scroll assertions.
 │   ├── modular-area-proof.mjs             Runtime proof of automatic area/child discovery.

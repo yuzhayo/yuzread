@@ -1018,6 +1018,16 @@ Workspaces contain only their labels; catalog behavior remains unimplemented.
 
 **Result:** `npm run check:code` passed (154 production files). Dev launch shows the windows bar, a 200 px sidebar with the three icon entries, and the `SETTING` workspace open by default. Driving the real window confirmed workspace switching across all three entries and sidebar collapse to 56 px and back to 200 px, with no diagnostics written for the running build.
 
+## 2026-12-03 04:15 +07:00 - Remember thumbnail density and open Library first
+
+**Summary:** Library now opens LIBRARY instead of SETTING. The chosen number of covers per row and Auto Fill preference survive relaunch. The requested future title overlay must wrap long names onto two lines.
+
+**Done:** Added optional validated thumbnail preferences to Library's existing layout file, with grid-only writes that preserve sidebar state and sidebar writes that preserve the grid. Restored the manual count and Auto Fill reference width in the grid owner. Updated the startup declaration and regression checks. Rebuilt dev, daily portable and ZIP from `0a74352`.
+
+**Why:** Thumbnail settings were session-only, so every new grid model started at four columns. Startup separately selected Settings in the navigation declaration.
+
+**Result:** Code checks passed. The initial focused run passed 32 cases and exposed one unrelated existing Downloader static-shell failure; the subsequently added native port-connection test passed separately. Grid-lifetime and isolated packaged-store checks restored six columns, retained Auto Fill density and preserved preferences across sidebar startup writes. Four package checks passed. All eleven persistent portable files kept their hashes, and all 140 checked built/config files matched both packaged outputs. ZIP SHA-256: `4eb5e4bb38100bf9835f8a94706b4b164b4a5302b02f755d2c0f790473a96f20`. No UI automation was run; the thumbnail overlays remain a recorded design.
+
 ## 2026-12-03 06:09 +07:00 - Repair vertical stitches in Reader
 
 **Summary:** Reader now repairs vertical center stitches as well as horizontal ones during page preparation.
