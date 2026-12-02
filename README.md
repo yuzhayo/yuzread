@@ -1017,3 +1017,13 @@ Workspaces contain only their labels; catalog behavior remains unimplemented.
 **Why:** The earlier hand-written Downloader shell never resolved `$layoutGapPx`, so the navigation child failed validation and the sidebar and every workspace rendered empty with no visible error. Copying working code and removing features is more reliable than rebuilding the same mechanics from scratch.
 
 **Result:** `npm run check:code` passed (154 production files). Dev launch shows the windows bar, a 200 px sidebar with the three icon entries, and the `SETTING` workspace open by default. Driving the real window confirmed workspace switching across all three entries and sidebar collapse to 56 px and back to 200 px, with no diagnostics written for the running build.
+
+## 2026-12-03 06:09 +07:00 - Repair vertical stitches in Reader
+
+**Summary:** Reader now repairs vertical center stitches as well as horizontal ones during page preparation.
+
+**Done:** Reused the scanline check and neighbor blend in both directions, including the pixel where the repairs cross. The CBZ and page dimensions stay intact.
+
+**Why:** The screenshot’s vertical line was already present as a one-pixel column in the original image.
+
+**Result:** Code checks and 54 focused tests passed. The archive worker repaired the screenshot page at 742 and 480 pixels wide, preserved neighboring non-matches and retained the horizontal repair. The dev build includes the fix.

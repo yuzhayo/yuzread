@@ -6,13 +6,13 @@ must not have to retell the project history to each agent.
 
 ## Workspace checkpoint
 
-- **Last documentation update:** 2026-12-03 04:01 +07:00
-- **Documented implementation HEAD:** `532eaf95f3f1c81ea34e8bb6f8b16c8f093669c2`
-- **Commit time:** `2026-12-03T04:01:33+07:00`
-- **Commit subject:** `Rebuild Downloader shell from Library and resolve its layout gap`
+- **Last documentation update:** 2026-12-03 06:09 +07:00
+- **Documented implementation HEAD:** `7b2d304766e65a239fdc66bc029630c01dd9aad0`
+- **Commit time:** `2026-12-03T06:08:51+07:00`
+- **Commit subject:** `Fix vertical image stitches in Reader page preparation`
 - **Branch/upstream:** `main` → `origin/main`
-- **Previous baseline:** `561f3fb` (Reader midpoint stitch repair)
-- **Relationship:** Development now includes the Downloader shell rebuilt from Library's proven mechanics, its own layout-gap resolver and validated layout store. Reader, Library, portable data and the shipped release artifact are unchanged.
+- **Previous baseline:** `0a74352` (Library opens LIBRARY and persists thumbnail preferences)
+- **Relationship:** Dev includes the vertical stitch repair. The daily portable and ZIP still reflect `0a74352`; that rebuild preserved all eleven persistent files and verified 140 built/config files. ZIP SHA-256: `4eb5e4bb38100bf9835f8a94706b4b164b4a5302b02f755d2c0f790473a96f20`.
 
 Required preflight:
 
@@ -207,7 +207,7 @@ Do not change these unless the operator requests that exact behavior:
 - PixiJS 8.23.0/WebGL2 draws all loaded pages in one OffscreenCanvas worker.
 - `maxFPS: 0` means no application FPS ceiling; browser/display VSync still applies.
 - Lossless 1024-pixel tiles use a nominal 128 MiB bitmap/texture pool.
-- Development Reader repairs a one-row dark stitch near the midpoint of a tall, opaque source page only when a light side margin and adjoining artwork continue across it. The repair is applied to the prepared image before scaling or tiling. It preserves the CBZ, page size and reading coordinates; uncertain joins keep the source pixels.
+- Reader repairs thin dark midpoint stitches in opaque portrait pages during preparation, before scaling or tiling. A horizontal row still requires a tall page, a light side margin and continuing art. A vertical column requires a continuous light area along the join and stronger agreement in the neighboring artwork. Intersecting repairs also fill their crossing pixel. Prepared page size and reading coordinates are preserved, and uncertain joins keep the source pixels.
 - Visible pixels are protected; budget limits are estimates, not RSS/VRAM guarantees.
 - Same-direction mouse-wheel ticks join within 150 ms; the first tick is immediate.
 - Scroll speed remains 1×–10× and Smooth Scroll remains 100–2000 ms, default 250 ms.
