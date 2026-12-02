@@ -6,13 +6,13 @@ must not have to retell the project history to each agent.
 
 ## Workspace checkpoint
 
-- **Last documentation update:** 2026-12-01 23:45 +07:00
-- **Documented implementation HEAD:** `c0ca8bcde35e8c9c04f11c4f12841aa2eef1c34f`
-- **Commit time:** `2026-12-01T23:36:22+07:00`
-- **Commit subject:** `fix: render cache rows with each app's existing settings components`
+- **Last documentation update:** 2026-12-03 02:50 +07:00
+- **Documented implementation HEAD:** `60d5c442454eea67bef6dc4ffbd7199290ec757a`
+- **Commit time:** `2026-12-03T02:50:48+07:00`
+- **Commit subject:** `Fix intermittent Reader History checkpoint saves`
 - **Branch/upstream:** `main` → `origin/main`
-- **Previous baseline:** `ace464b` (first CACHE card layout, replaced by this commit)
-- **Relationship:** Reader's gear popup and Library's `SETTING` workspace both list the caches each app may safely delete, with an info toggle and a real Delete action. Each app now draws its rows with the components already beside it, so Library matches GRID THUMBNAIL and Reader matches Smooth Scroll. The dev build, `npm test` (118/118) and the daily portable include it. All eleven persistent portable files retained their hashes and the clean ZIP stays free of user data. ZIP SHA-256: `6a7bcfd519f3858c54c51f9c0313a51f6ec07979efab2faca26611cc4834a5bd`.
+- **Previous baseline:** `c0ca8bc` (CACHE card layout)
+- **Relationship:** Reader's History checkpoint fix is in development and the daily portable. The Windows lock/recovery and native Resume checks passed, and all eleven persistent portable files retained their hashes. ZIP SHA-256: `31f830a702583ba30ccb6db55990ecbdfebd4b607350fb01aeecb9ba1f9d7bcb`.
 
 Required preflight:
 
@@ -270,7 +270,7 @@ A `*-plan.md` file is optional temporary working material, not project truth.
 - Never mention a temporary plan in the README work log; future agents must not be
   directed toward a file that is intended to disappear.
 
-No temporary plan is active.
+Active plan: [Close hairline seams in Reader](reader-seam-plan.md).
 Current unfinished work is recorded in the **Current unfinished work** section below.
 
 ### Documentation roles
@@ -332,6 +332,7 @@ Current unfinished work is recorded in the **Current unfinished work** section b
   **Pin / Unpin** acts on the selection: the newest pin moves to the top-left slot and receives an inset double outline, without an icon. Other pins follow, then unpinned titles by last open. **Delete** removes only the selected History record, including a pin. **Clear All** keeps all pins and saved positions. Neither action removes catalog entries or CBZ files.
 - History starts empty and records a title once Reader accepts a chapter opened from Library.
   The Library profile owns `library-history.json`. Both native processes resolve the same profile-local `history-exchange/` for individual open requests and progress replies. Reader records a manifest page ID, zoom and a point on the page relative to the viewport. History activation restores these before displaying the chapter. Bookmarks are not cover previews; unrelated Explorer opens and speculative chapter loads do not add History entries. Missing or changed archives are reported instead of opening a different chapter.
+- Reader checkpoints motion every 1.5 seconds and flushes on blur, chapter replacement and close. It serializes each session’s atomic writes and briefly retries Windows sharing errors. A persistent bookmark error uses the existing Reader overlay with bookmark wording and clears on successful save. The native save → close → Resume handoff was verified; the operator’s visual check is separate.
 - The draggable Library window bar always occupies the top 5% of the window.
   The right-aligned minimize, maximize/restore and close buttons each use a 1.5:1
   width-to-height ratio (`libraryWindowControls.partAspectRatio`); unused space remains draggable.
@@ -898,6 +899,7 @@ C:\Apps\yuzread\
 │   ├── library-startup.mjs                Checks the native launch bounds and initial Library view.
 │   ├── library-palette.test.mjs           Palette coverage, visible variation, accent retention and contrast checks.
 │   ├── cache-cleanup.test.mjs             Role-scoped cache removal, deferred Chromium/temp cleanup and preset preservation.
+│   ├── reader-history-save.test.mjs       Windows bookmark lock recovery, native Resume handoff and checkpoint cadence/status.
 │   ├── library-thumbnail-grid.test.mjs    Cover geometry, limits, seeding and Auto Fill transitions.
 │   ├── library-thumbnail-grid-smoke.mjs   Preview parity, controls, resizing and per-cover title navigation.
 │   ├── library-title-children.mjs         Fixed child-edge spacing, header sort and scroll assertions.

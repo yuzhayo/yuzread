@@ -987,3 +987,13 @@ Workspaces contain only their labels; catalog behavior remains unimplemented.
 **Why:** The first version invented its own row, which made CACHE look like a separate widget instead of part of Settings. Reusing the existing pieces keeps one visual language and lets both cards be tuned from the same JSON as their neighbours.
 
 **Result:** `npm run check:code` passed and `npm test` passed 118/118. Dev evidence in `.runtime/cache-cards-1796142641017/` and portable evidence in `.runtime/cache-portable-1796142844410/` showed Library label cells at 46 px with the 1 px outline and Reader rows at 38 px matching Smooth Scroll, plus the info toggle, the `Cache deleted` status and role-scoped deletion. All eleven persistent portable files kept their SHA-256 hashes. ZIP SHA-256: `6a7bcfd519f3858c54c51f9c0313a51f6ec07979efab2faca26611cc4834a5bd`.
+
+## 2026-12-03 - Recover Reader bookmarks from brief Windows file locks
+
+**Summary:** Reader retries temporary bookmark file locks. A persistently failed bookmark save displays its own warning, which clears after a successful save.
+
+**Done:** Kept atomic History writes, ordered them per session, and drained the final checkpoint on close. Reader now uses the existing 1.5-second schedule during motion. Rebuilt the daily portable and ZIP.
+
+**Why:** A brief Windows file lock could interrupt a bookmark save, and frame-by-frame scroll updates could send one save per frame. Reader reported the bookmark problem as a CBZ load failure even with the chapter visible.
+
+**Result:** `npm run check:code`, 123 tests and four portable package checks passed. An isolated Windows file lock reproduced the old failure and passed with the fix, including exact saved coordinates through the native Resume handoff. All eleven persistent portable files kept their hashes. ZIP SHA-256: `31f830a702583ba30ccb6db55990ecbdfebd4b607350fb01aeecb9ba1f9d7bcb`.
