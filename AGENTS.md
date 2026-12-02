@@ -6,13 +6,13 @@ must not have to retell the project history to each agent.
 
 ## Workspace checkpoint
 
-- **Last documentation update:** 2026-12-03 02:50 +07:00
-- **Documented implementation HEAD:** `60d5c442454eea67bef6dc4ffbd7199290ec757a`
-- **Commit time:** `2026-12-03T02:50:48+07:00`
-- **Commit subject:** `Fix intermittent Reader History checkpoint saves`
+- **Last documentation update:** 2026-12-03 03:00 +07:00
+- **Documented implementation HEAD:** `561f3fb7d1efab8cc3694942f57a3a7dd7ee2fa7`
+- **Commit time:** `2026-12-03T02:59:45+07:00`
+- **Commit subject:** `Repair verified midpoint image seams during Reader preparation`
 - **Branch/upstream:** `main` → `origin/main`
-- **Previous baseline:** `c0ca8bc` (CACHE card layout)
-- **Relationship:** Reader's History checkpoint fix is in development and the daily portable. The Windows lock/recovery and native Resume checks passed, and all eleven persistent portable files retained their hashes. ZIP SHA-256: `31f830a702583ba30ccb6db55990ecbdfebd4b607350fb01aeecb9ba1f9d7bcb`.
+- **Previous baseline:** `60d5c44` (Reader History checkpoint recovery)
+- **Relationship:** Development includes the verified source scanline repair and the History checkpoint fix. The daily portable includes the History fix; all eleven persistent portable files retained their hashes. ZIP SHA-256: `31f830a702583ba30ccb6db55990ecbdfebd4b607350fb01aeecb9ba1f9d7bcb`.
 
 Required preflight:
 
@@ -200,6 +200,7 @@ Do not change these unless the operator requests that exact behavior:
 - PixiJS 8.23.0/WebGL2 draws all loaded pages in one OffscreenCanvas worker.
 - `maxFPS: 0` means no application FPS ceiling; browser/display VSync still applies.
 - Lossless 1024-pixel tiles use a nominal 128 MiB bitmap/texture pool.
+- Development Reader repairs a one-row dark stitch near the midpoint of a tall, opaque source page only when a light side margin and adjoining artwork continue across it. The repair is applied to the prepared image before scaling or tiling. It preserves the CBZ, page size and reading coordinates; uncertain joins keep the source pixels.
 - Visible pixels are protected; budget limits are estimates, not RSS/VRAM guarantees.
 - Same-direction mouse-wheel ticks join within 150 ms; the first tick is immediate.
 - Scroll speed remains 1×–10× and Smooth Scroll remains 100–2000 ms, default 250 ms.
@@ -270,7 +271,7 @@ A `*-plan.md` file is optional temporary working material, not project truth.
 - Never mention a temporary plan in the README work log; future agents must not be
   directed toward a file that is intended to disappear.
 
-Active plan: [Close hairline seams in Reader](reader-seam-plan.md).
+No temporary plan is active.
 Current unfinished work is recorded in the **Current unfinished work** section below.
 
 ### Documentation roles
@@ -708,6 +709,7 @@ C:\Apps\yuzread\
 │   ├── reader\                            [native/source Reader owner]
 │   │   ├── application.json               Reader identity/process/config declaration.
 │   │   ├── CbzArchive.cts                 Archive catalog, decode, cache, budget and page protocol.
+│   │   ├── CbzArchiveSeam.cts             Verified midpoint scanline detection and pixel repair before resize.
 │   │   ├── ReaderExternalOpen.cts          Validated cold/second-instance CBZ FIFO.
 │   │   ├── ReaderHistoryExchange.cts       Claim a Library launch and checkpoint its accepted Reader chapter.
 │   │   ├── ReaderGlobalWheel.cts           Scroll Anywhere helper lifetime, readiness and delivery.
@@ -900,6 +902,7 @@ C:\Apps\yuzread\
 │   ├── library-palette.test.mjs           Palette coverage, visible variation, accent retention and contrast checks.
 │   ├── cache-cleanup.test.mjs             Role-scoped cache removal, deferred Chromium/temp cleanup and preset preservation.
 │   ├── reader-history-save.test.mjs       Windows bookmark lock recovery, native Resume handoff and checkpoint cadence/status.
+│   ├── reader-image-seams.test.mjs        Pixel-exact scanline repair and intentional-border preservation.
 │   ├── library-thumbnail-grid.test.mjs    Cover geometry, limits, seeding and Auto Fill transitions.
 │   ├── library-thumbnail-grid-smoke.mjs   Preview parity, controls, resizing and per-cover title navigation.
 │   ├── library-title-children.mjs         Fixed child-edge spacing, header sort and scroll assertions.

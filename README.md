@@ -997,3 +997,13 @@ Workspaces contain only their labels; catalog behavior remains unimplemented.
 **Why:** A brief Windows file lock could interrupt a bookmark save, and frame-by-frame scroll updates could send one save per frame. Reader reported the bookmark problem as a CBZ load failure even with the chapter visible.
 
 **Result:** `npm run check:code`, 123 tests and four portable package checks passed. An isolated Windows file lock reproduced the old failure and passed with the fix, including exact saved coordinates through the native Resume handoff. All eleven persistent portable files kept their hashes. ZIP SHA-256: `31f830a702583ba30ccb6db55990ecbdfebd4b607350fb01aeecb9ba1f9d7bcb`.
+
+## 2026-12-03 - Close dark stitch lines in Reader
+
+**Summary:** Development Reader repairs isolated one-pixel black stitch lines in tall page images when the artwork and a light side margin continue across the row.
+
+**Done:** Added the check to native page preparation before resizing and tiling. The correction blends the neighboring rows into the damaged row at the original page size.
+
+**Why:** Both reported screenshot lines were already present at row 2285 of the 732 × 4572 source images. Removing a row would shift the page geometry used for scrolling and Resume.
+
+**Result:** Code checks and all 125 tests passed. The native archive worker repaired both affected images at 732 and 480 pixels wide, and left a cut between different panels unchanged. The original archive was unchanged. This change was prepared in the development build for visual inspection.
