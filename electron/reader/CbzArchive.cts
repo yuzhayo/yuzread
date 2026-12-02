@@ -23,6 +23,7 @@ import type {
   ReaderPickerSettings,
 } from '../../ShellHost.js';
 import { errorText, isRecord } from '../WindowConfig.cjs';
+import { repairArchiveSeam } from './CbzArchiveSeam.cjs';
 
 // CONFIG AND CONTRACT — native archive work stays here, including its worker.
 const SCHEME = 'yuzread-page';
@@ -728,6 +729,14 @@ async function runArchiveWorker() {
     extraReserved += variant.bytes;
   }
   const imageOptions = { limitInputPixels: settings.maxInputPixels, failOn: 'error' } as const;
+  const pageImage = async (input: Buffer, page: PageMetadata, repaired: string) => {
+    const image = sharp(input, imageOptions).rotate();
+    // An optional pixel repair must never prevent the original page from opening.
+    const ready = await repairArchiveSeam(image, page.width, page.height, repaired).catch(
+      () => false,
+    );
+    return ready ? sharp(repaired, imageOptions) : image;
+  };
   const bytes = async (entry: IndexedEntry, maximum = settings.maxEntryBytes): Promise<Buffer> => {
     const archive = zip;
     if (!archive) throw new Error('Archive is not open');
@@ -919,8 +928,8 @@ async function runArchiveWorker() {
         const inputMs = performance.now() - start,
           imageStart = performance.now();
         const base = path.join(temporary, 'p');
-        const info = await sharp(input, imageOptions)
-          .rotate()
+        const image = await pageImage(input, page, path.join(temporary, 'repaired.png'));
+        const info = await image
           .resize({ width: target, withoutEnlargement: true })
           .png({ compressionLevel: 1 })
           .tile({
@@ -1022,15 +1031,16 @@ async function runArchiveWorker() {
       );
     const identity = { sourceRevision: data.sourceRevision, pageId: page.id, width: target };
     const file = cacheFile(data.directory, identity),
-      temporary = path.join(data.directory, `.prepare-${randomUUID()}.tmp`);
+      temporary = path.join(data.directory, `.prepare-${randomUUID()}.tmp`),
+      repaired = `${temporary}.png`;
     baseReserved = true;
     try {
       const inputStart = data.diagnostics ? performance.now() : 0;
       const input = await bytes(entry);
       const inputMs = data.diagnostics ? performance.now() - inputStart : 0;
       const imageStart = data.diagnostics ? performance.now() : 0;
-      const info = await sharp(input, imageOptions)
-        .rotate()
+      const image = await pageImage(input, page, repaired);
+      const info = await image
         .resize({ width: target, withoutEnlargement: true })
         .png({ compressionLevel: 1 })
         .toFile(temporary);
@@ -1069,6 +1079,7 @@ async function runArchiveWorker() {
         ? { ...variant, timing: { inputMs, imageMs, cacheHit: false } }
         : variant;
     } finally {
+      await fs.rm(repaired, { force: true });
       await fs.rm(temporary, { force: true });
     }
   }
