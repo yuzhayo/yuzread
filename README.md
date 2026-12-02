@@ -1037,3 +1037,13 @@ Workspaces contain only their labels; catalog behavior remains unimplemented.
 **Why:** The screenshot’s vertical line was already present as a one-pixel column in the original image.
 
 **Result:** Code checks and 54 focused tests passed. The archive worker repaired the screenshot page at 742 and 480 pixels wide, preserved neighboring non-matches and retained the horizontal repair. The dev build includes the fix.
+
+## 2026-12-03 06:50 +07:00 - Thumbnail covers show their title and chapter count
+
+**Summary:** Every cover in Library and History now draws its name along the bottom and its chapter count in the top-right corner. Long names stop at two lines. Both labels are transparent plates with a blurred dark backing, so the text stays readable over any artwork without hiding the cover.
+
+**Done:** `ThumbnailGrid.tsx` draws the two plates inside each cover tile, above the artwork and below the pin outline. They are `aria-hidden`, `pointer-events: none`, and the cover's own button still handles single-click select and double-click open. A scan now stores a `chapterCount` on each catalog title: it qualifies every `.cbz` in the folder, so the number matches what Section 3 lists. The field is optional in `ShellHost.d.ts`, validated in the screen ports, kept by group/membership/folder writes, and never written just by opening the catalog. `chapter` and `chapterUnknown` are configured labels. Rebuilt dev, daily portable and ZIP.
+
+**Why:** Browse covers carried no foreground information, and the browse snapshot had no chapter data at all, so a real number could not be shown without storing it.
+
+**Result:** `npm run check:code` passed (154 production files). A new rendered-markup test proved the two-line clamp, both plates per cover, `CH 12` / `CH 0` / `CH —`, and that the plates add no button, link or tab stop. The native store test proved a scan writes 2 and 1 chapters, a later group write keeps them, restart restores them without enumerating folders, and only a new scan changes them. The packaged build loaded the operator's real 177-title catalog unchanged and did not rewrite it. Four package checks passed; all eleven persistent portable files kept their hashes and 140 built/config files matched the daily portable and ZIP. New ZIP SHA-256: `1e24b672d5c42e706e60c1d755a9dab542e8702bfc53e5a65e20c5ef9fa68066`. No desktop UI automation was run, so the exact look at the chosen column count is still the operator's visual check.

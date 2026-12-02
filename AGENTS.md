@@ -6,13 +6,13 @@ must not have to retell the project history to each agent.
 
 ## Workspace checkpoint
 
-- **Last documentation update:** 2026-12-03 06:09 +07:00
-- **Documented implementation HEAD:** `7b2d304766e65a239fdc66bc029630c01dd9aad0`
-- **Commit time:** `2026-12-03T06:08:51+07:00`
-- **Commit subject:** `Fix vertical image stitches in Reader page preparation`
+- **Last documentation update:** 2026-12-03 06:50 +07:00
+- **Documented implementation HEAD:** `9ae187d3160189576403edccf16c878ad1c0cd57`
+- **Commit time:** `2026-12-03T06:46:01+07:00`
+- **Commit subject:** `feat: draw thumbnail title and chapter plates in Library and History`
 - **Branch/upstream:** `main` → `origin/main`
-- **Previous baseline:** `0a74352` (Library opens LIBRARY and persists thumbnail preferences)
-- **Relationship:** Dev includes the vertical stitch repair. The daily portable and ZIP still reflect `0a74352`; that rebuild preserved all eleven persistent files and verified 140 built/config files. ZIP SHA-256: `4eb5e4bb38100bf9835f8a94706b4b164b4a5302b02f755d2c0f790473a96f20`.
+- **Previous baseline:** `178b945` (vertical stitch verification documented)
+- **Relationship:** Dev, the daily portable and the ZIP now include the thumbnail plates and the scanned chapter count. The rebuild preserved all eleven persistent files and verified 140 built/config files. ZIP SHA-256: `1e24b672d5c42e706e60c1d755a9dab542e8702bfc53e5a65e20c5ef9fa68066`.
 
 Required preflight:
 
@@ -456,10 +456,12 @@ Current unfinished work is recorded in the **Current unfinished work** section b
   scrolls horizontally when the full label and controls do not fit the minimum width.
   REFRESH/SCAN uses the path chosen in Settings. Choosing a new root does not scan or swap
   the current catalog.
-- `ThumbnailGridContract.ts` computes the continuous row window; `ThumbnailGrid.tsx` draws
-  the intersecting rows plus one browse buffer row on either side. The preview receives
+- `ThumbnailGridContract.ts` computes the continuous row window and the chapter caption rule;
+  `ThumbnailGrid.tsx` draws the intersecting rows plus one browse buffer row on either side and
+  the two cover plates. The preview receives
   the filtered title count, selection index and scroll offset. It uses the same row calculation
-  to show the same partial row and selection without a title list or artwork requests.
+  to show the same partial row and selection without a title list or artwork requests, and it
+  draws no plates.
 - Below GRID THUMBNAIL, the initially collapsed PATH and GROUP cards share the scrollable settings
   area. PATH chooses a directory through the Windows picker. GROUP adds named rows and toggles
   row trash buttons. Save and Cancel are 88 px each (`options.buttonWidthPx` on the groups section) and wrap as a pair
@@ -524,6 +526,16 @@ Current unfinished work is recorded in the **Current unfinished work** section b
   remain independent. The previous six-column choice was never stored by the old build; choose it
   once in the updated build. Isolated native-store, grid-lifetime and actual port-connection checks
   passed; no desktop UI automation was run for this change.
+- Every browse and History cover carries two foreground plates drawn by `ThumbnailGrid.tsx`:
+  the title at the bottom and `CH <count>` in the top-right, each inset 4% from the cover edge.
+  Both plates are transparent boxes with a 55% black backing and a 4 px backdrop blur behind
+  sharp white text with a shadow. Long names clamp to two lines with any-break wrapping so a
+  single long word still wraps; unnamed titles draw no title plate and a title's `CH —` means the
+  catalog has no scanned number. The plates are `aria-hidden`, `pointer-events: none`, drawn
+  outside the cover button, and the pin outline still paints above them. `chapter` and
+  `chapterUnknown` are configured labels for Workspace 1 (`browseLabels`) and History (`labels`).
+  Cover geometry, selection ring, single-click select, double-click open and the 2:3 ratio are
+  unchanged.
 - Earlier portable evidence for the previous two-axis layout:
   `.runtime/grid-preview-1795942688345-portable/`. Seven persistent files matched before and
   after rebuilding and QA: `.runtime/library-thumbnail-grid-20261129-155024/`.
@@ -534,6 +546,12 @@ Current unfinished work is recorded in the **Current unfinished work** section b
   Latest packaged scan/cover/Section 3 proof: `.runtime/collection-1795979096122-portable/`;
   catalog restore without Settings: `.runtime/ownership-1795979102428/`. Eight persistent
   portable file hashes matched across the build and isolated QA (`.runtime/library-folder-catalog-20261130/`).
+- A scan now also stores optional `chapterCount` on each title: every `.cbz` in the folder is
+  qualified as a real chapter, so the number equals what Section 3 will list and the cover plate
+  never overstates it. Because that validates all archives rather than only the first, a first
+  scan of a large library is slower than before. The count is written only by a scan; group,
+  membership and folder writes keep it, opening the catalog never rewrites the file, and a
+  catalog saved before this field stays valid and shows `CH —` until the next REFRESH/SCAN.
 - Fixed-spacing portable check: child bounds at 1350 × 1103 and 650 × 760, table sorting,
   sticky scroll and seven matching persistent-file hashes: `.runtime/library-title-child-gaps-20261129-144255/`.
 - Sidebar home navigation: `check:code` and a focused packaged Library check passed.
@@ -641,10 +659,11 @@ the operator's dev Reader, not to the replay.
 
 ### Current unfinished work
 
-- Thumbnail overlay design is recorded but not implemented: a transparent bottom title label
-  that wraps long names onto two lines, and a transparent top-right area for contained-chapter
-  information, approximately positioned as in the operator's screenshot. Blur/tint belongs behind
-  the sharp text; preserve cover geometry, selection/open actions and pin outlines.
+- The thumbnail plates are verified by rendered markup and native-store checks, not by a live
+  window. Their exact look, blur strength and text size at the operator's chosen column count are
+  still the operator's visual check; no position, colour or size was tuned against a screenshot.
+- The chapter number is only as fresh as the last scan. Adding chapters to a folder does not
+  change any cover plate until REFRESH/SCAN runs.
 - The broader `library-layout.test.mjs` run has an existing Downloader static-shell test failure
   against the newly rebuilt Downloader shell. The Library cases passed, including the new native
   thumbnail-settings connection. The obsolete Downloader test was not changed by the Library fix.
@@ -755,9 +774,9 @@ C:\Apps\yuzread\
 │   │   ├── LibraryColorPickerFrame.node.d.ts Type contract for the compiled Node-API export.
 │   │   ├── LibraryColorPickerBuild.ps1     Build the x64 native binding into electron-built/library.
 │   │   ├── LibraryPresentation.cts        Load the app-level catalog and resolve named palette references in Library layouts.
-│   │   ├── LibraryCollectionState.cts     Durable catalog/groups, current chapter IDs and verified title-folder opening.
+│   │   ├── LibraryCollectionState.cts     Durable catalog/groups, scanned chapter counts, current chapter IDs and verified title-folder opening.
 │   │   ├── LibraryHistoryState.cts        Persist recent titles and pins, reconcile Reader progress and revoke deleted records.
-│   │   ├── collection/LibraryCollectionTitleFiles.cts Shallow CBZ discovery, folder identity and listed archive validation.
+│   │   ├── collection/LibraryCollectionTitleFiles.cts Qualified CBZ discovery, folder identity, listed archive validation and the scanned chapter count.
 │   │   ├── collection/LibraryCollectionCover.cts      Bounded thumbnail decoding, caching and resource lifetime.
 │   │   ├── LibraryFolderPicker.cts        Parented Windows directory chooser.
 │   │   └── LibraryLayoutState.cts         Atomic Library layout persistence; merge validated thumbnail patches with sidebar writes.
@@ -863,7 +882,7 @@ C:\Apps\yuzread\
 │   │   │   ├── LibraryAppearanceEditor.css Appearance editor and palette layout, narrow-window presentation.
 │   │   │   ├── LibraryNumberRow.tsx       Shared numeric row and Settings label-cell style for thumbnail counts and font sizes.
 │   │   │   ├── LibraryGroupPicker.tsx     In-window group filter or multi-membership picker.
-│   │   │   ├── ThumbnailGrid.tsx          Render the continuous browse plane at real or preview scale.
+│   │   │   ├── ThumbnailGrid.tsx          Render the continuous browse plane, cover plates at real or preview scale.
 │   │   │   ├── LibraryCoverImages.ts      Load visible catalog covers for Library browse and History.
 │   │   │   └── ThumbnailGridContract.ts   Continuous row window, grid state, count commands and preview payload.
 │   │   ├── body\
@@ -946,6 +965,7 @@ C:\Apps\yuzread\
 │   ├── reader-history-save.test.mjs       Windows bookmark lock recovery, native Resume handoff and checkpoint cadence/status.
 │   ├── reader-image-seams.test.mjs        Pixel-exact scanline repair and intentional-border preservation.
 │   ├── library-thumbnail-grid.test.mjs    Cover geometry, limits, saved density and Auto Fill restoration.
+│   ├── library-thumbnail-overlay.test.mjs Rendered cover plates: two-line title, chapter caption, click-through.
 │   ├── library-thumbnail-grid-smoke.mjs   Preview parity, controls, resizing and per-cover title navigation.
 │   ├── library-title-children.mjs         Fixed child-edge spacing, header sort and scroll assertions.
 │   ├── modular-area-proof.mjs             Runtime proof of automatic area/child discovery.
