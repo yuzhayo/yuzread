@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
+import { setTimeout as wait } from 'node:timers/promises';
 import { isRecord } from './WindowConfig.cjs';
 import type { ReadingPosition } from '../ShellHost.js';
 
@@ -18,13 +19,39 @@ export const readingPosition = (v: unknown): v is ReadingPosition =>
   v.zoom >= 0.25 &&
   v.zoom <= 8 &&
   [v.pageX, v.pageY, v.viewX, v.viewY].every(fraction);
+const temporaryPath = (file: string) => `${file}.${randomUUID()}.tmp`;
+const writeOptions = { flag: 'wx', flush: true };
 export function writeHistoryJson(file: string, value: unknown) {
-  const temporary = `${file}.${randomUUID()}.tmp`;
+  const temporary = temporaryPath(file);
   try {
-    fs.writeFileSync(temporary, JSON.stringify(value), { flag: 'wx', flush: true });
+    fs.writeFileSync(temporary, JSON.stringify(value), writeOptions);
     fs.renameSync(temporary, file);
   } finally {
     fs.rmSync(temporary, { force: true });
+  }
+}
+// Library may briefly hold progress.json open while Windows tries to replace it.
+export async function writeHistoryProgress(file: string, value: unknown): Promise<void> {
+  const temporary = temporaryPath(file);
+  try {
+    await fs.promises.writeFile(temporary, JSON.stringify(value), writeOptions);
+    for (let attempt = 0; ; attempt++) {
+      try {
+        await fs.promises.rename(temporary, file);
+        return;
+      } catch (error) {
+        if (
+          attempt >= 5 ||
+          !isRecord(error) ||
+          !['EPERM', 'EBUSY', 'EACCES'].includes(String(error.code))
+        )
+          throw error;
+        await wait(10 * (attempt + 1));
+      }
+    }
+  } catch (error) {
+    await fs.promises.rm(temporary, { force: true }).catch(() => {});
+    throw error;
   }
 }
 export function readHistoryJson(file: string): unknown {

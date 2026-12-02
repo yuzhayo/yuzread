@@ -186,6 +186,7 @@ let collectionStore: Awaited<ReturnType<typeof createLibraryCollectionState>> | 
 let appearanceStore: Awaited<ReturnType<typeof createLibraryAppearanceState>> | undefined;
 let scrollAnywhere: ReturnType<typeof createReaderGlobalWheel> | undefined;
 let quitting = false;
+let historyDrain: Promise<void> | undefined;
 let flushBeforeQuit: (() => boolean) | undefined;
 
 if (!ownsLock) app.quit();
@@ -438,7 +439,7 @@ else {
             const reading = historyReader.claim(next.token, next.file);
             const result = await archive.open(options, next.file);
             if (!result.ok || !('chapter' in result)) {
-              historyReader.finish(next.token);
+              await historyReader.finish(next.token);
               return result;
             }
             historyReader.bind(next.token, result.chapter);
@@ -462,8 +463,8 @@ else {
         ) => archive?.chapter(catalogId, entryId, options, priority) ?? unavailableReader(),
         'reader:prepare': (id: unknown, index: unknown, decodeWidth: unknown, priority?: unknown) =>
           archive?.prepare(id, index, decodeWidth, priority) ?? unavailableReader(),
-        'reader:release': (id: unknown) => {
-          if (typeof id === 'string') historyReader?.release(id);
+        'reader:release': async (id: unknown) => {
+          if (typeof id === 'string') await historyReader?.release(id);
           return archive?.release(id) ?? unavailableReader();
         },
         'reader:diagnostics': (events: unknown) =>
@@ -498,7 +499,7 @@ else {
         );
       for (const channel of channels) handle(channel, handlers[channel]);
       currentWindow.once('closed', () => {
-        historyReader?.close();
+        historyDrain = historyReader?.close();
         clearTimeout(closeTimeout);
         flushBeforeQuit = undefined;
         history?.close();
@@ -521,11 +522,15 @@ else {
       window?.close();
       return;
     }
-    if ((log || reader || preferences || scrollAnywhere || libraryLayout) && !quitting) {
+    if (
+      (log || reader || preferences || scrollAnywhere || libraryLayout || historyDrain) &&
+      !quitting
+    ) {
       event.preventDefault();
       quitting = true;
       void Promise.allSettled([
         reader?.dispose(),
+        historyDrain,
         log?.flush(),
         preferences?.flush(),
         libraryLayout?.flush(),

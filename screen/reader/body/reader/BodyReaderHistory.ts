@@ -78,34 +78,53 @@ export function restoreReadingPosition(
 // not for every wheel tick. Replacement and window close flush the final point immediately.
 export function createReadingCheckpoint(
   save: (value: HistoryReading) => Promise<Result>,
-  report: (message: string) => void,
+  report: (message: string | null) => void,
 ) {
-  let active: { token: string; capture: () => ReadingPosition | null; last: string } | null = null;
+  interface Checkpoint {
+    token: string;
+    capture(): ReadingPosition | null;
+    saved: string;
+    latest?: ReadingPosition;
+    pending?: Promise<Result>;
+  }
+  let active: Checkpoint | null = null;
   let timer: ReturnType<typeof setTimeout> | undefined;
-  let pending: Promise<Result> = Promise.resolve({ ok: true });
-  function flush(): Promise<Result> {
+
+  async function drain(session: Checkpoint): Promise<Result> {
+    let result: Result = { ok: true };
+    try {
+      while (session.latest) {
+        const position = session.latest;
+        delete session.latest;
+        const key = JSON.stringify(position);
+        if (key === session.saved) continue;
+        result = await save({ token: session.token, position }).catch(() => ({
+          ok: false as const,
+          error: 'Could not save the reading position.',
+        }));
+        if (result.ok) session.saved = key;
+        if (active === session) report(result.ok ? null : result.error);
+      }
+      return result;
+    } finally {
+      delete session.pending;
+    }
+  }
+  async function flush(): Promise<Result> {
     clearTimeout(timer);
     timer = undefined;
-    const session = active,
-      position = session?.capture();
-    if (!session || !position) return pending;
-    const key = JSON.stringify(position);
-    if (key === session.last) return pending;
-    session.last = key;
-    pending = save({ token: session.token, position })
-      .catch(() => ({ ok: false as const, error: 'Could not save the reading position.' }))
-      .then((result) => {
-        if (!result.ok && active === session) {
-          if (session.last === key) session.last = '';
-          report(result.error);
-        }
-        return result;
-      });
-    return pending;
+    const session = active;
+    if (!session) return { ok: true };
+    const position = session.capture();
+    if (position) {
+      session.latest = position;
+      session.pending ??= Promise.resolve().then(() => drain(session));
+    }
+    return session.pending ?? { ok: true };
   }
   return {
     track(token: string, capture: () => ReadingPosition | null) {
-      active = { token, capture, last: '' };
+      active = { token, capture, saved: '' };
       void flush();
     },
     schedule() {
@@ -113,8 +132,9 @@ export function createReadingCheckpoint(
     },
     flush,
     detach() {
-      void flush();
+      const pending = flush();
       active = null;
+      return pending;
     },
   };
 }

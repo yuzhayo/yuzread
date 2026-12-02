@@ -7,7 +7,7 @@ import {
   historyToken,
   readingPosition,
   readHistoryJson,
-  writeHistoryJson,
+  writeHistoryProgress,
   missingHistoryFile,
 } from '../HistoryExchange.cjs';
 import type { Chapter, HistoryReading, ReadingPosition, Result } from '../../ShellHost.js';
@@ -16,27 +16,45 @@ export function createReaderHistoryExchange(profile: string) {
   const root = historyExchangeRoot(profile);
   const sessions = new Map<
     string,
-    { chapter: Chapter; sequence: number; position: ReadingPosition | null; revoked: boolean }
+    {
+      chapter: Chapter;
+      sequence: number;
+      position: ReadingPosition | null;
+      revoked: boolean;
+      pending?: Promise<Result>;
+    }
   >();
-  function finish(token: string) {
+  const finishing = new Map<string, Promise<void>>();
+  const progressPath = (token: string) => path.join(root, token, 'progress.json');
+  function finish(token: string): Promise<void> | undefined {
+    if (!historyToken(token)) return;
+    const existing = finishing.get(token);
+    if (existing) return existing;
     const session = sessions.get(token);
     sessions.delete(token);
-    if (!historyToken(token) || session?.revoked) return;
-    try {
-      writeHistoryJson(path.join(root, token, 'progress.json'), {
-        sequence: (session?.sequence ?? 0) + 1,
-        position: session?.position ?? null,
-        closed: true,
-      });
-    } catch (e) {
-      if (!missingHistoryFile(e)) console.error('Could not finalize History checkpoint:', e);
-    }
+    const pending = (async () => {
+      await session?.pending;
+      if (session?.revoked) return;
+      try {
+        await writeHistoryProgress(progressPath(token), {
+          sequence: (session?.sequence ?? 0) + 1,
+          position: session?.position ?? null,
+          closed: true,
+        });
+      } catch (error) {
+        if (!missingHistoryFile(error))
+          console.error('Could not finalize History checkpoint:', error);
+      }
+    })().finally(() => finishing.delete(token));
+    finishing.set(token, pending);
+    return pending;
   }
   return {
     active: () => [...sessions.values()].some((session) => !session.revoked),
     finish,
-    close() {
+    async close() {
       for (const token of sessions.keys()) finish(token);
+      await Promise.all(finishing.values());
     },
     claim(token: string, file: string): HistoryReading {
       if (!historyToken(token)) throw new Error('Invalid History request.');
@@ -82,36 +100,46 @@ export function createReaderHistoryExchange(profile: string) {
     bind(token: string, chapter: Chapter) {
       sessions.set(token, { chapter, sequence: 0, position: null, revoked: false });
     },
-    release(id: string) {
+    async release(id: string) {
+      const releases: Promise<void>[] = [];
       for (const [token, session] of sessions)
-        if (session.chapter.id === id || session.chapter.catalogId === id) finish(token);
+        if (session.chapter.id === id || session.chapter.catalogId === id) {
+          const pending = finish(token);
+          if (pending) releases.push(pending);
+        }
+      await Promise.all(releases);
     },
-    save(update: unknown): Result {
+    async save(update: unknown): Promise<Result> {
       if (!isRecord(update) || !historyToken(update.token) || !readingPosition(update.position))
         return { ok: false, error: 'Invalid Reader position.' };
-      const session = sessions.get(update.token);
+      const { token, position } = update;
+      const session = sessions.get(token);
       if (session?.revoked) return { ok: true };
-      const position = update.position;
       if (
         !session ||
         position.sourceRevision !== session.chapter.sourceRevision ||
         !session.chapter.pages.some((page) => page.id === position.pageId)
       )
         return { ok: false, error: 'Reading session has changed.' };
-      try {
-        writeHistoryJson(path.join(root, update.token, 'progress.json'), {
-          sequence: ++session.sequence,
-          position,
-        });
-        session.position = position;
-        return { ok: true };
-      } catch (e) {
-        if (missingHistoryFile(e)) {
-          session.revoked = true;
+      const previous = session.pending ?? Promise.resolve();
+      const pending = previous.then(async (): Promise<Result> => {
+        if (session.revoked) return { ok: true };
+        try {
+          const sequence = session.sequence + 1;
+          await writeHistoryProgress(progressPath(token), { sequence, position });
+          session.sequence = sequence;
+          session.position = position;
           return { ok: true };
+        } catch (error) {
+          if (missingHistoryFile(error)) {
+            session.revoked = true;
+            return { ok: true };
+          }
+          return { ok: false, error: 'Could not save the reading position.' };
         }
-        return { ok: false, error: 'Could not save the reading position.' };
-      }
+      });
+      session.pending = pending;
+      return pending;
     },
   };
 }

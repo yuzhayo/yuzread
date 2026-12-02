@@ -994,10 +994,11 @@ export default function BodyReader({ config, input }: ChildProps<ReaderConfig, B
   const rendererRebuilding = useRef<Promise<ReturnType<typeof attachReaderPixi> | null> | null>(
     null,
   );
+  const [bookmarkWarning, setBookmarkWarning] = useState<string | null>(null);
   const checkpoint = useMemo(
     () =>
       createReadingCheckpoint(input.saveHistoryPosition, (message) => {
-        if (alive.current) setDisplay((previous) => ({ ...previous, error: message }));
+        if (alive.current) setBookmarkWarning(message);
       }),
     [input.saveHistoryPosition],
   );
@@ -1995,6 +1996,8 @@ export default function BodyReader({ config, input }: ChildProps<ReaderConfig, B
         for (const page of staging.pages.slice(0, config.initialPages))
           if (!(await prepare(staging, page, decodeWidth))) return;
       }
+      await checkpoint.detach();
+      if (!alive.current) return;
       const first = staging.images.size;
       const record = buildChapter(staging);
       const session: ReaderSession = {
@@ -2018,7 +2021,7 @@ export default function BodyReader({ config, input }: ChildProps<ReaderConfig, B
         observer: new IntersectionObserver(() => reconcile(session), { root: view }),
       };
       cancelZoom.current?.();
-      checkpoint.detach();
+      setBookmarkWarning(null);
       reading.current = session;
       current.current = staging;
       if (position && strip.current) {
@@ -2406,15 +2409,14 @@ export default function BodyReader({ config, input }: ChildProps<ReaderConfig, B
       reconcile(session);
     };
     view.addEventListener('scroll', scroll, { passive: true });
-    const settled = () => {
+    const blurred = () => {
       void checkpoint.flush();
     };
-    view.addEventListener('scrollend', settled);
-    window.addEventListener('blur', settled);
+    // GPU motion mirrors scrollTop on each frame; those updates also emit scrollend.
+    window.addEventListener('blur', blurred);
     return () => {
       view.removeEventListener('scroll', scroll);
-      view.removeEventListener('scrollend', settled);
-      window.removeEventListener('blur', settled);
+      window.removeEventListener('blur', blurred);
     };
   }, [checkpoint]);
 
@@ -2422,7 +2424,7 @@ export default function BodyReader({ config, input }: ChildProps<ReaderConfig, B
   useEffect(() => {
     alive.current = true;
     const cleanup = () => {
-      checkpoint.detach();
+      void checkpoint.detach();
       cancelZoom.current?.();
       alive.current = false;
       release(candidate.current);
@@ -2653,10 +2655,12 @@ export default function BodyReader({ config, input }: ChildProps<ReaderConfig, B
     ? `${config.labels.failed}: ${display.error}`
     : display.phase
       ? config.labels[display.phase]
-      : display.total
-        ? `${display.name} · ${display.count}/${display.total}${display.count === display.total ? ` · ${config.labels.ready}` : ''}`
-        : config.labels.empty;
-  const overlayVisible = Boolean(display.phase || display.error);
+      : (bookmarkWarning ??
+        (display.total
+          ? `${display.name} · ${display.count}/${display.total}${display.count === display.total ? ` · ${config.labels.ready}` : ''}`
+          : config.labels.empty));
+  const statusError = Boolean(display.error || (!display.phase && bookmarkWarning));
+  const overlayVisible = Boolean(display.phase || statusError);
 
   // STATE AND COORDINATION — publish phase so the Windows area can reflect reader state.
   useEffect(() => {
@@ -2747,7 +2751,7 @@ export default function BodyReader({ config, input }: ChildProps<ReaderConfig, B
           data-reader-status
           data-prepared={display.count}
           data-total={display.total}
-          sx={{ ...configuredSx(config.parts.status, display.error ? 'error' : undefined) }}
+          sx={{ ...configuredSx(config.parts.status, statusError ? 'error' : undefined) }}
         >
           {status}
         </Box>
