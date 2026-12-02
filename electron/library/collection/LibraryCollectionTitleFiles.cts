@@ -12,6 +12,10 @@ export interface TitleFolder {
   identity: string;
   addedUtcNs?: string;
 }
+// A scanned folder also reports how many readable chapters it currently contains.
+export interface ScannedTitle extends TitleFolder {
+  chapters: number;
+}
 export function directName(value: unknown): value is string {
   return (
     typeof value === 'string' &&
@@ -140,20 +144,25 @@ export async function titleFiles(
     );
   return { directory, chapters, covers };
 }
-export async function scanFolders(root: string, signal: AbortSignal, validated?: Set<string>) {
+export async function scanFolders(
+  root: string,
+  signal: AbortSignal,
+  validated?: Set<string>,
+): Promise<ScannedTitle[]> {
   const canonical = await fs.realpath(root);
   const directories = (await fs.readdir(canonical, { withFileTypes: true })).filter((e) =>
     e.isDirectory(),
   );
-  const result: TitleFolder[] = [];
+  const result: ScannedTitle[] = [];
   for (const entry of directories.sort((a, b) => compareNames(a.name, b.name))) {
     signal.throwIfAborted();
     const title = {
       name: entry.name,
       ...(await folderMetadata(await directPath(canonical, entry.name))),
     };
-    if ((await titleFiles(canonical, title, true, signal, validated)).chapters.length)
-      result.push(title);
+    // Count only archives that really open as chapters, so the label never claims more than the list.
+    const files = await titleFiles(canonical, title, false, signal, validated);
+    if (files.chapters.length) result.push({ ...title, chapters: files.chapters.length });
   }
   signal.throwIfAborted();
   return result;

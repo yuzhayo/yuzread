@@ -2,7 +2,7 @@ import Thumbnail from '@ui/Thumbnail.tsx';
 import type { TitleScreenItem } from '@ui/screen/TitleScreen.tsx';
 import type { ResolvedPart } from '@logic/ConfigValidation.ts';
 import type { GridSnapshot, GridPreview } from './ThumbnailGridContract.ts';
-import { browseWindow } from './ThumbnailGridContract.ts';
+import { browseWindow, chapterCaption } from './ThumbnailGridContract.ts';
 import { useRef, useLayoutEffect } from 'react';
 
 interface BrowseTitles {
@@ -13,12 +13,27 @@ interface BrowseTitles {
   openTitle(titleId: string): void;
   images: ReadonlyMap<string, string>;
   pinned?: ReadonlySet<string>;
+  chapterLabel: string;
+  chapterUnknown: string;
   scrollTop: number;
   setScrollTop(value: number): void;
 }
 type GridContents =
   | { browse: BrowseTitles; previewLabel?: never; preview?: never }
   | { previewLabel: string; preview: GridPreview; browse?: never };
+
+// UI — the labels sit above the artwork but stay transparent and click-through.
+const labelPlate = {
+  display: 'block',
+  maxWidth: '100%',
+  padding: '0.3em 0.45em',
+  borderRadius: '0.3em',
+  backgroundColor: 'rgba(0, 0, 0, 0.55)',
+  backdropFilter: 'blur(4px)',
+  color: '#fff',
+  textShadow: '0 1px 2px rgba(0, 0, 0, 0.9)',
+  lineHeight: 1.25,
+} as const;
 
 // The preview's viewBox scales the entire browse plane, including its empty space and borders.
 export default function ThumbnailGrid({
@@ -107,6 +122,61 @@ export default function ThumbnailGrid({
               />
             ) : (
               <Thumbnail part={part} fit="contain" selected={preview?.selectedIndex === index} />
+            )}
+            {title && browse && !!title.name && (
+              <span
+                aria-hidden="true"
+                data-thumbnail-title
+                style={{
+                  position: 'absolute',
+                  left: '4%',
+                  right: '4%',
+                  bottom: '4%',
+                  display: 'flex',
+                  justifyContent: 'center',
+                  pointerEvents: 'none',
+                }}
+              >
+                <span
+                  style={{
+                    ...labelPlate,
+                    display: '-webkit-box',
+                    WebkitLineClamp: 2,
+                    WebkitBoxOrient: 'vertical',
+                    overflow: 'hidden',
+                    overflowWrap: 'anywhere',
+                    textAlign: 'center',
+                    fontSize: 'clamp(9px, 6.5cqw, 16px)',
+                  }}
+                >
+                  {title.name ?? ''}
+                </span>
+              </span>
+            )}
+            {title && browse && (
+              <span
+                aria-hidden="true"
+                data-thumbnail-chapter
+                style={{
+                  position: 'absolute',
+                  top: '4%',
+                  right: '4%',
+                  display: 'flex',
+                  pointerEvents: 'none',
+                }}
+              >
+                <span
+                  style={{
+                    ...labelPlate,
+                    whiteSpace: 'nowrap',
+                    fontVariantNumeric: 'tabular-nums',
+                    letterSpacing: '0.02em',
+                    fontSize: 'clamp(8px, 5cqw, 13px)',
+                  }}
+                >
+                  {chapterCaption(browse.chapterLabel, title.chapterCount, browse.chapterUnknown)}
+                </span>
+              </span>
             )}
             {title && browse?.pinned?.has(title.id) && (
               <span

@@ -57,6 +57,8 @@ function BrowseBody({ config, openTitle, grid, browse }: LibraryBodyWorkspace1Re
             label: config.openTitleLabel,
             openTitle,
             images,
+            chapterLabel: config.browseLabels.chapter,
+            chapterUnknown: config.browseLabels.chapterUnknown,
             scrollTop: browse.scrollTop,
             setScrollTop: browse.setScrollTop,
           }}

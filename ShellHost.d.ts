@@ -115,6 +115,8 @@ export interface LibraryTitleRecord {
   addedOrder: number;
   /** Folder creation time, in exact Unix nanoseconds. Omitted when unknown. */
   addedUtcNs?: string;
+  /** Readable chapters the last scan found in this title's folder. Omitted when never scanned. */
+  chapterCount?: number;
   groupIds: string[];
 }
 export interface LibraryCollection {

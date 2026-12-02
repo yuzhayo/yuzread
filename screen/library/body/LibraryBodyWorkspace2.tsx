@@ -23,7 +23,7 @@ import { hasGridPorts } from '../shared/components/ThumbnailGridContract.ts';
 import type { GridPorts } from '../shared/components/ThumbnailGridContract.ts';
 import { useLibraryCoverImages } from '../shared/components/LibraryCoverImages.ts';
 
-const labels = ['clear', 'pin', 'unpin', 'delete', 'open'] as const;
+const labels = ['clear', 'pin', 'unpin', 'delete', 'open', 'chapter', 'chapterUnknown'] as const;
 const parts = ['action', 'body', 'thumbnail', 'button'] as const;
 interface HistoryConfig extends ResolvedConfig {
   workspaceId: string;
@@ -60,6 +60,16 @@ function HistoryWorkspace({ config, input }: ChildProps<HistoryConfig, HistoryIn
   const visible = input.activeWorkspace === config.workspaceId;
   const titles = history.ok ? history.titles : empty;
   const pinned = useMemo(() => new Set(titles.filter((t) => t.pinned).map((t) => t.id)), [titles]);
+  // History stores no chapter count, so take the number the catalog last scanned for that id.
+  const gridTitles = useMemo(() => {
+    const counts = new Map(
+      (collection?.ok ? collection.collection.titles : []).map((t) => [t.id, t.chapterCount]),
+    );
+    return titles.map((t) => {
+      const chapterCount = counts.get(t.id);
+      return { id: t.id, name: t.name, ...(chapterCount !== undefined && { chapterCount }) };
+    });
+  }, [titles, collection]);
   const selected = titles.find((t) => t.id === selection);
   const message = error || (history.ok ? history.notice : history.error);
   const images = useLibraryCoverImages(
@@ -147,13 +157,15 @@ function HistoryWorkspace({ config, input }: ChildProps<HistoryConfig, HistoryIn
                 part={config.parts.thumbnail}
                 background={config.parts.body.visual.colors.background}
                 browse={{
-                  titles,
+                  titles: gridTitles,
                   selectedId: selected?.id ?? null,
                   select,
                   label: config.labels.open,
                   openTitle: (id) => void act({ action: 'open', titleId: id }),
                   images,
                   pinned,
+                  chapterLabel: config.labels.chapter,
+                  chapterUnknown: config.labels.chapterUnknown,
                   scrollTop,
                   setScrollTop,
                 }}

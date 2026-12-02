@@ -383,3 +383,45 @@ test('first use stays empty until a folder is saved and only untouched legacy se
   assert.deepEqual(JSON.parse(await fs.readFile(file, 'utf8')).titles, catalog.titles.slice(1));
   await store.close();
 });
+
+test('a scan stores each title the readable chapter count, and later writes keep it', async (t) => {
+  const scratch = path.resolve('.agents-temp');
+  await fs.mkdir(scratch, { recursive: true });
+  const dir = await fs.mkdtemp(path.join(scratch, 'chapter-count-'));
+  t.after(() => fs.rm(dir, { recursive: true, force: true }));
+  const store = await createLibraryCollectionState(dir);
+  const { root, archive } = await catalogFixture(dir);
+  await store.change({ action: 'chooseFolder' }, async () => root);
+  const scanned = await store.change({ action: 'scan' });
+  assert.deepEqual(
+    scanned.collection.titles.map((title) => [title.name, title.chapterCount]),
+    [
+      ['Manga 1', 2],
+      ['Manga 2', 1],
+    ],
+  );
+  // A group edit is a sidebar-style write and must not drop the scanned counts.
+  const grouped = await store.change({ action: 'addGroup', name: 'Kept' });
+  assert.deepEqual(
+    grouped.collection.titles.map((title) => title.chapterCount),
+    [2, 1],
+  );
+  await store.close();
+  // Restart restores the stored counts without enumerating any folder again.
+  const reopened = await createLibraryCollectionState(dir);
+  assert.deepEqual(
+    reopened.snapshot().collection.titles.map((title) => title.chapterCount),
+    [2, 1],
+  );
+  // Only a new scan may change the number.
+  await fs.copyFile(archive, path.join(root, 'Manga 2', 'Chapter 3.cbz'));
+  const rescanned = await reopened.change({ action: 'scan' });
+  assert.deepEqual(
+    rescanned.collection.titles.map((title) => [title.name, title.chapterCount]),
+    [
+      ['Manga 1', 2],
+      ['Manga 2', 2],
+    ],
+  );
+  await reopened.close();
+});

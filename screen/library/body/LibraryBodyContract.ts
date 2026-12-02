@@ -114,7 +114,16 @@ export interface LibrarySettingsSectionDefinition {
 export type LibraryBodyWorkspace1Region = 'action' | 'body';
 export type BrowseSort = 'newest' | 'oldest' | 'ascending' | 'descending';
 export type BrowseLabels = Record<
-  BrowseSort | 'selectedTitle' | 'filter' | 'scan' | 'sort' | 'all' | 'empty' | 'close',
+  | BrowseSort
+  | 'selectedTitle'
+  | 'filter'
+  | 'scan'
+  | 'sort'
+  | 'all'
+  | 'empty'
+  | 'close'
+  | 'chapter'
+  | 'chapterUnknown',
   string
 >;
 export interface LibraryBrowse {

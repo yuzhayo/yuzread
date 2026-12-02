@@ -588,7 +588,9 @@
             "newest": "Newest added",
             "oldest": "Oldest added",
             "ascending": "A–Z",
-            "descending": "Z–A"
+            "descending": "Z–A",
+            "chapter": "CH",
+            "chapterUnknown": "—"
           },
           "gridSizing": {
             "spacingPx": "$layoutGapPx",
@@ -776,7 +778,9 @@
             "pin": "Pin",
             "unpin": "Unpin",
             "delete": "Delete",
-            "open": "Resume reading"
+            "open": "Resume reading",
+            "chapter": "CH",
+            "chapterUnknown": "—"
           },
           "parentId": "libraryBody",
           "label": "History",

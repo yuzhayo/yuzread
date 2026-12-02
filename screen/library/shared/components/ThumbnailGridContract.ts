@@ -30,6 +30,10 @@ export function browseWindow(grid: GridSnapshot, count: number, offset: number) 
     end = Math.min(count, endRow * columns);
   return { first, end, top, totalHeight };
 }
+// A cover caption never invents a number: an unscanned title shows the configured unknown mark.
+export function chapterCaption(label: string, count: number | undefined, unknown: string) {
+  return `${label} ${count === undefined ? unknown : count}`;
+}
 const count = (v: unknown, max: number): v is number => Number.isInteger(v) && finite(v, 1, max);
 export const isGridSizing = (v: unknown): v is GridSizing =>
   isObject(v) &&

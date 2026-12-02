@@ -18,7 +18,11 @@ import {
   titleDirectory,
   titleFiles,
 } from './collection/LibraryCollectionTitleFiles.cjs';
-import type { ListedArchive, TitleFolder } from './collection/LibraryCollectionTitleFiles.cjs';
+import type {
+  ListedArchive,
+  ScannedTitle,
+  TitleFolder,
+} from './collection/LibraryCollectionTitleFiles.cjs';
 import { createCoverCache } from './collection/LibraryCollectionCover.cjs';
 import type { HistorySource } from './LibraryHistoryState.cjs';
 
@@ -103,6 +107,7 @@ function storedCollection(v: unknown): v is StoredCollection {
           typeof title.binding.identity !== 'string' ||
           typeof title.binding.available !== 'boolean')) ||
       (title.name !== undefined && !name(title.name)) ||
+      (title.chapterCount !== undefined && !natural(title.chapterCount)) ||
       !Array.isArray(title.groupIds) ||
       !title.groupIds.every((g: unknown) => id(g) && groupIds.has(g)) ||
       new Set(title.groupIds).size !== title.groupIds.length
@@ -160,7 +165,7 @@ function changeGroups(
 }
 
 // Publish only after atomic replacement. Every command starts from the last committed state.
-function reconcile(state: StoredCollection, folders: TitleFolder[]): StoredCollection {
+function reconcile(state: StoredCollection, folders: ScannedTitle[]): StoredCollection {
   const root = state.folder;
   const previous = state.titles.filter((t) => t.binding && sameRoot(t.binding.root, root));
   const matches = new Map<string, StoredTitle[]>();
@@ -176,7 +181,7 @@ function reconcile(state: StoredCollection, folders: TitleFolder[]): StoredColle
   }
   const seen = new Set<string>();
   let nextOrder = state.titles.reduce((next, t) => Math.max(next, t.addedOrder + 1), 0);
-  const updated = folders.map(({ name, identity, addedUtcNs }): StoredTitle => {
+  const updated = folders.map(({ name, identity, addedUtcNs, chapters }): StoredTitle => {
     const k = key(identity, name);
     if (seen.has(k)) throw new Error('Ambiguous folder identity; previous catalog retained.');
     seen.add(k);
@@ -188,6 +193,7 @@ function reconcile(state: StoredCollection, folders: TitleFolder[]): StoredColle
       ...(existing ?? { id: randomUUID(), addedOrder: nextOrder++, groupIds: [] }),
       ...(firstCreationTime !== undefined && { addedUtcNs: firstCreationTime }),
       name,
+      chapterCount: chapters,
       binding: { root, identity, available: true },
     };
   });
@@ -247,11 +253,12 @@ export async function createLibraryCollectionState(
           : {}),
         titles: state.titles
           .filter((t) => active(t, state))
-          .map(({ id, name, addedOrder, addedUtcNs, groupIds }) => ({
+          .map(({ id, name, addedOrder, addedUtcNs, chapterCount, groupIds }) => ({
             id,
             ...(name !== undefined ? { name } : {}),
             addedOrder,
             ...(addedUtcNs !== undefined && { addedUtcNs }),
+            ...(chapterCount !== undefined && { chapterCount }),
             groupIds,
           })),
       },

@@ -19,6 +19,8 @@ interface TitleSection {
 export interface TitleScreenItem {
   readonly id: string;
   readonly name?: string;
+  /** Readable chapters the last scan found; absent until the catalog is scanned. */
+  readonly chapterCount?: number;
 }
 export const displayTitleName = (title: TitleScreenItem, placeholder: string) =>
   title.name ?? placeholder;

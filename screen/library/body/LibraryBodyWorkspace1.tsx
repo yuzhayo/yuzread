@@ -103,6 +103,8 @@ export function validateConfig(
       'oldest',
       'ascending',
       'descending',
+      'chapter',
+      'chapterUnknown',
     ],
     (v: unknown): v is string => typeof v === 'string' && !!v.trim(),
   );
