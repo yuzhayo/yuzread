@@ -89,6 +89,14 @@ export interface LibraryLayoutSnapshot {
   /** Expanded sidebar width in CSS pixels; null means "use the configured initial". */
   sidebarWidth: number | null;
 }
+/** Downloader-only dashboard memory: chosen workspace, collapse and divider width. */
+export interface DownloaderLayoutSnapshot {
+  version: 1;
+  workspaceId: string | null;
+  collapsed: boolean;
+  /** Expanded sidebar width in CSS pixels; null means "use the configured initial". */
+  sidebarWidth: number | null;
+}
 export interface WindowState {
   maximized: boolean;
   minimized: boolean;
@@ -287,6 +295,7 @@ export interface BootstrapData {
   config: unknown;
   readerPreferences: ReaderPreferenceSnapshot;
   libraryLayout: LibraryLayoutSnapshot;
+  downloaderLayout: DownloaderLayoutSnapshot;
   libraryCollection: LibraryCollectionResult | null;
   libraryAppearance: LibraryAppearanceData | null;
   scrollAnywhere: ReaderScrollAnywhereState;
@@ -314,6 +323,7 @@ export interface InvokeChannels {
   'shell:startup-error': { args: [message: string]; result: Result };
   'cache:clear': { args: [kind: CacheKind]; result: Result };
   'library:layout': { args: [layout: LibraryLayoutSnapshot]; result: Result };
+  'downloader:layout': { args: [layout: DownloaderLayoutSnapshot]; result: Result };
   'library:title': { args: [request: LibraryTitleRequest]; result: LibraryTitleResult };
   'library:open-chapter': { args: [request: LibraryChapterOpen]; result: Result };
   'library:open-title-folder': { args: [request: LibraryTitleReference]; result: Result };
@@ -371,6 +381,9 @@ export interface ShellHost {
     readTitle(request: LibraryTitleRequest): Promise<LibraryTitleResult>;
     openChapter(request: LibraryChapterOpen): Promise<Result>;
     openTitleFolder(request: LibraryTitleReference): Promise<Result>;
+  };
+  downloader: {
+    setLayout(layout: DownloaderLayoutSnapshot): Promise<Result>;
   };
   reader: {
     saveHistoryPosition(update: HistoryReading): Promise<Result>;

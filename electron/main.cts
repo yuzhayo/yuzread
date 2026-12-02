@@ -20,6 +20,10 @@ import { createReaderExternalOpenQueue } from './reader/ReaderExternalOpen.cjs';
 import { createReaderGlobalWheel } from './reader/ReaderGlobalWheel.cjs';
 import { readerGlobalWheelHelper } from './reader/ReaderGlobalWheelBuild.cjs';
 import { createLibraryLayoutState, defaultLibraryLayout } from './library/LibraryLayoutState.cjs';
+import {
+  createDownloaderLayoutState,
+  defaultDownloaderLayout,
+} from './downloader/DownloaderLayoutState.cjs';
 import { createLibraryCollectionState } from './library/LibraryCollectionState.cjs';
 import { createLibraryHistoryState } from './library/LibraryHistoryState.cjs';
 import { createReaderHistoryExchange } from './reader/ReaderHistoryExchange.cjs';
@@ -34,7 +38,13 @@ import {
 } from './PortableRuntime.cjs';
 import { applyPendingCacheCleanup, createCacheCleanup } from './CacheCleanup.cjs';
 import type { CacheCleanupPaths } from './CacheCleanup.cjs';
-import type { DiagnosticRecord, InvokeChannels, NativeHandlers, Result } from '../ShellHost.js';
+import type {
+  DiagnosticRecord,
+  InvokeChannels,
+  NativeHandlers,
+  Result,
+  DownloaderLayoutSnapshot,
+} from '../ShellHost.js';
 
 // CONFIG AND CONTRACT — incoming IPC is unknown; handlers satisfy the wire map.
 function diagnosticRecord(value: unknown): value is DiagnosticRecord {
@@ -67,6 +77,7 @@ const channels = [
   'shell:diagnostics',
   'shell:startup-error',
   'library:layout',
+  'downloader:layout',
   'library:collection',
   'library:title',
   'library:open-chapter',
@@ -182,6 +193,7 @@ let log: ReturnType<typeof createDiagnosticLog> | undefined;
 let reader: ReturnType<typeof createCbzReader> | undefined;
 let preferences: ReturnType<typeof createReaderPreferences> | undefined;
 let libraryLayout: ReturnType<typeof createLibraryLayoutState> | undefined;
+let downloaderLayout: ReturnType<typeof createDownloaderLayoutState> | undefined;
 let collectionStore: Awaited<ReturnType<typeof createLibraryCollectionState>> | undefined;
 let appearanceStore: Awaited<ReturnType<typeof createLibraryAppearanceState>> | undefined;
 let scrollAnywhere: ReturnType<typeof createReaderGlobalWheel> | undefined;
@@ -232,6 +244,12 @@ else {
           ? createLibraryLayoutState(app.getPath('userData'), screenConfig)
           : undefined;
       libraryLayout = currentLibraryLayout;
+      // STATE AND COORDINATION — Downloader memory is its own file, never shared with others.
+      const currentDownloaderLayout =
+        application.id === 'downloader'
+          ? createDownloaderLayoutState(app.getPath('userData'), screenConfig)
+          : undefined;
+      downloaderLayout = currentDownloaderLayout;
       collectionStore =
         application.id === 'library'
           ? await createLibraryCollectionState(
@@ -341,6 +359,7 @@ else {
           config,
           readerPreferences: currentPreferences?.snapshot() ?? { version: 1, values: {} },
           libraryLayout: currentLibraryLayout?.snapshot() ?? defaultLibraryLayout,
+          downloaderLayout: currentDownloaderLayout?.snapshot() ?? defaultDownloaderLayout,
           libraryCollection: collectionStore?.snapshot() ?? null,
           libraryAppearance: appearance ? { roles, snapshot: appearance.snapshot() } : null,
           scrollAnywhere: currentScrollAnywhere?.snapshot() ?? {
@@ -420,6 +439,11 @@ else {
           currentLibraryLayout?.update(value) ?? {
             ok: false,
             error: 'Library layout is unavailable in this application',
+          },
+        'downloader:layout': (value: unknown) =>
+          currentDownloaderLayout?.update(value) ?? {
+            ok: false,
+            error: 'Downloader layout is unavailable in this application',
           },
         'reader:open': (options: unknown) => archive?.open(options) ?? unavailableReader(),
         'reader:history-position': (update: unknown) =>
@@ -534,6 +558,7 @@ else {
         log?.flush(),
         preferences?.flush(),
         libraryLayout?.flush(),
+        downloaderLayout?.flush(),
         collectionStore?.close(),
         appearanceStore?.close(),
         scrollAnywhere?.dispose(),

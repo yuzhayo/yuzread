@@ -32,8 +32,9 @@ import type {
   ReaderScrollAnywhereState,
   ReaderExternalWheel,
   LibraryLayoutSnapshot,
+  DownloaderLayoutSnapshot,
 } from '../ShellHost.js';
-import { emptyLibraryLayout } from '@logic/SidebarSizePorts.ts';
+import { emptyLibraryLayout, emptyDownloaderLayout } from '@logic/SidebarSizePorts.ts';
 import {
   createLibraryCollectionPorts,
   createOpenChapterPort,
@@ -461,6 +462,26 @@ async function start() {
       contract('native.library.layout', libraryLayout),
       libraryLayout(bootstrap.libraryLayout) ? bootstrap.libraryLayout : emptyLibraryLayout,
     ),
+    downloaderLayout: createState(
+      contract(
+        'native.downloader.layout',
+        (v: unknown): v is DownloaderLayoutSnapshot =>
+          isObject(v) &&
+          Object.keys(v).length === 4 &&
+          v.version === 1 &&
+          (v.workspaceId === null ||
+            (typeof v.workspaceId === 'string' && /^[A-Za-z][\w.-]{0,63}$/.test(v.workspaceId))) &&
+          typeof v.collapsed === 'boolean' &&
+          (v.sidebarWidth === null ||
+            (typeof v.sidebarWidth === 'number' &&
+              Number.isFinite(v.sidebarWidth) &&
+              v.sidebarWidth >= 96 &&
+              v.sidebarWidth <= 2000)),
+      ),
+      bootstrap.downloaderLayout && isObject(bootstrap.downloaderLayout)
+        ? bootstrap.downloaderLayout
+        : emptyDownloaderLayout,
+    ),
     ...createLibraryCollectionPorts(bootstrap.libraryCollection),
     ...createHistoryPorts(),
     saveHistoryPosition: createReadingPositionPort(),
@@ -472,6 +493,25 @@ async function start() {
       contract('native.library.layout.save.input', libraryLayout),
       contract('ui.result', result),
       { ok: false, error: 'Library layout storage is unavailable' },
+    ),
+    saveDownloaderLayout: createRequest(
+      contract(
+        'native.downloader.layout.save.input',
+        (v: unknown): v is DownloaderLayoutSnapshot =>
+          isObject(v) &&
+          Object.keys(v).length === 4 &&
+          v.version === 1 &&
+          (v.workspaceId === null ||
+            (typeof v.workspaceId === 'string' && /^[A-Za-z][\w.-]{0,63}$/.test(v.workspaceId))) &&
+          typeof v.collapsed === 'boolean' &&
+          (v.sidebarWidth === null ||
+            (typeof v.sidebarWidth === 'number' &&
+              Number.isFinite(v.sidebarWidth) &&
+              v.sidebarWidth >= 96 &&
+              v.sidebarWidth <= 2000)),
+      ),
+      contract('ui.result', result),
+      { ok: false, error: 'Downloader layout storage is unavailable' },
     ),
     clearCache: createRequest(
       contract('native.cache.clear.input', isCacheKind),
@@ -551,6 +591,11 @@ async function start() {
     ports.saveLibraryLayout.register(async (layout): Promise<Result> => {
       const response = await host.library.setLayout(layout);
       if (response.ok) ports.libraryLayout.publish(layout);
+      return response.ok ? { ok: true } : { ok: false, error: response.error };
+    }),
+    ports.saveDownloaderLayout.register(async (layout): Promise<Result> => {
+      const response = await host.downloader.setLayout(layout);
+      if (response.ok) ports.downloaderLayout.publish(layout);
       return response.ok ? { ok: true } : { ok: false, error: response.error };
     }),
     ports.clearCache.register((kind) => host.clearCache(kind)),

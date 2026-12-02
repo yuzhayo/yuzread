@@ -1,10 +1,10 @@
 {
   "title": "yuzread-downloader",
-  "width": 900,
-  "height": 700,
+  "width": 1550,
+  "height": 1100,
   "minWidth": 720,
   "minHeight": 500,
   "startup": "normal",
-  "background": "#0b1730",
+  "background": "#240f18",
   "icon": "electron/assets/yuzread-downloader.ico"
 }

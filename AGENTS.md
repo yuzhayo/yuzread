@@ -6,13 +6,13 @@ must not have to retell the project history to each agent.
 
 ## Workspace checkpoint
 
-- **Last documentation update:** 2026-12-03 03:00 +07:00
-- **Documented implementation HEAD:** `561f3fb7d1efab8cc3694942f57a3a7dd7ee2fa7`
-- **Commit time:** `2026-12-03T02:59:45+07:00`
-- **Commit subject:** `Repair verified midpoint image seams during Reader preparation`
+- **Last documentation update:** 2026-12-03 04:01 +07:00
+- **Documented implementation HEAD:** `b758451cfa2a794f107261829ad21ee65a2d6ddd`
+- **Commit time:** `2026-12-03T04:01:33+07:00`
+- **Commit subject:** `Rebuild Downloader shell from Library and resolve its layout gap`
 - **Branch/upstream:** `main` → `origin/main`
-- **Previous baseline:** `60d5c44` (Reader History checkpoint recovery)
-- **Relationship:** Development includes the verified source scanline repair and the History checkpoint fix. The daily portable includes the History fix; all eleven persistent portable files retained their hashes. ZIP SHA-256: `31f830a702583ba30ccb6db55990ecbdfebd4b607350fb01aeecb9ba1f9d7bcb`.
+- **Previous baseline:** `561f3fb` (Reader midpoint stitch repair)
+- **Relationship:** Development now includes the Downloader shell rebuilt from Library's proven mechanics, its own layout-gap resolver and validated layout store. Reader, Library, portable data and the shipped release artifact are unchanged.
 
 Required preflight:
 
@@ -164,6 +164,13 @@ They are outside area discovery.
 connections. `screen/library/config.json` and `screen/downloader/config.json` own
 their local layouts. `electron/*/config.json` owns native window settings.
 
+A local screen plan may declare a root `layoutGapPx` and use the `$layoutGapPx`
+token. That token is resolved, and the root key removed, by the owning app's native
+presentation module before screen validation (`library/LibraryPresentation.cts`,
+`downloader/DownloaderPresentation.cts`). A plan that uses the token without its
+resolver fails child validation silently at runtime: the affected children render
+nothing and only a diagnostic log records why.
+
 Areas may opt into `layout` with a named parent state port, synchronized group,
 default mode and parent-relative bounds variants. Group members must share mode
 names, a default and one connected state source. Every mode is checked for valid
@@ -298,6 +305,9 @@ Current unfinished work is recorded in the **Current unfinished work** section b
 - Independent Library dashboard and Downloader frameless base window.
 - Library expand/collapse sidebar, three navigation entries and three distinct
   workspaces, with configuration-owned relative placement.
+- Downloader mirrors that shell: the same windows bar, resizable sidebar and layout
+  engine, with `COMIX`, `DOWNLOAD` and `SETTING` entries paired to three workspaces
+  that each carry a configured action band above an empty body.
 - Library folder catalog, covers, chapter list, font sizing and staged color editing.
 - Actionable CACHE settings in Reader's gear popup and Library's Settings workspace, with
   role-scoped native deletion and deferred Chromium cleanup.
@@ -637,7 +647,9 @@ the operator's dev Reader, not to the replay.
 - The lower cover action, Check updates, search and extended manga
   metadata are unfinished. Section 3 supports explicit chapter opening only.
   The sidebar provides the return to the workspace. A focused dev check verified that the title action passes the saved chapter, page, zoom and page/viewport coordinates into Reader's handoff after restarting the History store. The actual button click and on-screen bottom-panel restore were not exercised. UI automation remains stopped at the operator's request.
-- Downloader acquisition/business behavior is not implemented.
+- Downloader acquisition/business behavior is not implemented. `COMIX`, `DOWNLOAD` and
+  `SETTING` render the shared action-band/body shell only; no embedded browser, download
+  queue or settings cards exist yet.
 - Downloader-to-Library completed-file layout still requires explicit design.
 - GitHub Release publication and automatic update behavior are not implemented.
 - No installer is planned unless the operator changes direction.
@@ -736,7 +748,9 @@ C:\Apps\yuzread\
 │   └── downloader\                        [native/source Downloader owner]
 │       ├── .gitkeep                       Repository marker; no runtime behavior.
 │       ├── application.json               Downloader identity/process/config declaration.
-│       └── config.json                    Downloader native window configuration.
+│       ├── config.json                    Downloader native window configuration.
+│       ├── DownloaderLayoutState.cts      Validated atomic Downloader layout persistence.
+│       └── DownloaderPresentation.cts     Resolve Downloader spacing references before screen validation.
 │
 ├── electron-built\                        [native/auto-generated] Compiled .cjs; never edit.
 │
@@ -871,13 +885,25 @@ C:\Apps\yuzread\
 │   │       ├── LibraryWindowsAreaBtnToggleSidebar.tsx Persistent header collapse/expand control.
 │   │       ├── LibraryWindowsAreaControls.tsx Library window-control child.
 │   │       └── LibraryWindowsAreaTitle.tsx Hidden Library title child.
-│   └── downloader\                        [screen/source Downloader base app]
+│   └── downloader\                        [screen/source Downloader app]
 │       ├── .gitkeep                       Repository marker; no runtime behavior.
 │       ├── config.json                    Downloader local screen plan.
 │       ├── body\
-│       │   └── DownloaderBody.tsx          Empty future Downloader feature parent/workspace.
+│       │   ├── DownloaderBody.tsx          Downloader workspace parent: placement and relay only.
+│       │   ├── DownloaderBodyContract.ts   Workspace identity/layout relay contracts.
+│       │   ├── DownloaderBodyWorkspace1.tsx COMIX workspace shell (action band + body).
+│       │   ├── DownloaderBodyWorkspace2.tsx DOWNLOAD workspace shell (action band + body).
+│       │   └── DownloaderBodyWorkspace3.tsx SETTING workspace shell (action band + body).
+│       ├── sidebar\
+│       │   ├── assets/{comix,download,setting}.png Local transparent sidebar artwork.
+│       │   ├── DownloaderSidebar.tsx       Sidebar parent: discovery and one layout writer.
+│       │   ├── DownloaderSidebarContract.ts Narrow navigation and layout relay ports.
+│       │   ├── DownloaderSidebarNavigation.tsx Entries, selection and availability owner.
+│       │   └── DownloaderSidebarResizeHandle.tsx Draggable divider and keyboard resizer.
 │       └── windows-area\
 │           ├── DownloaderWindowsArea.tsx   Downloader top-overlay parent.
+│           ├── DownloaderWindowsAreaBtnToggleSidebar.tsx Header collapse/expand control.
+│           ├── DownloaderWindowsAreaContract.ts Window and sidebar relay contracts.
 │           ├── DownloaderWindowsAreaControls.tsx Downloader window-control child.
 │           └── DownloaderWindowsAreaTitle.tsx Hidden Downloader title child.
 │

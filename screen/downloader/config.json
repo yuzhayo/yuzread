@@ -1,9 +1,115 @@
 {
   "schemaVersion": 2,
-  "status": { "ready": "Ready", "issues": "Configuration issues" },
+  "layoutGapPx": 8,
+  "status": {
+    "ready": "Ready",
+    "issues": "Configuration issues"
+  },
   "presets": {
-    "workspace": { "preset": "base", "colors": { "background": "#0b1730" } },
-    "titleBar": { "preset": "base", "colors": { "background": "#132541" } }
+    "workspace": {
+      "preset": "base",
+      "colors": {
+        "background": "#240f18"
+      }
+    },
+    "titleBar": {
+      "preset": "base",
+      "colors": {
+        "background": "#361a26"
+      }
+    },
+    "sidebar": {
+      "preset": "titleBar"
+    },
+    "sidebarHandle": {
+      "preset": "sidebar",
+      "colors": {
+        "background": "#361a26",
+        "border": "transparent"
+      },
+      "geometry": {
+        "radius": 2
+      },
+      "content": {
+        "horizontalAlign": "center",
+        "verticalAlign": "center"
+      },
+      "states": {
+        "hover": {
+          "colors": {
+            "background": "#4a2433"
+          }
+        },
+        "active": {
+          "colors": {
+            "background": "#5a2c3f"
+          }
+        },
+        "focusVisible": {
+          "colors": {
+            "outline": "#8eb8fb"
+          },
+          "geometry": {
+            "outlineWidth": 2,
+            "outlineOffset": -2,
+            "outlineStyle": "solid"
+          }
+        },
+        "disabled": {
+          "geometry": {
+            "opacity": 0.4
+          }
+        }
+      }
+    },
+    "sidebarHandleGrip": {
+      "preset": "base",
+      "colors": {
+        "background": "#d7dfea"
+      },
+      "geometry": {
+        "radius": 1,
+        "opacity": 0
+      }
+    },
+    "navigationEntry": {
+      "preset": "captionButton",
+      "geometry": {
+        "fontSize": 18,
+        "lineHeight": 1
+      },
+      "content": {
+        "horizontalAlign": "flex-start"
+      }
+    },
+    "workspaceHeading": {
+      "preset": "title",
+      "geometry": {
+        "fontSize": 18,
+        "paddingX": 0
+      },
+      "content": {
+        "horizontalAlign": "flex-start",
+        "verticalAlign": "flex-start"
+      }
+    },
+    "workspaceAction": {
+      "preset": "workspace",
+      "colors": {
+        "background": "#2d1620"
+      },
+      "content": {
+        "horizontalAlign": "flex-start",
+        "verticalAlign": "center"
+      }
+    },
+    "workspaceBody": {
+      "preset": "workspace",
+      "content": {
+        "horizontalAlign": "flex-start",
+        "verticalAlign": "flex-start"
+      }
+    }
   },
   "areas": [
     {
@@ -13,19 +119,53 @@
       "label": "Downloader window drag area",
       "enabled": true,
       "draggable": true,
-      "overlay": true,
       "zIndex": 10,
-      "bounds": { "x": 0, "y": 0, "width": 100, "height": 4 },
-      "preset": "base",
-      "hoverPreset": "titleBar",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 100,
+        "height": 5
+      },
+      "preset": "titleBar",
       "children": [
+        {
+          "id": "downloaderSidebarToggle",
+          "componentId": "downloader.toggleSidebar",
+          "parentId": "downloaderWindowsBar",
+          "label": "Toggle sidebar",
+          "enabled": true,
+          "bounds": {
+            "x": 0,
+            "y": 10,
+            "width": 6,
+            "height": 80
+          },
+          "preset": "captionButton",
+          "geometry": {
+            "iconWidth": 40,
+            "iconHeight": 80
+          },
+          "interaction": {
+            "dragRegion": "no-drag"
+          },
+          "icon": "menu",
+          "labels": {
+            "expand": "Expand sidebar",
+            "collapse": "Collapse sidebar"
+          }
+        },
         {
           "id": "downloaderTitle",
           "componentId": "downloader.title",
           "parentId": "downloaderWindowsBar",
           "label": "Downloader title",
           "enabled": false,
-          "bounds": { "x": 2, "y": 10, "width": 72, "height": 80 },
+          "bounds": {
+            "x": 2,
+            "y": 10,
+            "width": 72,
+            "height": 80
+          },
           "preset": "title"
         },
         {
@@ -34,21 +174,194 @@
           "parentId": "downloaderWindowsBar",
           "label": "Downloader window controls",
           "enabled": true,
-          "bounds": { "x": 78, "y": 10, "width": 21, "height": 80 },
+          "bounds": {
+            "x": 78,
+            "y": 10,
+            "width": 21,
+            "height": 80
+          },
           "preset": "base",
-          "interaction": { "dragRegion": "no-drag" },
+          "interaction": {
+            "dragRegion": "drag"
+          },
+          "content": {
+            "horizontalAlign": "flex-end"
+          },
           "order": ["minimize", "defaultSize", "close"],
+          "partAspectRatio": {
+            "width": 1.5,
+            "height": 1
+          },
           "gap": 2,
           "labels": {
             "minimize": "Minimize window",
-            "defaultSize": "Restore default window size",
+            "defaultSize": "Maximize window",
             "close": "Close window"
           },
-          "icons": { "minimize": "minimize", "defaultSize": "maximize", "close": "close" },
+          "icons": {
+            "minimize": "minimize",
+            "defaultSize": "maximize",
+            "close": "close"
+          },
+          "restore": {
+            "label": "Restore window",
+            "icon": "restore"
+          },
           "parts": {
-            "minimize": { "preset": "captionButton", "size": { "width": 32, "height": 100 } },
-            "defaultSize": { "preset": "captionButton", "size": { "width": 32, "height": 100 } },
-            "close": { "preset": "closeButton", "size": { "width": 32, "height": 100 } }
+            "minimize": {
+              "preset": "captionButton",
+              "size": {
+                "width": 32,
+                "height": 100
+              }
+            },
+            "defaultSize": {
+              "preset": "captionButton",
+              "size": {
+                "width": 32,
+                "height": 100
+              }
+            },
+            "close": {
+              "preset": "closeButton",
+              "size": {
+                "width": 32,
+                "height": 100
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "downloaderSidebar",
+      "parentId": "window",
+      "folder": "downloader/sidebar",
+      "label": "Downloader sidebar",
+      "enabled": true,
+      "draggable": false,
+      "zIndex": 0,
+      "bounds": {
+        "x": 0,
+        "y": 5,
+        "width": 100,
+        "height": 95
+      },
+      "layout": {
+        "port": "layoutMode",
+        "group": "downloaderDashboard",
+        "defaultMode": "expanded",
+        "variants": {
+          "expanded": {
+            "x": 0,
+            "y": 5,
+            "width": 100,
+            "height": 95
+          },
+          "collapsed": {
+            "x": 0,
+            "y": 5,
+            "width": 100,
+            "height": 95
+          }
+        }
+      },
+      "flow": {
+        "row": "downloaderDashboard",
+        "order": 0,
+        "grow": 0,
+        "port": "sidebarWidth",
+        "rail": 56,
+        "mode": "layoutMode"
+      },
+      "handles": {
+        "sidebar": {
+          "port": "sidebarWidth",
+          "initial": 200,
+          "min": 200,
+          "max": 420
+        }
+      },
+      "preset": "sidebar",
+      "children": [
+        {
+          "id": "downloaderNavigation",
+          "componentId": "downloader.navigation",
+          "parentId": "downloaderSidebar",
+          "label": "Downloader workspaces",
+          "enabled": true,
+          "bounds": {
+            "x": 0,
+            "y": 0,
+            "width": 100,
+            "height": 100
+          },
+          "spacingPx": "$layoutGapPx",
+          "rowHeightPercent": 4,
+          "preset": "base",
+          "markerWidth": 27.272727,
+          "startupWorkspaceId": "workspace3",
+          "entries": [
+            {
+              "id": "item1",
+              "workspaceId": "workspace1",
+              "label": "COMIX",
+              "icon": "comix"
+            },
+            {
+              "id": "item2",
+              "workspaceId": "workspace2",
+              "label": "DOWNLOAD",
+              "icon": "download"
+            },
+            {
+              "id": "item3",
+              "workspaceId": "workspace3",
+              "label": "SETTING",
+              "icon": "setting"
+            }
+          ],
+          "parts": {
+            "entry": {
+              "preset": "navigationEntry",
+              "size": {
+                "width": 100,
+                "height": 100
+              }
+            }
+          }
+        },
+        {
+          "id": "downloaderSidebarHandle",
+          "componentId": "downloader.sidebarHandle",
+          "parentId": "downloaderSidebar",
+          "label": "Resize sidebar",
+          "enabled": true,
+          "bounds": {
+            "x": 98.4,
+            "y": 0,
+            "width": 1.6,
+            "height": 100
+          },
+          "preset": "sidebarHandle",
+          "interaction": {
+            "pointerEvents": "auto",
+            "dragRegion": "no-drag"
+          },
+          "sidebar": {
+            "port": "sidebarWidth",
+            "initial": 200,
+            "min": 200,
+            "max": 420
+          },
+          "parts": {
+            "separator": {
+              "preset": "sidebarHandleGrip",
+              "size": {
+                "width": 20,
+                "height": 34
+              }
+            }
           }
         }
       ]
@@ -61,23 +374,243 @@
       "enabled": true,
       "draggable": false,
       "zIndex": 0,
-      "bounds": { "x": 0, "y": 0, "width": 100, "height": 100 },
+      "bounds": {
+        "x": 0,
+        "y": 5,
+        "width": 100,
+        "height": 95
+      },
+      "layout": {
+        "port": "layoutMode",
+        "group": "downloaderDashboard",
+        "defaultMode": "expanded",
+        "variants": {
+          "expanded": {
+            "x": 0,
+            "y": 5,
+            "width": 100,
+            "height": 95
+          },
+          "collapsed": {
+            "x": 0,
+            "y": 5,
+            "width": 100,
+            "height": 95
+          }
+        }
+      },
+      "flow": {
+        "row": "downloaderDashboard",
+        "order": 1,
+        "grow": 1
+      },
       "preset": "workspace",
-      "children": []
+      "children": [
+        {
+          "id": "workspace1",
+          "componentId": "downloader.workspace1",
+          "workspaceId": "workspace1",
+          "parentId": "downloaderBody",
+          "label": "COMIX",
+          "enabled": true,
+          "bounds": {
+            "x": 0,
+            "y": 0,
+            "width": 100,
+            "height": 100
+          },
+          "preset": "workspace",
+          "interaction": {
+            "pointerEvents": "none"
+          },
+          "parts": {
+            "action": {
+              "preset": "workspaceAction",
+              "size": {
+                "width": 100,
+                "height": 5.4
+              }
+            },
+            "body": {
+              "preset": "workspaceBody",
+              "size": {
+                "width": 100,
+                "height": 94.6
+              }
+            }
+          }
+        },
+        {
+          "id": "workspace2",
+          "componentId": "downloader.workspace2",
+          "workspaceId": "workspace2",
+          "parentId": "downloaderBody",
+          "label": "DOWNLOAD",
+          "enabled": true,
+          "bounds": {
+            "x": 0,
+            "y": 0,
+            "width": 100,
+            "height": 100
+          },
+          "preset": "workspace",
+          "interaction": {
+            "pointerEvents": "none"
+          },
+          "parts": {
+            "action": {
+              "preset": "workspaceAction",
+              "size": {
+                "width": 100,
+                "height": 5.4
+              }
+            },
+            "body": {
+              "preset": "workspaceBody",
+              "size": {
+                "width": 100,
+                "height": 94.6
+              }
+            }
+          }
+        },
+        {
+          "id": "workspace3",
+          "componentId": "downloader.workspace3",
+          "workspaceId": "workspace3",
+          "parentId": "downloaderBody",
+          "label": "SETTING",
+          "enabled": true,
+          "bounds": {
+            "x": 0,
+            "y": 0,
+            "width": 100,
+            "height": 100
+          },
+          "preset": "workspace",
+          "interaction": {
+            "pointerEvents": "none"
+          },
+          "parts": {
+            "action": {
+              "preset": "workspaceAction",
+              "size": {
+                "width": 100,
+                "height": 5.4
+              }
+            },
+            "body": {
+              "preset": "workspaceBody",
+              "size": {
+                "width": 100,
+                "height": 94.6
+              }
+            }
+          }
+        }
+      ]
     }
   ],
   "connections": [
     {
-      "from": { "area": "downloaderWindowsBar", "port": "action" },
-      "to": { "area": "native", "port": "windowAction" }
+      "from": {
+        "area": "downloaderWindowsBar",
+        "port": "toggleSidebar"
+      },
+      "to": {
+        "area": "downloaderSidebar",
+        "port": "toggleSidebar"
+      }
     },
     {
-      "from": { "area": "native", "port": "title" },
-      "to": { "area": "downloaderWindowsBar", "port": "title" }
+      "from": {
+        "area": "downloaderSidebar",
+        "port": "layoutMode"
+      },
+      "to": {
+        "area": "downloaderBody",
+        "port": "layoutMode"
+      }
     },
     {
-      "from": { "area": "native", "port": "windowState" },
-      "to": { "area": "downloaderWindowsBar", "port": "windowState" }
+      "from": {
+        "area": "downloaderSidebar",
+        "port": "layoutMode"
+      },
+      "to": {
+        "area": "downloaderWindowsBar",
+        "port": "layoutMode"
+      }
+    },
+    {
+      "from": {
+        "area": "downloaderSidebar",
+        "port": "activeWorkspace"
+      },
+      "to": {
+        "area": "downloaderBody",
+        "port": "activeWorkspace"
+      }
+    },
+    {
+      "from": {
+        "area": "downloaderSidebar",
+        "port": "openWorkspaceHome"
+      },
+      "to": {
+        "area": "downloaderBody",
+        "port": "openWorkspaceHome"
+      }
+    },
+    {
+      "from": {
+        "area": "downloaderBody",
+        "port": "registerWorkspace"
+      },
+      "to": {
+        "area": "downloaderSidebar",
+        "port": "registerWorkspace"
+      }
+    },
+    {
+      "from": {
+        "area": "downloaderSidebar",
+        "port": "saveLayout"
+      },
+      "to": {
+        "area": "native",
+        "port": "saveDownloaderLayout"
+      }
+    },
+    {
+      "from": {
+        "area": "downloaderWindowsBar",
+        "port": "action"
+      },
+      "to": {
+        "area": "native",
+        "port": "windowAction"
+      }
+    },
+    {
+      "from": {
+        "area": "native",
+        "port": "title"
+      },
+      "to": {
+        "area": "downloaderWindowsBar",
+        "port": "title"
+      }
+    },
+    {
+      "from": {
+        "area": "native",
+        "port": "windowState"
+      },
+      "to": {
+        "area": "downloaderWindowsBar",
+        "port": "windowState"
+      }
     }
   ]
 }

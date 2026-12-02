@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { isRecord } from './WindowConfig.cjs';
 import { resolveLibraryScreenLayout } from './library/LibraryPresentation.cjs';
+import { resolveDownloaderScreenLayout } from './downloader/DownloaderPresentation.cjs';
 
 // CONFIG AND CONTRACT — each sibling declares its identity in its own local folder.
 export interface SuiteApplication {
@@ -109,5 +110,7 @@ export function loadSuiteScreenConfiguration(
   )
     throw new Error('Screen configuration and shared appearance presets must be objects');
   const config = { ...local, presets: { ...shared.presets, ...local.presets } };
-  return application.id === 'library' ? resolveLibraryScreenLayout(config) : config;
+  if (application.id === 'library') return resolveLibraryScreenLayout(config);
+  if (application.id === 'downloader') return resolveDownloaderScreenLayout(config);
+  return config;
 }

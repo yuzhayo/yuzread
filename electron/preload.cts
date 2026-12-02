@@ -117,6 +117,20 @@ const preloadLibraryLayout = (
       Number.isFinite(value.sidebarWidth) &&
       value.sidebarWidth >= 96 &&
       value.sidebarWidth <= 2000));
+const preloadDownloaderLayout = (
+  value: unknown,
+): value is import('../ShellHost.js').DownloaderLayoutSnapshot =>
+  preloadRecord(value) &&
+  Object.keys(value).length === 4 &&
+  value.version === 1 &&
+  (value.workspaceId === null ||
+    (typeof value.workspaceId === 'string' && /^[A-Za-z][\w.-]{0,63}$/.test(value.workspaceId))) &&
+  typeof value.collapsed === 'boolean' &&
+  (value.sidebarWidth === null ||
+    (typeof value.sidebarWidth === 'number' &&
+      Number.isFinite(value.sidebarWidth) &&
+      value.sidebarWidth >= 96 &&
+      value.sidebarWidth <= 2000));
 const preloadCollectionResult = (
   v: unknown,
 ): v is import('../ShellHost.js').LibraryCollectionResult => {
@@ -227,6 +241,7 @@ const preloadBootstrap = (value: unknown): value is import('../ShellHost.js').Bo
     preloadWindowState(value.windowState) &&
     preloadPreferenceSnapshot(value.readerPreferences) &&
     preloadLibraryLayout(value.libraryLayout) &&
+    preloadDownloaderLayout(value.downloaderLayout) &&
     (value.libraryCollection === null || preloadCollectionResult(value.libraryCollection)) &&
     (value.libraryAppearance === null || preloadAppearance(value.libraryAppearance)) &&
     preloadScrollAnywhere(value.scrollAnywhere) &&
@@ -413,6 +428,9 @@ const shellHost = {
     openTitleFolder: (request) =>
       preloadInvoke('library:open-title-folder', [request], preloadResult),
     setLayout: (layout) => preloadInvoke('library:layout', [layout], preloadResult),
+  },
+  downloader: {
+    setLayout: (layout) => preloadInvoke('downloader:layout', [layout], preloadResult),
   },
   reader: {
     saveHistoryPosition: (update) =>

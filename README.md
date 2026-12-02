@@ -1007,3 +1007,13 @@ Workspaces contain only their labels; catalog behavior remains unimplemented.
 **Why:** Both reported screenshot lines were already present at row 2285 of the 732 × 4572 source images. Removing a row would shift the page geometry used for scrolling and Resume.
 
 **Result:** Code checks and all 125 tests passed. The native archive worker repaired both affected images at 732 and 480 pixels wide, and left a cut between different panels unchanged. The original archive was unchanged. This change was prepared in the development build for visual inspection.
+
+## 2026-12-03 - Rebuild the Downloader shell from Library
+
+**Summary:** Downloader now uses Library's proven windows-bar, sidebar and workspace shell instead of a parallel implementation, with only the features it needs.
+
+**Done:** Replaced the Downloader screen with a copy of Library's windows area, sidebar, navigation, resize handle and body composition, renamed to Downloader ownership and stripped of catalog, History, appearance, folder-setup and cache behavior. `COMIX`, `DOWNLOAD` and `SETTING` each pair with a workspace carrying an action band above an empty body. Added `electron/downloader/DownloaderPresentation.cts` and routed the Downloader plan through it so root `layoutGapPx` and `$layoutGapPx` resolve exactly as they do for Library. Matched the native window background to Library's and left the saved layout snapshot disconnected at startup, so Downloader opens `SETTING` like Library.
+
+**Why:** The earlier hand-written Downloader shell never resolved `$layoutGapPx`, so the navigation child failed validation and the sidebar and every workspace rendered empty with no visible error. Copying working code and removing features is more reliable than rebuilding the same mechanics from scratch.
+
+**Result:** `npm run check:code` passed (154 production files). Dev launch shows the windows bar, a 200 px sidebar with the three icon entries, and the `SETTING` workspace open by default. Driving the real window confirmed workspace switching across all three entries and sidebar collapse to 56 px and back to 200 px, with no diagnostics written for the running build.

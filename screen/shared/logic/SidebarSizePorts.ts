@@ -23,6 +23,28 @@ export const emptyLibraryLayout: LibraryLayoutSnapshot = {
   sidebarWidth: null,
 };
 
+// CONFIG AND CONTRACT — Downloader dashboard memory: pane width, collapse and selection.
+// One Downloader-only native file; Reader and Library never see these ports.
+export interface DownloaderLayoutSnapshot {
+  version: 1;
+  workspaceId: string | null;
+  collapsed: boolean;
+  sidebarWidth: number | null;
+}
+export const isDownloaderLayoutSnapshot = (value: unknown): value is DownloaderLayoutSnapshot =>
+  isObject(value) &&
+  Object.keys(value).length === 4 &&
+  value.version === 1 &&
+  (value.workspaceId === null || isId(value.workspaceId)) &&
+  typeof value.collapsed === 'boolean' &&
+  (value.sidebarWidth === null || finite(value.sidebarWidth, 96, 2000));
+export const emptyDownloaderLayout: DownloaderLayoutSnapshot = {
+  version: 1,
+  workspaceId: null,
+  collapsed: false,
+  sidebarWidth: null,
+};
+
 // LOGIC AND CALCULATIONS — the pane keeps one remembered width; collapse borrows the rail.
 export interface SidebarLimits {
   initial: number;
@@ -58,4 +80,25 @@ export const createSaveLibraryLayoutPort = () =>
             typeof value.error === 'string')),
     ),
     { ok: false, error: 'Library layout storage is unavailable' },
+  );
+
+export function createDownloaderLayoutPort(initial: DownloaderLayoutSnapshot) {
+  return createState(
+    contract('native.downloader.layout', isDownloaderLayoutSnapshot),
+    isDownloaderLayoutSnapshot(initial) ? initial : emptyDownloaderLayout,
+  );
+}
+export const createSaveDownloaderLayoutPort = () =>
+  createRequest(
+    contract('native.downloader.layout.save.input', isDownloaderLayoutSnapshot),
+    contract(
+      'ui.result',
+      (value: unknown): value is { ok: true } | { ok: false; error: string } =>
+        isObject(value) &&
+        ((value.ok === true && Object.keys(value).length === 1) ||
+          (value.ok === false &&
+            Object.keys(value).length === 2 &&
+            typeof value.error === 'string')),
+    ),
+    { ok: false, error: 'Downloader layout storage is unavailable' },
   );
