@@ -7,7 +7,7 @@ must not have to retell the project history to each agent.
 ## Workspace checkpoint
 
 - **Last documentation update:** 2026-12-03 04:01 +07:00
-- **Documented implementation HEAD:** `b758451cfa2a794f107261829ad21ee65a2d6ddd`
+- **Documented implementation HEAD:** `532eaf95f3f1c81ea34e8bb6f8b16c8f093669c2`
 - **Commit time:** `2026-12-03T04:01:33+07:00`
 - **Commit subject:** `Rebuild Downloader shell from Library and resolve its layout gap`
 - **Branch/upstream:** `main` → `origin/main`
