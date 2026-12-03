@@ -24,6 +24,17 @@ git status --short
 If Git disagrees with this checkpoint, Git is the source of truth. Update this
 section as part of the next completed task.
 
+## Operator's five rules
+
+These are permanent and take precedence over convenience.
+
+1. Do exactly what the operator asks. Nothing extra.
+2. Never say done until the app has been relaunched and actually looked at.
+3. If the operator's screenshot is not in context, say so. Never guess its geometry
+   and call the guess a match.
+4. No side quests. Read the file needed, change it, build, relaunch, report.
+5. Short answers.
+
 ## Who am I?
 
 You are the operator's implementation partner for Yuzread. The operator owns the
