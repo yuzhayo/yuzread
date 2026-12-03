@@ -285,7 +285,7 @@
         "x": 0,
         "y": 0,
         "width": 100,
-        "height": 5
+        "height": 3.5
       },
       "preset": "titleBar",
       "children": [
@@ -404,9 +404,9 @@
       "zIndex": 0,
       "bounds": {
         "x": 0,
-        "y": 5,
+        "y": 3.5,
         "width": 100,
-        "height": 95
+        "height": 96.5
       },
       "layout": {
         "port": "layoutMode",
@@ -415,15 +415,15 @@
         "variants": {
           "expanded": {
             "x": 0,
-            "y": 5,
+            "y": 3.5,
             "width": 100,
-            "height": 95
+            "height": 96.5
           },
           "collapsed": {
             "x": 0,
-            "y": 5,
+            "y": 3.5,
             "width": 100,
-            "height": 95
+            "height": 96.5
           }
         }
       },
@@ -537,9 +537,9 @@
       "zIndex": 0,
       "bounds": {
         "x": 0,
-        "y": 5,
+        "y": 3.5,
         "width": 100,
-        "height": 95
+        "height": 96.5
       },
       "layout": {
         "port": "layoutMode",
@@ -548,15 +548,15 @@
         "variants": {
           "expanded": {
             "x": 0,
-            "y": 5,
+            "y": 3.5,
             "width": 100,
-            "height": 95
+            "height": 96.5
           },
           "collapsed": {
             "x": 0,
-            "y": 5,
+            "y": 3.5,
             "width": 100,
-            "height": 95
+            "height": 96.5
           }
         }
       },

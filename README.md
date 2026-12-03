@@ -1077,3 +1077,13 @@ Workspaces contain only their labels; catalog behavior remains unimplemented.
 **Why:** The operator asked only for overflowing titles to wrap to two rows and for a larger chapter number. Changing the title size was extra scope the operator did not ask for.
 
 **Result:** The relaunched window at six columns renders title text at 14 px with 11 of 24 covers on two rows, and chapter numbers at 20.5 px bold. `check:code` and six focused overlay tests passed.
+
+## 2026-12-03 08:16 +07:00 - Shorter Library window bar
+
+**Summary:** The Library window bar is shorter, so the sidebar and cover area start higher.
+
+**Done:** `libraryWindowsBar` dropped from 5% to 3.5% of window height; the sidebar and workspace areas moved to `y: 3.5` with `height: 96.5` in both base bounds and both layout variants.
+
+**Why:** The operator asked for less bar height.
+
+**Result:** Relaunched at 1103 px viewport: bar 39 px (was 55), sidebar and body start at y 39 and end exactly at 1103, window controls 31 px tall. `npm run check:code` and the package build passed.
