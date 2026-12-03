@@ -206,9 +206,9 @@ test('a saved grid can arrive after initial measurement without writing a defaul
   assert.equal(model.getSnapshot().columns, ws.gridSizing.maxColumns);
 });
 
-test('a cover chapter caption shows the scanned number and never invents one', () => {
-  assert.equal(chapterCaption('CH', 12, '—'), 'CH 12');
-  assert.equal(chapterCaption('CH', 0, '—'), 'CH 0');
-  assert.equal(chapterCaption('CH', undefined, '—'), 'CH —');
-  assert.equal(chapterCaption('Chapter', 7, '?'), 'Chapter 7');
+test('a cover chapter caption shows only the scanned number and never invents one', () => {
+  assert.equal(chapterCaption(12, '—'), '12');
+  assert.equal(chapterCaption(0, '—'), '0');
+  assert.equal(chapterCaption(undefined, '—'), '—');
+  assert.equal(chapterCaption(undefined, '?'), '?');
 });

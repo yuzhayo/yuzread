@@ -13,7 +13,6 @@ interface BrowseTitles {
   openTitle(titleId: string): void;
   images: ReadonlyMap<string, string>;
   pinned?: ReadonlySet<string>;
-  chapterLabel: string;
   chapterUnknown: string;
   scrollTop: number;
   setScrollTop(value: number): void;
@@ -131,21 +130,23 @@ export default function ThumbnailGrid({
                   position: 'absolute',
                   left: '4%',
                   right: '4%',
-                  bottom: '4%',
+                  bottom: '2%',
                   display: 'flex',
-                  justifyContent: 'center',
+                  justifyContent: 'flex-start',
                   pointerEvents: 'none',
                 }}
               >
                 <span
                   style={{
                     ...labelPlate,
+                    boxSizing: 'border-box',
+                    width: '100%',
                     display: '-webkit-box',
                     WebkitLineClamp: 2,
                     WebkitBoxOrient: 'vertical',
                     overflow: 'hidden',
                     overflowWrap: 'anywhere',
-                    textAlign: 'center',
+                    textAlign: 'left',
                     fontSize: 'clamp(9px, 6.5cqw, 16px)',
                   }}
                 >
@@ -174,7 +175,7 @@ export default function ThumbnailGrid({
                     fontSize: 'clamp(8px, 5cqw, 13px)',
                   }}
                 >
-                  {chapterCaption(browse.chapterLabel, title.chapterCount, browse.chapterUnknown)}
+                  {chapterCaption(title.chapterCount, browse.chapterUnknown)}
                 </span>
               </span>
             )}

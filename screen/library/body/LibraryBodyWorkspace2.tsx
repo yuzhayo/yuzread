@@ -23,7 +23,7 @@ import { hasGridPorts } from '../shared/components/ThumbnailGridContract.ts';
 import type { GridPorts } from '../shared/components/ThumbnailGridContract.ts';
 import { useLibraryCoverImages } from '../shared/components/LibraryCoverImages.ts';
 
-const labels = ['clear', 'pin', 'unpin', 'delete', 'open', 'chapter', 'chapterUnknown'] as const;
+const labels = ['clear', 'pin', 'unpin', 'delete', 'open', 'chapterUnknown'] as const;
 const parts = ['action', 'body', 'thumbnail', 'button'] as const;
 interface HistoryConfig extends ResolvedConfig {
   workspaceId: string;
@@ -164,7 +164,6 @@ function HistoryWorkspace({ config, input }: ChildProps<HistoryConfig, HistoryIn
                   openTitle: (id) => void act({ action: 'open', titleId: id }),
                   images,
                   pinned,
-                  chapterLabel: config.labels.chapter,
                   chapterUnknown: config.labels.chapterUnknown,
                   scrollTop,
                   setScrollTop,

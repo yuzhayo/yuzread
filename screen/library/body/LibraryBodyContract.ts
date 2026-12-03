@@ -122,7 +122,6 @@ export type BrowseLabels = Record<
   | 'all'
   | 'empty'
   | 'close'
-  | 'chapter'
   | 'chapterUnknown',
   string
 >;

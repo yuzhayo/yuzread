@@ -589,7 +589,6 @@
             "oldest": "Oldest added",
             "ascending": "A–Z",
             "descending": "Z–A",
-            "chapter": "CH",
             "chapterUnknown": "—"
           },
           "gridSizing": {
@@ -779,7 +778,6 @@
             "unpin": "Unpin",
             "delete": "Delete",
             "open": "Resume reading",
-            "chapter": "CH",
             "chapterUnknown": "—"
           },
           "parentId": "libraryBody",

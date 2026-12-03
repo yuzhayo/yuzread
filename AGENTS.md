@@ -527,15 +527,17 @@ Current unfinished work is recorded in the **Current unfinished work** section b
   once in the updated build. Isolated native-store, grid-lifetime and actual port-connection checks
   passed; no desktop UI automation was run for this change.
 - Every browse and History cover carries two foreground plates drawn by `ThumbnailGrid.tsx`:
-  the title at the bottom and `CH <count>` in the top-right, each inset 4% from the cover edge.
-  Both plates are transparent boxes with a 55% black backing and a 4 px backdrop blur behind
-  sharp white text with a shadow. Long names clamp to two lines with any-break wrapping so a
-  single long word still wraps; unnamed titles draw no title plate and a title's `CH —` means the
-  catalog has no scanned number. The plates are `aria-hidden`, `pointer-events: none`, drawn
-  outside the cover button, and the pin outline still paints above them. `chapter` and
-  `chapterUnknown` are configured labels for Workspace 1 (`browseLabels`) and History (`labels`).
-  Cover geometry, selection ring, single-click select, double-click open and the 2:3 ratio are
-  unchanged.
+  the title along the bottom and the chapter number in the top-right. The title plate spans the
+  cover width minus a 4% inset on each side, is left-aligned, and sits 2% above the bottom edge;
+  the chapter plate is inset 4% from the top and right. Both plates are transparent boxes with a
+  55% black backing and a 4 px backdrop blur behind sharp white text with a shadow. Long names
+  clamp to two lines with any-break wrapping so a single long word still wraps; unnamed titles
+  draw no title plate. The chapter plate shows only the scanned number, and the configured
+  `chapterUnknown` mark (`—`) when the catalog has no count. The plates are `aria-hidden`,
+  `pointer-events: none`, drawn outside the cover button, and the pin outline still paints above
+  them. `chapterUnknown` is a configured label for Workspace 1 (`browseLabels`) and History
+  (`labels`). Cover geometry, selection ring, single-click select, double-click open and the 2:3
+  ratio are unchanged.
 - Earlier portable evidence for the previous two-axis layout:
   `.runtime/grid-preview-1795942688345-portable/`. Seven persistent files matched before and
   after rebuilding and QA: `.runtime/library-thumbnail-grid-20261129-155024/`.

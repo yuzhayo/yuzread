@@ -53,7 +53,6 @@ async function renderCoverPlates() {
         label: 'Rescan',
         openTitle() {},
         images: new Map(),
-        chapterLabel: workspace.browseLabels.chapter,
         chapterUnknown: workspace.browseLabels.chapterUnknown,
         scrollTop: 0,
         setScrollTop() {},
@@ -64,8 +63,7 @@ async function renderCoverPlates() {
 }
 
 test('browse covers draw a two-line title plate and a chapter plate behind sharp text', async () => {
-  const { markup, labels } = await renderCoverPlates();
-  assert.equal(labels.chapter, 'CH');
+  const { markup } = await renderCoverPlates();
   assert.equal(markup.match(/data-thumbnail-title="true"/g)?.length, 3);
   assert.equal(markup.match(/data-thumbnail-chapter="true"/g)?.length, 4);
   assert.match(markup, /-webkit-line-clamp:2/);
@@ -79,11 +77,20 @@ test('browse covers draw a two-line title plate and a chapter plate behind sharp
   assert.equal(markup.match(/pointer-events:none/g)?.length, 8);
 });
 
-test('the chapter plate shows the scanned number and the configured mark when unknown', async () => {
+test('the chapter plate shows only the scanned number and the configured mark when unknown', async () => {
   const { markup } = await renderCoverPlates();
-  assert.ok(markup.includes('>CH 12<'));
-  assert.ok(markup.includes('>CH 0<'));
-  assert.ok(markup.includes('>CH —<'), 'an unscanned title shows the unknown mark, not a number');
+  assert.ok(markup.includes('>12<'));
+  assert.ok(markup.includes('>0<'));
+  assert.ok(markup.includes('>—<'), 'an unscanned title shows the unknown mark, not a number');
+  assert.ok(!markup.includes('>CH '), 'the chapter plate carries no text label');
+});
+
+test('the title plate fills the cover width, aligns left and sits 2% above the bottom', async () => {
+  const { markup } = await renderCoverPlates();
+  assert.match(markup, /bottom:2%/);
+  assert.match(markup, /justify-content:flex-start/);
+  assert.match(markup, /text-align:left/);
+  assert.match(markup, /width:100%/);
 });
 
 test('cover plates stay transparent to the selection and open actions', async () => {
