@@ -529,8 +529,9 @@ Current unfinished work is recorded in the **Current unfinished work** section b
 - Every browse and History cover carries two foreground plates drawn by `ThumbnailGrid.tsx`:
   the title along the bottom and the chapter number in the top-right. The title plate spans the
   cover width minus a 4% inset on each side, is left-aligned, sits 2% above the bottom edge and
-  uses `clamp(11px, 8.5cqw, 20px)`; the chapter plate is inset 4% from the top and right and uses
-  a bold `clamp(14px, 9.5cqw, 24px)`. Both plates are transparent boxes with a 55% black backing
+  keeps its original `clamp(9px, 6.5cqw, 16px)`; the chapter plate is inset 4% from the top and
+  right and uses a bold `clamp(14px, 9.5cqw, 24px)`. Both plates are transparent boxes with a 55%
+  black backing
   and a 4 px backdrop blur behind sharp white text with a shadow. A long name wraps onto a second
   row and is then clipped with an ellipsis; the plate declares `white-space: normal` itself because
   the cover's visual preset inherits `nowrap`, which silently prevented all wrapping. `overflow-wrap:
@@ -540,8 +541,8 @@ Current unfinished work is recorded in the **Current unfinished work** section b
   cover button, and the pin outline still paints above them. `chapterUnknown` is a configured label
   for Workspace 1 (`browseLabels`) and History (`labels`). Cover geometry, selection ring,
   single-click select, double-click open and the 2:3 ratio are unchanged.
-  Verified on a relaunched window: six columns, tiles 216 px wide, long titles measured at two
-  rendered rows with the third clipped, chapter numbers at 20.5 px bold.
+  Verified on a relaunched window: six columns, tiles 216 px wide, title text rendered at 14 px,
+  11 of 24 visible covers on two rows with the third clipped, chapter numbers at 20.5 px bold.
 - Earlier portable evidence for the previous two-axis layout:
   `.runtime/grid-preview-1795942688345-portable/`. Seven persistent files matched before and
   after rebuilding and QA: `.runtime/library-thumbnail-grid-20261129-155024/`.

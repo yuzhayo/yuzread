@@ -148,7 +148,7 @@ export default function ThumbnailGrid({
                     overflowWrap: 'anywhere',
                     whiteSpace: 'normal',
                     textAlign: 'left',
-                    fontSize: 'clamp(11px, 8.5cqw, 20px)',
+                    fontSize: 'clamp(9px, 6.5cqw, 16px)',
                   }}
                 >
                   {title.name ?? ''}

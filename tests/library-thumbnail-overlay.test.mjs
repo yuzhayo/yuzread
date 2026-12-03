@@ -99,9 +99,9 @@ test('the chapter plate uses the larger bold number scale', async () => {
   assert.match(markup, /font-weight:700/);
 });
 
-test('the title plate is large enough for a long name to reach the second row', async () => {
+test('the title keeps its original size and still wraps to a second row', async () => {
   const { markup } = await renderCoverPlates();
-  assert.match(markup, /font-size:clamp\(11px, 8\.5cqw, 20px\)/);
+  assert.match(markup, /font-size:clamp\(9px, 6\.5cqw, 16px\)/);
   assert.match(markup, /-webkit-line-clamp:2/);
   assert.match(markup, /overflow-wrap:anywhere/);
   // The cover's visual preset inherits nowrap; the plate itself must allow wrapping.

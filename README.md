@@ -1067,3 +1067,13 @@ Workspaces contain only their labels; catalog behavior remains unimplemented.
 **Why:** The relayed titles were all one row because of inherited `nowrap`, not because of the clamp, and the chapter badge was small at a 13 px cap.
 
 **Result:** `npm run check:code` passed (154 production files) and six focused overlay tests passed, including the new wrap and font-scale assertions. The relaunched window at six columns reported 216 px tiles, titles measured at two rendered rows (`The Skeleton Soldier ...` clipped at two of its three rows), and chapter numbers at 20.5 px bold weight 700. Four package checks passed. Screenshot: renderer capture of the live window.
+
+## 2026-12-03 08:10 +07:00 - Correction: title font kept at its original size
+
+**Summary:** The previous entry for 07:33 says the title font was raised. That was not requested and has been reverted.
+
+**Done:** Restored the title plate to `clamp(9px, 6.5cqw, 16px)`. The two-row wrapping fix stays: the plate itself declares `white-space: normal`, so long names still use a second row and the third is clipped with an ellipsis. Rebuilt and relaunched.
+
+**Why:** The operator asked only for overflowing titles to wrap to two rows and for a larger chapter number. Changing the title size was extra scope the operator did not ask for.
+
+**Result:** The relaunched window at six columns renders title text at 14 px with 11 of 24 covers on two rows, and chapter numbers at 20.5 px bold. `check:code` and six focused overlay tests passed.
