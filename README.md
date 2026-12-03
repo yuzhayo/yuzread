@@ -1047,3 +1047,13 @@ Workspaces contain only their labels; catalog behavior remains unimplemented.
 **Why:** Browse covers carried no foreground information, and the browse snapshot had no chapter data at all, so a real number could not be shown without storing it.
 
 **Result:** `npm run check:code` passed (154 production files). A new rendered-markup test proved the two-line clamp, both plates per cover, `CH 12` / `CH 0` / `CH —`, and that the plates add no button, link or tab stop. The native store test proved a scan writes 2 and 1 chapters, a later group write keeps them, restart restores them without enumerating folders, and only a new scan changes them. The packaged build loaded the operator's real 177-title catalog unchanged and did not rewrite it. Four package checks passed; all eleven persistent portable files kept their hashes and 140 built/config files matched the daily portable and ZIP. New ZIP SHA-256: `1e24b672d5c42e706e60c1d755a9dab542e8702bfc53e5a65e20c5ef9fa68066`. No desktop UI automation was run, so the exact look at the chosen column count is still the operator's visual check.
+
+## 2026-12-03 07:20 +07:00 - Chapter plate shows only its number; title plate left-aligned and lower
+
+**Summary:** The top-right badge on every cover is now just the chapter number, with no `CH` prefix. The title strip fills the cover width, aligns its text left, and sits 2% above the bottom instead of 4%.
+
+**Done:** `chapterCaption()` in `ThumbnailGridContract.ts` takes only the count and the unknown mark. The title plate in `ThumbnailGrid.tsx` uses `justify-content: flex-start`, a 100%-wide backing box and `text-align: left`, with `bottom: 2%`. Removed the now-unused `chapter` label from `config.json` and both workspace validators. Rebuilt dev, daily portable and ZIP, then relaunched the portable and captured the renderer.
+
+**Why:** The operator asked for the number without text, a left-aligned title, and the strip closer to the bottom edge.
+
+**Result:** `npm run check:code` passed (154 production files) and 12 focused overlay/grid tests passed. The relaunched portable reported 12/12 blurred plates, 12/12 two-line clamps, 12/12 click-through tiles and numbers `154, 63, 143`. Renderer capture confirms the visual result. All 9 portable data files kept their hashes; 140 built/config files matched the portable and ZIP. New ZIP SHA-256: `f4da09ba2900472522be8cfbb15a3ada965634740754764d4149a3869b74113e`.
