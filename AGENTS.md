@@ -528,16 +528,20 @@ Current unfinished work is recorded in the **Current unfinished work** section b
   passed; no desktop UI automation was run for this change.
 - Every browse and History cover carries two foreground plates drawn by `ThumbnailGrid.tsx`:
   the title along the bottom and the chapter number in the top-right. The title plate spans the
-  cover width minus a 4% inset on each side, is left-aligned, and sits 2% above the bottom edge;
-  the chapter plate is inset 4% from the top and right. Both plates are transparent boxes with a
-  55% black backing and a 4 px backdrop blur behind sharp white text with a shadow. Long names
-  clamp to two lines with any-break wrapping so a single long word still wraps; unnamed titles
-  draw no title plate. The chapter plate shows only the scanned number, and the configured
-  `chapterUnknown` mark (`—`) when the catalog has no count. The plates are `aria-hidden`,
-  `pointer-events: none`, drawn outside the cover button, and the pin outline still paints above
-  them. `chapterUnknown` is a configured label for Workspace 1 (`browseLabels`) and History
-  (`labels`). Cover geometry, selection ring, single-click select, double-click open and the 2:3
-  ratio are unchanged.
+  cover width minus a 4% inset on each side, is left-aligned, sits 2% above the bottom edge and
+  uses `clamp(11px, 8.5cqw, 20px)`; the chapter plate is inset 4% from the top and right and uses
+  a bold `clamp(14px, 9.5cqw, 24px)`. Both plates are transparent boxes with a 55% black backing
+  and a 4 px backdrop blur behind sharp white text with a shadow. A long name wraps onto a second
+  row and is then clipped with an ellipsis; the plate declares `white-space: normal` itself because
+  the cover's visual preset inherits `nowrap`, which silently prevented all wrapping. `overflow-wrap:
+  anywhere` keeps a single long word wrapping too. Unnamed titles draw no title plate. The chapter
+  plate shows only the scanned number, and the configured `chapterUnknown` mark (`—`) when the
+  catalog has no count. The plates are `aria-hidden`, `pointer-events: none`, drawn outside the
+  cover button, and the pin outline still paints above them. `chapterUnknown` is a configured label
+  for Workspace 1 (`browseLabels`) and History (`labels`). Cover geometry, selection ring,
+  single-click select, double-click open and the 2:3 ratio are unchanged.
+  Verified on a relaunched window: six columns, tiles 216 px wide, long titles measured at two
+  rendered rows with the third clipped, chapter numbers at 20.5 px bold.
 - Earlier portable evidence for the previous two-axis layout:
   `.runtime/grid-preview-1795942688345-portable/`. Seven persistent files matched before and
   after rebuilding and QA: `.runtime/library-thumbnail-grid-20261129-155024/`.

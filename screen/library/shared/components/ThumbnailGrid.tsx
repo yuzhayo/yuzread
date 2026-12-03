@@ -146,8 +146,9 @@ export default function ThumbnailGrid({
                     WebkitBoxOrient: 'vertical',
                     overflow: 'hidden',
                     overflowWrap: 'anywhere',
+                    whiteSpace: 'normal',
                     textAlign: 'left',
-                    fontSize: 'clamp(9px, 6.5cqw, 16px)',
+                    fontSize: 'clamp(11px, 8.5cqw, 20px)',
                   }}
                 >
                   {title.name ?? ''}
@@ -171,8 +172,9 @@ export default function ThumbnailGrid({
                     ...labelPlate,
                     whiteSpace: 'nowrap',
                     fontVariantNumeric: 'tabular-nums',
+                    fontWeight: 700,
                     letterSpacing: '0.02em',
-                    fontSize: 'clamp(8px, 5cqw, 13px)',
+                    fontSize: 'clamp(14px, 9.5cqw, 24px)',
                   }}
                 >
                   {chapterCaption(title.chapterCount, browse.chapterUnknown)}

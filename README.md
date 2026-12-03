@@ -1057,3 +1057,13 @@ Workspaces contain only their labels; catalog behavior remains unimplemented.
 **Why:** The operator asked for the number without text, a left-aligned title, and the strip closer to the bottom edge.
 
 **Result:** `npm run check:code` passed (154 production files) and 12 focused overlay/grid tests passed. The relaunched portable reported 12/12 blurred plates, 12/12 two-line clamps, 12/12 click-through tiles and numbers `154, 63, 143`. Renderer capture confirms the visual result. All 9 portable data files kept their hashes; 140 built/config files matched the portable and ZIP. New ZIP SHA-256: `f4da09ba2900472522be8cfbb15a3ada965634740754764d4149a3869b74113e`.
+
+## 2026-12-03 07:33 +07:00 - Two-row thumbnail titles and a larger chapter number
+
+**Summary:** Long cover titles now wrap onto a second row instead of staying on one, and the chapter number is much larger and bold.
+
+**Done:** The title plate declares `white-space: normal` itself; the cover's visual preset inherits `nowrap`, which had silently blocked every wrap. Title font rose to `clamp(11px, 8.5cqw, 20px)` and the chapter plate to a bold `clamp(14px, 9.5cqw, 24px)`. The existing two-line clamp clips the third row with an ellipsis. Rebuilt dev, daily portable and ZIP, then closed and relaunched the Library from its real executable and measured the live DOM.
+
+**Why:** The relayed titles were all one row because of inherited `nowrap`, not because of the clamp, and the chapter badge was small at a 13 px cap.
+
+**Result:** `npm run check:code` passed (154 production files) and six focused overlay tests passed, including the new wrap and font-scale assertions. The relaunched window at six columns reported 216 px tiles, titles measured at two rendered rows (`The Skeleton Soldier ...` clipped at two of its three rows), and chapter numbers at 20.5 px bold weight 700. Four package checks passed. Screenshot: renderer capture of the live window.
